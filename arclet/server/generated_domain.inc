@@ -17,6 +17,7 @@
 #include "../src/domain_daylight.cpp"
 #include "../src/domain_dungeon.cpp"
 #include "../src/domain_expansion.cpp"
+#include "../src/domain_expansion_pools.cpp"
 #include "../src/domain_farming.cpp"
 #include "../src/domain_fishing.cpp"
 #include "../src/domain_food.cpp"
