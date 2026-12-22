@@ -1,0 +1,18 @@
+# Seeded initial worlds
+
+Pinned source: `65420db46b8a32fdc81182d1eb7468e959051671`. This module is not switched on for any existing save or local/online creation flow. It is the finite surface component of a future generator version, not a purported complete Java world.
+
+## Two generators exist in the source
+
+1. `core/World.java:initWorld` seeds `java.util.Random` with the world seed. Sky, Surface, Iron, Gold, Gem and Dungeon each get the next signed 64-bit long, in that order. `Level` initially calls `LevelGen.createAndValidateMap` (despite its name, a simple chunk traversal) on the configured finite square, default 128×128; four 64×64 chunks are generated in x-major order. Surface uses `generateTopChunk`, *not* the biome picker. Surface generation resets both noise and the decoration RNG to the same **layer seed per chunk**. Previously built neighboring chunks matter to 3×3 rock surrounds and the minimum stair separation. After raw generation the `Level` constructor adds structures/villages, syncs parent stairs, and spawns entities.
+2. Travel beyond the initial region eventually calls `advanceChunk`: prime `LevelNoise`, assign biome, generate material, defer stair reconciliation. Parent-layer generation order matters. Several biome features sample wall-clock-seeded RNG, so exact seed-only parity for all expansion is not implied.
+
+## Implemented
+
+`src/domain/initial_surface.h` / `src/domain_initial_surface.cpp`: actual full raw finite surface algorithm, including all four world types and all five themes, rocks, sand, flower variants, trees, cacti and stairs. `SurfaceRegion` produces the four default chunks only as needed in canonical order, independent of observer order. It retains exactly 2,560 bytes of packed terrain per chunk (5 bits/tile); no heap, no arrays of floating-point noise and no large stack buffer. The candidate-rock list uses 512 bytes of bits. Queries outside the finite square explicitly return false; no hidden substitute generator. Every read includes the full key (64-bit world seed, generator version, type, theme and region origin), so switching worlds or reusing a client cannot return old tiles. A request using version 1 explicitly returns false. Never put this cache into a save, packet, or per-peer inventory.
+
+Run `python arclet/tests/initial_surface_pairs.py` from the fork. The Java oracle compiles the original pinned Point, ChunkManager, Simplex and verbatim LevelGen constructor, generation method and sampling store. Settings and tile registry are headless boundaries: semantic tile IDs and original tile data are compared for **every** cell. It exercises adjacent chunks at default and signed offsets, multiple seeds (including signed 64-bit extremes) and every type/theme combination. Blank neighboring tiles in Java have ID 0 (grass). Negative offsets exercise the method in isolation; a real fresh Java world initially generates only non-negative coordinates.
+
+## Not enabled / not equivalent
+
+No change to the original Arclet generator, seed width on the wire, starter overlay, saves, or menus. World generator identity and starter-layout identity must not be conflated. The four generated chunks here are before desktop village/structure/parent staircase post-processing; no assertion of desktop spawn, entire-world parity, or Java save compatibility. Cave/sky/dungeon initial generators, expansion and reachable campaign progression need their own checks. No change to a user's board or store. The intended activation is opt-in only for creation of a new world, once wired through the shared authority and validated through actual gameplay, snapshots, migration and reconnect.

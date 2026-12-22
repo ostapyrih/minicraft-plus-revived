@@ -626,7 +626,7 @@ minicraft.level.LevelGen#createAndValidateMap(int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateChunk(ChunkManager,int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)	-	-	missing
 minicraft.level.LevelGen#generateSkyChunk(ChunkManager,int,int)	-	-	missing
-minicraft.level.LevelGen#generateTopChunk(ChunkManager,int,int)	-	-	missing
+minicraft.level.LevelGen#generateTopChunk(ChunkManager,int,int)	world::initial::surface	initialSurface	paired
 minicraft.level.LevelGen#generateUndergroundChunk(ChunkManager,int,int,int)	-	-	missing
 minicraft.level.LevelGen#main(String[])	-	-	missing
 minicraft.level.LevelGen#sample(int,int)	-	-	missing

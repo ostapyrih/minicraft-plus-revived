@@ -1,0 +1,73 @@
+"""Public command: python arclet/tests/initial_surface_pairs.py. No network, display or SDK.
+Compare every resulting tile+data across four adjacent chunks written in upstream order.
+Uses actual pinned Simplex, Point, ChunkManager, LevelGen constructor + generateTopChunk.
+Only unused desktop types, settings and tile registry are replaced by small boundaries.
+"""
+from pathlib import Path
+import tempfile,subprocess,sys
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent/'tools'))
+from mechanics import method
+from rules import J
+PIN='65420db46b8a32fdc81182d1eb7468e959051671'
+REL='level/LevelGen.java'
+UP='src/client/java/minicraft/'
+TILE_NAMES={'Grass':0,'Water':2,'Rock':3,'Sand':5,'Tree':4,'Cactus':16,'Stairs Down':6,'Flower':15,'Lava':10}
+SYMBOL='minicraft.level.LevelGen#generateTopChunk(ChunkManager,int,int)'
+def run(stats=None):
+    corpus=[(987654321,0,0,t,h) for t in range(4) for h in range(5)]
+    corpus+= [(s,x,y,0,0) for s,x,y in [(0,0,0),(1,0,0),(-1,-1,-1),(0x7fffffffffffffff,-2,3),(-0x8000000000000000,1,-2),(0x100,0,0)]]
+    with tempfile.TemporaryDirectory() as d:
+        d=Path(d);cls=d/'classes';cls.mkdir()
+        rels=[REL,'util/Simplex.java','gfx/Point.java','level/ChunkManager.java']
+        for f in rels:
+            assert (J/f).read_bytes()==subprocess.check_output(['git','show',PIN+':'+UP+f],cwd=HERE)
+        files=[J/f for f in rels[1:]]
+        def source(p,text):
+            p=d/p;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text);files.append(p)
+        source('minicraft/level/biome/Biome.java','package minicraft.level.biome; public class Biome{}')
+        source('minicraft/level/noise/LevelNoise.java','package minicraft.level.noise; public class LevelNoise{}')
+        source('minicraft/level/tile/Tile.java','package minicraft.level.tile; public class Tile{public final short id;Tile(int n){id=(short)n;}}')
+        reg=''.join('add("%s",%d);'%(s,i) for s,i in TILE_NAMES.items())
+        source('minicraft/level/tile/Tiles.java','''package minicraft.level.tile;import java.util.*;
+public class Tiles{static Map<String,Tile> names=new HashMap<>();static Tile[] ids=new Tile[32];
+static void add(String s,int n){ids[n]=new Tile(n);names.put(s.toLowerCase(Locale.ROOT),ids[n]);}
+static{'''+reg+'''}public static Tile get(String s){return names.get(s.toLowerCase(Locale.ROOT));}public static Tile get(short i){return ids[i];}}''')
+        top=method(REL,'private static void generateTopChunk(')
+        ctor=method(REL,'public LevelGen(int xOffset, int yOffset, int w, int h, int featureSize, int layer)')
+        store=method(REL,'private void setSample(')
+        source('minicraft/level/LevelGen.java','''package minicraft.level;import java.util.*;
+import minicraft.level.tile.*;import minicraft.gfx.Point;import minicraft.util.Simplex;
+public class LevelGen {
+static final Random random=new Random(); static final Simplex noise=new Simplex(0); static long worldSeed;
+static final int stairRadius=15,NOISE_LAYER_DIFF=100; final int w,h; double[] values;
+static class Settings{static String type,theme;static Object get(String s){return s.equals("Type")?type:theme;}}
+'''+ctor+store+top+'''
+public static void main(String[] args)throws Exception{
+var in=new Scanner(System.in);var out=new java.io.DataOutputStream(new java.io.BufferedOutputStream(System.out));
+String[] types={"island","box","mountain","irregular"},themes={"normal","forest","desert","plain","hell"};
+while(in.hasNext()){
+long s=in.nextLong();int ox=in.nextInt(),oy=in.nextInt();
+Settings.type="minicraft.settings.type."+types[in.nextInt()]; Settings.theme="minicraft.settings.theme."+themes[in.nextInt()];
+var levels=new Random(s);
+for(int layer=1;layer>=-4;--layer){long ls=levels.nextLong();out.writeLong(ls);if(layer==0)worldSeed=ls;}
+ChunkManager map=new ChunkManager();
+for(int x=ox;x<ox+2;x++)for(int y=oy;y<oy+2;y++)generateTopChunk(map,x,y);
+for(int y=64*oy;y<64*oy+128;y++)for(int x=64*ox;x<64*ox+128;x++){out.writeByte(map.getTile(x,y).id);out.writeByte(map.getData(x,y));}
+}out.flush();}}''')
+        subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',cls,*files],check=True)
+        src=HERE.parent/'src';exe=d/'native'
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-O2','-ffp-contract=off','-I',src,src/'domain_initial_surface.cpp',HERE/'initial_surface_driver.cpp','-o',exe],check=True)
+        args=''.join(' '.join(map(str,row))+'\n' for row in corpus).encode()
+        gold=subprocess.check_output(['java','-cp',cls,'minicraft.level.LevelGen'],input=args)
+        native=subprocess.check_output([exe],input=args)
+        rowlen=48+128*128*2
+        if not (len(gold)==len(native)==rowlen*len(corpus)):raise AssertionError((len(gold),len(native)))
+        for i,(a,b) in enumerate(zip(gold,native)):
+            if a!=b:
+                row=i//rowlen;j=i%rowlen;k=(j-48)//2
+                raise AssertionError((corpus[row],('layer seed byte',j) if j<48 else ('x,y',k%128,k//128,'data' if j%2 else 'tile'),a,b))
+        print(f'{len(corpus)} four-chunk worlds; {len(corpus)*128*128:,} tile/data pairs and {len(corpus)*6} layer seeds match Java. Includes negative coordinates, joins and all 20 supported surface settings.')
+        if stats is not None:stats['initialSurface']=len(corpus)*4
+        return len(corpus)*4
+if __name__=='__main__':run()
