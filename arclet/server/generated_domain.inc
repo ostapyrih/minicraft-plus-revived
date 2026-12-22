@@ -13,6 +13,7 @@
 #include "../src/domain_armor.cpp"
 #include "../src/domain_chests.cpp"
 #include "../src/domain_combat.cpp"
+#include "../src/domain_construction.cpp"
 #include "../src/domain_daylight.cpp"
 #include "../src/domain_dungeon.cpp"
 #include "../src/domain_expansion.cpp"

@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/husbandry.h"
+#include "domain/construction.h"
 
 namespace play {
 bool Game::move(int dx, int dy) {
@@ -64,11 +65,11 @@ bool Game::action() {
     if ((under == stairsdown || under == stairsup) && pass(t, false))
         return takeStairs(under, s.x, s.y);
     if (t == door || t == opendoor || t == obsidiandoor || t == openobsidiandoor) {
-        if (!set(s, x, y, d,
-                 t == door           ? opendoor
-                 : t == opendoor     ? door
-                 : t == obsidiandoor ? openobsidiandoor
-                                     : obsidiandoor))
+        bool wood = t == door || t == opendoor;
+        int data = t == opendoor || t == openobsidiandoor;
+        if (data && constructionOccupied(*this,x,y)) return false;
+        hurtDoor(true, data);
+        if (!set(s, x, y, d, wood ? (data ? opendoor : door) : (data ? openobsidiandoor : obsidiandoor)))
             return false;
         tick();
         return true;
@@ -76,6 +77,15 @@ bool Game::action() {
     if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation || t==enchanterstation) {
         notice = Notice::BCrafting;
         return false;
+    }
+    if (t == wallplank || t == fence) {
+        auto axe = best(rules::Axe);
+        if (axe != ITEM_COUNT && !s.stamina) {
+            notice = Notice::RecoveringStamina;
+            tick();
+            return false;
+        }
+        return axe != ITEM_COUNT && useConstruction(*this,axe);
     }
     if(isCrop(t)) return harvestCrop(*this,x,y);
     return harvest(t, x, y, d);

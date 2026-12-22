@@ -735,9 +735,9 @@ minicraft.level.tile.DirtTile#dIdx(int)	-	-	missing
 minicraft.level.tile.DirtTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.DoorTile#<init>(Material)	-	-	missing
 minicraft.level.tile.DoorTile#<init>(Material,String)	-	-	missing
-minicraft.level.tile.DoorTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
+minicraft.level.tile.DoorTile#hurt(Level,int,int,Mob,int,Direction)	play::hurtDoor	doorHurt	paired
 minicraft.level.tile.DoorTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
-minicraft.level.tile.DoorTile#mayPass(Level,int,int,Entity)	-	-	missing
+minicraft.level.tile.DoorTile#mayPass(Level,int,int,Entity)	world::pass	passDoor	paired
 minicraft.level.tile.ExplodedTile#<init>(String)	-	-	missing
 minicraft.level.tile.ExplodedTile#connectsToFluid(Level,int,int)	-	-	missing
 minicraft.level.tile.ExplodedTile#connectsToSand(Level,int,int)	-	-	missing
@@ -750,12 +750,12 @@ minicraft.level.tile.FenceTile#connectsToSand(Level,int,int)	-	-	missing
 minicraft.level.tile.FenceTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
 minicraft.level.tile.FenceTile#hurt(Level,int,int,int)	-	-	missing
 minicraft.level.tile.FenceTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
-minicraft.level.tile.FenceTile#mayPass(Level,int,int,Entity)	-	-	missing
+minicraft.level.tile.FenceTile#mayPass(Level,int,int,Entity)	world::pass	passFence	paired
 minicraft.level.tile.FenceTile#updateConnections(Level,int,int)	-	-	missing
 minicraft.level.tile.FloorTile#<init>(Material)	-	-	missing
 minicraft.level.tile.FloorTile#<init>(Material,String)	-	-	missing
 minicraft.level.tile.FloorTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
-minicraft.level.tile.FloorTile#mayPass(Level,int,int,Entity)	-	-	missing
+minicraft.level.tile.FloorTile#mayPass(Level,int,int,Entity)	world::pass	passFloor	paired
 minicraft.level.tile.FlowerTile#<init>(String)	-	-	missing
 minicraft.level.tile.FlowerTile#connectsToGrass(Level,int,int)	-	-	missing
 minicraft.level.tile.FlowerTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
@@ -887,8 +887,8 @@ minicraft.level.tile.WallTile#getName(int)	-	-	missing
 minicraft.level.tile.WallTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
 minicraft.level.tile.WallTile#hurt(Level,int,int,int)	-	-	missing
 minicraft.level.tile.WallTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
-minicraft.level.tile.WallTile#mayPass(Level,int,int,Entity)	-	-	missing
-minicraft.level.tile.WallTile#tick(Level,int,int)	-	-	missing
+minicraft.level.tile.WallTile#mayPass(Level,int,int,Entity)	world::pass	passWall	paired
+minicraft.level.tile.WallTile#tick(Level,int,int)	rules::recover	wallTick	paired
 minicraft.level.tile.WaterTile#<init>(String)	-	-	missing
 minicraft.level.tile.WaterTile#connectsToFluid(Level,int,int)	-	-	missing
 minicraft.level.tile.WaterTile#mayPass(Level,int,int,Entity)	-	-	missing

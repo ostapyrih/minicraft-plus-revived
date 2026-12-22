@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/landscape.h"
+#include "domain/construction.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
 #include "domain/chests.h"
@@ -140,6 +141,7 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (buildingItem(item) || gear(item).t == rules::Axe) return useConstruction(*this,item);
     if (isLandscapeItem(item))return useLandscapeItem(*this,item);
     if (gear(item).t == rules::Bow)
         return chooseBow(*this, gear(item).level);
@@ -182,10 +184,6 @@ bool Game::useItem(Item item) {
                  : item == Ifurnace   ? furnacestation
                  : item == Ioven      ? ovenstation
                  : item == Ianvil     ? anvilstation
-                 : item == Iplank     ? floorplank
-                 : item == Iplankwall ? wallplank
-                 : item == Iwooddoor  ? door
-                 : item == Iwoodfence ? fence
                  : item == Itorch     ? torch
                  : item == Iacorn     ? tree
                                       : TILE_COUNT;
