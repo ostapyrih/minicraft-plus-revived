@@ -14,7 +14,7 @@
 
 Implementation paths in the table are relative to `src/`. A shared event is a typed `Notice`, not SDK text, button input or a draw call. Native co-op hosts and the authoritative server both call `Session::cmd` and consequently the same `Game` methods.
 
-SDK 0.2.1 discovers native translation units directly in the manifest's vendored source directory (not recursive). This is why the implementation files are siblings and the interfaces live in subdirectories. The pinned server compiler accepts one source. Only its entry, `server/coop.cpp`, includes generated `server/generated_domain.inc`: this references the exact domain and authority/codec sources compiled separately on native. There are no game rule implementations in that file. `tools/wasm_sources.py --check` fails if the list diverges.
+SDK 0.2.6 discovers native translation units recursively under the manifest’s vendored source directory, `src/`. Keep server and test sources outside that tree. The pinned server compiler accepts one source. Only its entry, `server/coop.cpp`, includes generated `server/generated_domain.inc`: this references the exact domain and authority/codec sources compiled separately on native. There are no game rule implementations in that file. `tools/wasm_sources.py --check` fails if the list diverges.
 
 Run `python arclet/tests/architecture.py`; then the native, parity, Studio and WASM checks listed in the [README](README.md). For a pure refactor, `python arclet/tests/replay_compare.py OLD_SIM NEW_SIM` also compares both profiles' frame pixels and whole save files. Do not equate this scoped replay to full upstream parity.
 

@@ -6,15 +6,18 @@ New seeded worlds can use [optional shared death chests](RECOVERY.md). Existing 
 
 ## Play / build
 
-Open **`arclet/`** in Arclet Studio, not the Java project root. With the Arclet SDK 0.2.1 payload and toolchain installed:
+Open **`arclet/`** in Arclet Studio, not the Java project root. Use SDK Manager and SDK 0.2.6 with the Xtensa and WASM toolchains. Run from the repository root:
 
 ```sh
 python -m pip install Pillow
-python arclet/tools/prepare.py build       # regenerate sprites/rule tables, then native .arc
+arclet sdk install 0.2.6
+python arclet/tools/prepare.py build       # regenerate sprites/rule tables, then native .arc and server WASM
 python arclet/tools/prepare.py bundle      # reproducible .arcb source package
 arclet-studio sim arclet --display mono --window
 arclet-studio sim arclet --display color --window
 ```
+
+The console package is `arclet/build/minicraft-plus-mono.arc` (Arclet OS 0.2.22 or later). The separate server module is `arclet/build/minicraft-plus-mono.server.wasm`. Keep both outputs from the same build. SDK 0.2.1 embedded the server in the console package and rejected modules over 64 KiB.
 
 With a saved checkout but no Python imaging package, the pinned generated headers already work for **standard Studio Build/Run**. To refresh after changing source art, use the project build command above. The source bundle alone can be built with the SDK's standard build action; original-art regeneration requires the full fork. Use a developer/test key offline; no production signing or Store upload is needed.
 
