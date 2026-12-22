@@ -5,7 +5,7 @@ bool Game::move(int dx, int dy) {
     s.dx = dx;
     s.dy = dy;
     int x = s.x + dx, y = s.y + dy;
-    bool ok = traversable(x, y) && !mob(x, y);
+    bool ok = traversable(x, y) && !mob(x, y) && !wizardAt(*this, x, y);
     if (ok) {
         s.x = x;
         s.y = y;
@@ -36,6 +36,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
 bool Game::action() {
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
     Tile t = tile(x, y, d);
+    if (wizardAt(*this,x,y)) return strikeWizard(*this);
     if (auto *m = mob(x, y))
         return strike(*m);
     if (t == stairsdown || t == stairsup)

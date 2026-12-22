@@ -82,7 +82,7 @@ inline Climate climate(Field& f){'''
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()
@@ -101,7 +101,19 @@ def recipes():
     h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'
     h+='inline constexpr const char* names[]={'+','.join('"'+s+'"' for s in ITEMS)+'};\n'
     return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'
+def spark_vectors():
+    # Upstream AirWizard.tick uses sin/cos with alternating angles. Generate signed fixed-point
+    # velocities so WASM and both native targets agree without a libm dependency.
+    import math
+    tiers=[]
+    for tier in range(3):
+        vec=[]
+        for t in range(121):
+            a=t*0.25*(t%2*2-1); k=(0.7+tier*0.2)*16
+            vec.append('{%d,%d}'%(round(math.cos(a)*k),round(math.sin(a)*k)))
+        tiers.append('{'+','.join(vec)+'}')
+    return '#pragma once\n#include <stdint.h>\nnamespace play { struct Velocity {int8_t x,y;}; inline constexpr Velocity sparkVector[3][121]={'+','.join(tiers)+'}; }\n'
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
-    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes)]:
+    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes),('spark_vectors',spark_vectors)]:
         output(ROOT/'arclet/src/generated'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)

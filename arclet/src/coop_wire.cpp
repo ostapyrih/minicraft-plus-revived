@@ -1,5 +1,6 @@
 #include "coop/wire.h"
 #include "coop/chest_codec.h"
+#include "coop/wizard_codec.h"
 
 namespace coop {
 bool View::forSeat(unsigned seat, State &out) const {
@@ -69,6 +70,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(m.ky);
     }
     writeChests(w, s);
+    writeWizard(w, s.wizard);
     return w.ok ? w.n : 0;
 }
 
@@ -153,6 +155,7 @@ bool decode(const uint8_t *p, int size, View &out) {
     }
     if (schema >= 3 && !readChests(r, s))
         return false;
+    if (schema >= 5 && !readWizard(r,s.wizard)) return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

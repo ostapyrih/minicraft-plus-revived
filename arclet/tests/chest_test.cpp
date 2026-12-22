@@ -66,6 +66,9 @@ int main() {
             auto a = gear(Item(i));
             p.wear[i] = a.t != rules::NoTool ? 1 : 0;
         }
+    g.s.wizard.phase=WizardPhase::Active;
+    g.s.wizard.hp=WizardHealth;
+    for(auto &p:g.s.wizard.sparks) p={12345,-12345,1,-1,180};
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "

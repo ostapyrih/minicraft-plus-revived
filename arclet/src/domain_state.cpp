@@ -17,7 +17,7 @@ bool valid(const State &s) {
     for (auto &m : s.mobs)
         if (!validLayer(m.depth) || m.kind > 3 || m.hp > 20)
             return false;
-    return validChests(s);
+    return validChests(s) && validWizard(s.wizard);
 }
 
 int findEdit(const State &s, int x, int y, int d) {

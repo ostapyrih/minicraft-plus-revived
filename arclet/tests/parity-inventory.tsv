@@ -176,7 +176,7 @@ minicraft.entity.furniture.Tnt#tick()	-	-	missing
 minicraft.entity.mob.AirWizard#<init>()	-	-	missing
 minicraft.entity.mob.AirWizard#<init>(int)	-	-	missing
 minicraft.entity.mob.AirWizard#die()	-	-	missing
-minicraft.entity.mob.AirWizard#doHurt(int,Direction)	-	-	missing
+minicraft.entity.mob.AirWizard#doHurt(int,Direction)	play::wizardHurt	wizardHurt	paired
 minicraft.entity.mob.AirWizard#getMaxLevel()	-	-	missing
 minicraft.entity.mob.AirWizard#tick()	-	-	missing
 minicraft.entity.mob.AirWizard#touchedBy(Entity)	-	-	missing

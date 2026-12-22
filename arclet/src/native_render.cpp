@@ -52,6 +52,10 @@ const char *Screen::message() const {
         return "Respawned";
     case Notice::Surface:
         return "Surface";
+    case Notice::WizardHit:
+        return "Wizard hit";
+    case Notice::WizardBeaten:
+        return "Air Wizard defeated";
     case Notice::ReachedSky:
         return "Sky";
     case Notice::NeedGemPick:
@@ -213,6 +217,18 @@ void Screen::draw() {
                                       : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
                               0, x, y);
+            }
+        }
+        if (s.depth == Sky && s.wizard.phase == WizardPhase::Active) {
+            const auto &w=s.wizard;
+            int x=(w.x-s.x+cx)*cell,y=(w.y-s.y+cy)*cell;
+            if(x>=0 && y>=0 && x<W && y<rows*cell) {
+                arc::draw(mono ? art::air_wizard : colorart::air_wizard, (s.turn/4)%4, x,y);
+                arc::line(x,y,x+(w.hp*(cell-1))/WizardHealth,y,7);
+            }
+            for(const auto &p:w.sparks) if(p.life) {
+                int px=(p.x-(s.x-cx)*256)*cell/256,py=(p.y-(s.y-cy)*256)*cell/256;
+                if(px>=0 && py>=0 && px<W-1 && py<rows*cell-1) arc::rect(px,py,2,2,7);
             }
         }
         if (network.playing) {

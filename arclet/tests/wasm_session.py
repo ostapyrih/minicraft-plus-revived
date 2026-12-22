@@ -14,18 +14,18 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,4,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,5,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def snap():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==4
+        assert typ==0xc2 and ver==5
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
-    assert b[0:2]==bytes((4,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((5,1)) and struct.unpack_from('<I',b,2)[0]==rev
     item_count=b[18];pos=23;players=[]
     for i in range(4):
         x,y,dx,dy,depth,hp,steps,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
@@ -41,7 +41,7 @@ def snap():
         for j in range(stacks):
             k,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[k]=items.get(k,0)+n
         chests[anchor]=items
-    assert pos==len(b)
+    assert b[pos:]==bytes([0]) # no player has visited the sky in this scenario
     return players,tiles,chests
 try:
     call('start');assert call('arc_init',4)[0]==1

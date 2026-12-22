@@ -2,6 +2,7 @@
 #include "../src/coop_authority.cpp"
 #include "../src/coop_chest_codec.cpp"
 #include "../src/coop_wire.cpp"
+#include "../src/coop_wizard_codec.cpp"
 #include "../src/domain_actions.cpp"
 #include "../src/domain_chests.cpp"
 #include "../src/domain_combat.cpp"
@@ -12,4 +13,5 @@
 #include "../src/domain_level_features.cpp"
 #include "../src/domain_state.cpp"
 #include "../src/domain_tools.cpp"
+#include "../src/domain_wizard.cpp"
 #include "../src/domain_world.cpp"

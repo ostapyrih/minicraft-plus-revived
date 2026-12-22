@@ -26,6 +26,8 @@ enum class Notice {
     Surface,
     Underground,
     ReachedSky,
+    WizardHit,
+    WizardBeaten,
     NeedGemPick,
     Used,
     WorldEditLimit,
@@ -50,6 +52,7 @@ struct Game {
     bool useItem(Item item);
     bool takeStairs(Tile t, int x, int y);
     bool action();
+    int meleeDamage();
     bool strike(Mob &target);
     bool harvest(Tile t, int x, int y, int d);
 };

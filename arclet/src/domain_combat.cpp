@@ -44,6 +44,7 @@ void Game::tick() {
             }
         }
     }
+    tickWizard(*this);
     if (s.turn % 3)
         return;
     for (auto &m : s.mobs) {
@@ -79,10 +80,7 @@ void Game::tick() {
     }
 }
 
-bool Game::strike(Mob &target) {
-    if (!target.hp)
-        return false;
-    Mob *m = &target;
+int Game::meleeDamage() {
     int baseRoll = random(s, 2), bonus = 0;
     Item weapon = best(rules::Sword);
     if (weapon == ITEM_COUNT)
@@ -94,7 +92,13 @@ bool Game::strike(Mob &target) {
             rules::attackBonus(a.t, a.level, left, false, true, random(s, rules::bonusBound(a.t, a.level)));
         finishWear(weapon, left);
     }
-    int hit = rules::playerDamage(baseRoll, bonus);
+    return rules::playerDamage(baseRoll, bonus);
+}
+
+bool Game::strike(Mob &target) {
+    if (!target.hp) return false;
+    Mob *m = &target;
+    int hit = meleeDamage();
     rules::Combat v{m->hp, m->hurtTime, m->kx, m->ky, false};
     rules::doHurt(v, hit, s.dx, s.dy);
     m->hp = v.hp < 0 ? 0 : v.hp;
