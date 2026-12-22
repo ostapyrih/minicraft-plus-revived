@@ -185,10 +185,10 @@ minicraft.entity.mob.Cow#die()	-	-	missing
 minicraft.entity.mob.Cow#tick()	-	-	missing
 minicraft.entity.mob.Creeper#<init>(int)	-	-	missing
 minicraft.entity.mob.Creeper#canWool()	-	-	missing
-minicraft.entity.mob.Creeper#die()	-	-	missing
+minicraft.entity.mob.Creeper#die()	play::creeperLoot	-	partial: item and RNG outputs; parent score/ground pickups not ported
 minicraft.entity.mob.Creeper#move(int,int)	-	-	missing
-minicraft.entity.mob.Creeper#tick()	-	-	missing
-minicraft.entity.mob.Creeper#touchedBy(Entity)	-	-	missing
+minicraft.entity.mob.Creeper#tick()	play::tickFuse	-	partial: clock, damage and tile requests; inherited movement/ticker differ
+minicraft.entity.mob.Creeper#touchedBy(Entity)	play::touchCreeper	-	partial: timing and player hurt; game reports fuse state visually, without Java sound backend
 minicraft.entity.mob.EnemyMob#<init>(int,LinkedSprite[][][],int,boolean,int,int,int)	-	-	missing
 minicraft.entity.mob.EnemyMob#<init>(int,LinkedSprite[][][],int,boolean,int,int,int,int)	-	-	missing
 minicraft.entity.mob.EnemyMob#<init>(int,LinkedSprite[][][],int,int)	-	-	missing

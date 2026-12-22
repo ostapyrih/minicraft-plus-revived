@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/slime.h"
+#include "domain/creeper.h"
 #include "domain/chests.h"
 #include "domain/food.h"
 #include "domain/level_features.h"
@@ -26,7 +27,7 @@ bool valid(const State &s) {
         if (s.wear[i] && (!s.items[i] || s.wear[i] >= wearLimit(Item(i))))
             return false;
     for (auto &m : s.mobs)
-        if (!validLayer(m.depth) || m.kind > Skeleton || m.hp > 20 || !validMobClock(m))
+        if (!validLayer(m.depth) || m.kind > Creeper || m.hp > (m.kind==Creeper ? 20*creeperRank(m.depth)*creeperRank(m.depth):20) || !validMobClock(m))
             return false;
     for(const auto &p:s.enemyShots) if(p.life && (!validArchery({0,p}) || p.level!=1))return false;
     return validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);

@@ -3,7 +3,6 @@
 namespace play {
 struct Game;
 constexpr uint8_t SkeletonDelay = 500 / (1 + 5);
-Creature hostileKind(unsigned roll);
 bool skeletonClock(int &remaining, int delay, bool eligible, int64_t pixelDistance2);
 struct SkeletonDrops {
     unsigned bone, arrows, books;

@@ -6,6 +6,7 @@
 #include "domain/skeleton.h"
 #include "domain/zombie.h"
 #include "domain/slime.h"
+#include "domain/creeper.h"
 #include "domain/targets.h"
 
 namespace play {
@@ -46,17 +47,21 @@ void Game::tick() {
             if (m.hp && m.depth == s.depth &&
                 ((m.x - s.x) * (int64_t(m.x) - s.x) + (m.y - s.y) * (int64_t(m.y) - s.y)) > 400) {
                 int64_t closest;
-                if(m.kind!=Slime || nearestJoined(*this,m,closest)<0 || closest>400*256)m.hp=0;
+                bool sharedTarget = m.kind == Slime || m.kind == Creeper;
+                bool burning = m.kind == Creeper && m.kindClock;
+                if (!burning && (!sharedTarget || nearestJoined(*this,m,closest)<0 || closest>400*256))
+                    m.hp=0;
             }
             if (!m.hp) {
                 int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
                 if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
                     bool hostile = canSpawnHostile(s,x,y);
                     if(!hostile && s.depth!=Surface)break;
-                    uint8_t k = hostile ? hostileKind(random(s, 3)) : (random(s, 2) ? Pig : Cow);
+                    uint8_t k = hostile ? pickHostile(s) : (random(s, 2) ? Pig : Cow);
                     if(k==Cow && (tile(x,y,Surface)==grass || tile(x,y,Surface)==flower) && world::mix(s.seed,x,y,0)%2==0)k=Sheep;
                     m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == Cow ? 5 : k == Pig ? 3 : k==Sheep ? 8 : k==Skeleton ? 12 : k==Slime ? 2 : 6)};
                     if(k==Skeleton)m.kindClock=SkeletonDelay;
+                    if(k==Creeper){auto r=creeperRank(m.depth);m.hp=20*r*r;}
                 }
                 break;
             }
@@ -65,13 +70,14 @@ void Game::tick() {
     tickArrow(*this);
     tickSkeletons(*this);
     tickSlimes(*this);
+    tickCreepers(*this);
     tickWizard(*this);
     tickKnight(*this);
     tickPlots(*this);
     if (s.turn % 3)
         return;
     for (auto &m : s.mobs) {
-        if (!m.hp || m.depth != s.depth || m.kind==Slime)
+        if (!m.hp || m.depth != s.depth || m.kind==Slime || m.kind==Creeper)
             continue;
         if (m.kind==Skeleton) {moveSkeleton(*this,m);continue;}
         int dx = 0, dy = 0;
@@ -142,6 +148,8 @@ void Game::damageMob(Mob &target, int hit, int dx, int dy) {
     if (!m->hp && (m->kind==Sheep || m->kind==ClippedSheep))collectSheepLoot(s,*m);
     if (!m->hp && m->kind == Skeleton) collectSkeletonLoot(s);
     if (!m->hp && m->kind == Zombie) collectZombieLoot(s);
+    if (!m->hp && m->kind == Creeper)
+        give(s,Igunpowder,creeperLoot(m->kindClock!=0,Difficulty::Normal,{&s,[](void *ctx,unsigned n){return random(*static_cast<State*>(ctx),n);}}));
     if (!m->hp && m->kind == Slime)
         give(s, Islime, slimeDrops(Difficulty::Normal,false,{&s,[](void *ctx,unsigned n) {return random(*static_cast<State*>(ctx),n);}}));
     notice = m->hp ? Notice::Hit : Notice::Defeated;

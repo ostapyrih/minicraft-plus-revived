@@ -19,5 +19,5 @@ with tempfile.TemporaryDirectory() as work:
         pad.write_text('2 A\n3 -\n6 A\n7 -\n');assert run(after,d,profile,pad,12)==old
         with pad.open('a') as f:f.write('10 UP\n11 -\n')
         new=run(after,d,profile,pad,20);v3,newInv,newTiles=shared(new)
-        assert v3==22 and tiles==newTiles and all(a==b[:len(a)] and not any(b[len(a):]) for a,b in zip(inv,newInv))
-        print(f'PASS {profile}: real v{ver} slot opens unchanged; after playing, v22 saves the same existing terrain+items.')
+        assert v3==23 and tiles==newTiles and all(a==b[:len(a)] and not any(b[len(a):]) for a,b in zip(inv,newInv))
+        print(f'PASS {profile}: real v{ver} slot opens unchanged; after playing, v23 saves the same existing terrain+items.')

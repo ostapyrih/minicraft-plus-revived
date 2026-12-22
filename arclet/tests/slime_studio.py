@@ -26,4 +26,13 @@ with tempfile.TemporaryDirectory() as work:
         run(sim,d,profile,['UP']*3);subprocess.run([exe,'flight',f],check=True)
         run(sim,d,profile,['UP']);subprocess.run([exe,'hit',f],check=True)
         assert f.read_bytes()==records[0]
-        print(f'PASS {profile}: real v20 slot opened byte-identically; existing 6-HP slime starts resting and its v22 slot matches a new encounter after the same inputs.')
+        print(f'PASS {profile}: real v20 slot opened byte-identically; existing 6-HP slime starts resting and its v23 slot matches a new encounter after the same inputs.')
+
+    # The unmodified v22 encoder + Studio at commit 5afe6ef0 created this mid-flight slot.
+    old=gzip.decompress((H/'fixtures/slime-flight-v22.save.gz').read_bytes());assert old[2]==22
+    for profile in ('mono','color'):
+        d=t/('v22_'+profile);d.mkdir();f=d/(b'map_a'.hex()+'.named');f.write_bytes(old)
+        run(sim,d,profile,[]);assert f.read_bytes()==old
+        run(sim,d,profile,['UP']);subprocess.run([exe,'hit',f],check=True)
+        assert f.read_bytes()==records[0]
+        print(f'PASS {profile}: v22 active slime clock/heading survived the v23 upgrade; same target took the next hit.')

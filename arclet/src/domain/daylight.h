@@ -2,6 +2,9 @@
 #include <stdint.h>
 namespace play {
 struct State;
+enum Creature : uint8_t;
+Creature hostileKind(unsigned roll);
+Creature pickHostile(State &);
 enum class DayPhase : uint8_t { Morning, Day, Evening, Night };
 struct Daylight {
     int ticks = 0;

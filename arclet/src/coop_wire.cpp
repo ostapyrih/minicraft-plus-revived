@@ -171,7 +171,7 @@ bool decode(const uint8_t *p, int size, View &out) {
         m.x = int16_t(r.u16());
         m.y = int16_t(r.u16());
         m.depth = r.u8();
-        m.kind = r.u8();
+        m.kind = r.u8();if(schema<23 && m.kind>=Creeper)return false;
         m.hp = r.u8();
         m.hurtTime = r.u8();
         m.kx = int8_t(r.u8());

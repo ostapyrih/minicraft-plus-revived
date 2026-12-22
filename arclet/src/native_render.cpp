@@ -295,13 +295,13 @@ void Screen::draw() {
                 if (x >= 0 && x < W && y >= 0 && y < rows * cell)
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
-                                      : m.kind == 6 ? art::skeleton : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
+                                      : m.kind == Creeper ? art::creeper : m.kind == 6 ? art::skeleton : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
                                                     : art::slime)
                                    : (m.kind == 0   ? colorart::pig
                                       : m.kind == 1 ? colorart::zombie
-                                      : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
+                                      : m.kind == Creeper ? colorart::creeper : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
-                              m.kind==5 ? 4 : isLeaping(m) ? 1 : 0, x, y);
+                              m.kind==Creeper ? (m.kindClock ? (m.kindClock/4)%2 : 0) : m.kind==5 ? 4 : isLeaping(m) ? 1 : 0, x, y);
             }
         }
         if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){

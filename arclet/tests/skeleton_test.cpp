@@ -1,3 +1,4 @@
+#include "domain/daylight.h"
 #include "coop/wire.h"
 #include "domain/skeleton.h"
 #include <cassert>
@@ -77,7 +78,7 @@ int main() {
     assert(!skeletonClock(time, 83, true, 10000) && time == 0);
     assert(!skeletonClock(time, 83, false, 9999) && time == 0);
     assert(skeletonClock(time, 83, true, 9999) && time == 83);
-    assert(hostileKind(0) == Zombie && hostileKind(1) == Slime && hostileKind(2) == Skeleton);
+    assert(hostileKind(0) == Slime && hostileKind(41) == Zombie && hostileKind(76)==Creeper && hostileKind(85) == Skeleton);
     puts("PASS nearest joined target, 4 actors, independent input source, wall/layer/bounds, in-flight wire "
          "and timer, duplicate, drops and rare-roll branch in Java pairs.");
 }

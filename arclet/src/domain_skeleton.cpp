@@ -2,10 +2,6 @@
 #include "domain/targets.h"
 #include "domain/game.h"
 namespace play {
-Creature hostileKind(unsigned roll) {
-    constexpr Creature kinds[] = {Zombie, Slime, Skeleton};
-    return kinds[roll % 3];
-}
 // Preserve Skeleton.tick's delay, including the immediately-ready state if a
 // player stays outside the 100-pixel range. Saturation is intentionally compact.
 bool skeletonClock(int &remaining, int delay, bool eligible, int64_t distance2) {

@@ -1,5 +1,6 @@
 #include "domain/daylight.h"
 #include "domain/state.h"
+#include "domain/food.h"
 namespace play {
 void setDayTime(Daylight &clock, int ticks) {
     if (ticks < 0)
@@ -37,6 +38,16 @@ const char *dayLabel(DayPhase phase) {
         return "Dawn";
     }
     return "";
+}
+Creature hostileKind(unsigned roll) {
+    if (roll <= 40) return Slime;
+    if (roll <= 75) return Zombie;
+    return roll >= 85 ? Skeleton : Creeper;
+}
+Creature pickHostile(State &s) {
+    // Dungeon-specific Snake/Knight actors are not ported. Keep the pre-existing fallback there.
+    constexpr Creature dungeonFallback[]{Zombie,Slime,Skeleton};
+    return s.depth==Dungeon ? dungeonFallback[random(s,3)] : hostileKind(random(s,100));
 }
 bool canSpawnHostile(const State &s, int x, int y) {
     if (s.depth == Surface) {

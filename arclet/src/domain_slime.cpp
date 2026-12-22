@@ -25,7 +25,7 @@ unsigned slimeDrops(Difficulty difficulty, bool score, RandomDraw r) {
 bool validMobClock(const Mob &m) {
     if (m.kind == Slime)
         return m.kindClock <= 19 && m.slimeHeading <= 8 && m.slimeWander <= 60;
-    return !m.slimeHeading && !m.slimeWander && (m.kind == Skeleton ? m.kindClock <= 83 : !m.kindClock);
+    return !m.slimeHeading && !m.slimeWander && (m.kind == Skeleton ? m.kindClock <= 83 : m.kind==Creeper ? m.kindClock<=61 : !m.kindClock);
 }
 bool isLeaping(const Mob &m) {
     return m.kind == Slime && m.kindClock > 0 && m.kindClock <= 9;
