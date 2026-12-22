@@ -2,9 +2,13 @@
 #include "../generated/world_types.h"
 namespace world {
 // Wire depth IDs are stable; logical layer numbers need not be contiguous.
-enum Layer : uint8_t { Surface = 0, IronCave, GoldCave, GemCave, Sky };
-constexpr bool validLayer(unsigned d) { return d <= Sky; }
-constexpr int elevation(unsigned d) { return d == Sky ? 1 : -int(d); }
+enum Layer : uint8_t { Surface = 0, IronCave, GoldCave, GemCave, Sky, Dungeon };
+constexpr bool validLayer(unsigned d) {
+    return d <= Dungeon;
+}
+constexpr int elevation(unsigned d) {
+    return d == Sky ? 1 : d == Dungeon ? -4 : -int(d);
+}
 int connectedLayer(unsigned here, Tile stair);
 uint32_t mix(uint32_t s, int x, int y, int z);
 Tile natural(uint32_t seed, int x, int y, int depth);

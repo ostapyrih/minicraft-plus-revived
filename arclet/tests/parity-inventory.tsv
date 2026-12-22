@@ -659,7 +659,7 @@ minicraft.level.biome.Biomes.BiomeCollection#getClosestBiome(LevelNoise,int,int)
 minicraft.level.biome.DesertBiome#<init>()	-	-	missing
 minicraft.level.biome.DesertBiome#generate(ChunkManager,int,int)	world::biomeCell	tileDesert	paired
 minicraft.level.biome.DungeonBiome#<init>()	-	-	missing
-minicraft.level.biome.DungeonBiome#generate(ChunkManager,int,int)	-	-	missing
+minicraft.level.biome.DungeonBiome#generate(ChunkManager,int,int)	world::biomeCell	tileDungeon	paired
 minicraft.level.biome.ForestBiome#<init>()	-	-	missing
 minicraft.level.biome.ForestBiome#generate(ChunkManager,int,int)	world::biomeCell	tileForest	paired
 minicraft.level.biome.GemCaveBiome#<init>()	-	-	missing

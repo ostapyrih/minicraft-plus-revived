@@ -57,8 +57,10 @@ void createStarterLandings(play::Game &game) {
         TileRegion region{&plane, at, put};
         areaTiles(region, x, y, 1, dirt, 0); // upstream subterranean arrival: dirt square plus up stair
         put(&plane, x, y, stairsup, 0);
-        if (d == 3)
+        if (d == 3) {
+            createDungeonLock(game,x,y);
             break;
+        }
         // Two short, differently oriented corridors. Most of the surrounding cave is ordinary natural
         // terrain.
         int dx = d == 1 ? 1 : 0, dy = d == 2 ? 1 : 0;

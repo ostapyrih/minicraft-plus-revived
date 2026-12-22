@@ -50,7 +50,8 @@ def build_oracle(t):
     for p in ['util/Simplex.java','level/noise/LevelNoise.java','level/biome/Biome.java','item/Recipe.java']+[f'level/biome/{b}Biome.java' for b in BIOMES]:files.append(J/p)
     src('minicraft/level/biome/FixedClock.java','package minicraft.level.biome; public class FixedClock{public static void set(long x){System.t=x;}} class System{static long t;static long nanoTime(){return t;}}')
     src('minicraft/level/tile/Tiles.java','package minicraft.level.tile;public class Tiles{public static String get(String s){return s;}}')
-    src('minicraft/level/ChunkManager.java','package minicraft.level;import minicraft.level.noise.LevelNoise;public class ChunkManager{public String tile="";public int data;LevelNoise n;public ChunkManager(LevelNoise n){this.n=n;}public LevelNoise getTileNoise(int x,int y){return n;}public void setTile(int x,int y,String tile,int data){this.tile=tile;this.data=data;}}')
+    src('minicraft/level/ChunkManager.java','package minicraft.level;import minicraft.level.noise.LevelNoise;public class ChunkManager{public String tile="";public int data,decor;LevelNoise n;public ChunkManager(LevelNoise n){this.n=n;}public LevelNoise getTileNoise(int x,int y){return n;}public void setTile(int x,int y,String tile,int data){this.tile=tile;this.data=data;}}')
+    src('minicraft/level/Structure.java','package minicraft.level;public class Structure{public static final Structure ornateLavaPool=new Structure(); public void draw(ChunkManager map,int x,int y){map.decor++;}}')
     src('minicraft/core/Game.java','package minicraft.core;public class Game{public static boolean isMode(String s){return false;}}')
     src('minicraft/item/Item.java','package minicraft.item;public class Item{public String id;public Item(String s){id=s.toLowerCase(java.util.Locale.ROOT).replace(" ","");}}')
     src('minicraft/item/Items.java','package minicraft.item;public class Items{public static Item get(String s){return new Item(s);}}')
@@ -98,6 +99,10 @@ def main():
     for b,name in enumerate(BIOMES):
         for x,y,seed,clock in [(0,0,0,0),(-64,-1,256,1),(63,64,256,5),(1003,-201,1234567,42)]+[(rng.randrange(-512,513),rng.randrange(-512,513),rng.randrange(65536),rng.randrange(1<<24)) for _ in range(72)]:
             inputs.append(f'G {seed} {x} {y} {b} {clock}');info.append(('G',name))
+    # Fixed Java Random seeds trigger the rare ornate pool draw and second-roll stair separately.
+    for clock in (5184,1157):
+        for x in range(-8,9):
+            b=BIOMES.index("Dungeon");inputs.append(f'G 256 {x} 3 {b} {clock}');info.append(('G','Dungeon'))
     for idx,kv in enumerate(recs):
         cost={ident(k):int(n) for k,n in kv[1:]}
         for v in [0,-1,1,2]:  # no stock, one short, exact budget and surplus
@@ -114,16 +119,19 @@ def main():
     def eq(label,cond,i):
         if not cond: raise AssertionError(f'{label}: {inputs[i]}\n Java {j[i]}\n  C++ {n[i]}')
         counts[label]=counts.get(label,0)+1
+    dungeon_events=set()
     for i,(op,k) in enumerate(info):
         a,b=j[i].split(),n[i].split()
         if op=='C':
             eq('can',a[0]==b[0],i);eq('craft',a[1:]==b[1:],i)
         else:
-            assert len(a)==len(b)==7
+            assert len(a)==len(b)==8
             eq('noise',math.isclose(float(a[0]),float(b[0]),rel_tol=1e-7,abs_tol=1e-8),i)
             for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
             eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
             eq('tile'+k,a[5:]==b[5:],i)
+            if k=='Dungeon':dungeon_events.add((a[5],a[7]))
+    assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
     with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)

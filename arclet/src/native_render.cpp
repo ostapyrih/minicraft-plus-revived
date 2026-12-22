@@ -52,6 +52,10 @@ const char *Screen::message() const {
         return "Respawned";
     case Notice::Surface:
         return "Surface";
+    case Notice::DungeonLocked:
+        return "Beat Air Wizard";
+    case Notice::EnteredDungeon:
+        return "Dungeon";
     case Notice::WizardHit:
         return "Wizard hit";
     case Notice::WizardBeaten:
@@ -157,7 +161,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -167,7 +171,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);

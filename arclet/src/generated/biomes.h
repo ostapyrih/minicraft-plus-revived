@@ -40,8 +40,9 @@ case BGoldCave:{float a=float(cl.t)-float(0.3),c=float(cl.h)-float(0.1),d=float(
 case BGemCave:{float a=float(cl.t)-float(-0.2),c=float(cl.h)-float(0.0),d=float(cl.u)-float(0.3);return float(1.0)/(a*a+c*c+d*d);}
 case BLavaStoneCave:{float a=float(cl.t)-float(0.3),c=float(cl.h)-float(0.0),d=float(cl.u)-float(0.6);return float(1.0)/(a*a+c*c+d*d);}
 case BSky:{float a=float(cl.t)-float(0.0),c=float(cl.h)-float(0.0),d=float(cl.u)-float(0.0);return float(1.0)/(a*a+c*c+d*d);}
+case BDungeon:{float a=float(cl.t)-float(0.0),c=float(cl.h)-float(0.0),d=float(cl.u)-float(0.0);return float(1.0)/(a*a+c*c+d*d);}
 }return 0;}
-struct TileCell{Tile t;int data;};inline TileCell biomeCell(int b,Field &f,Climate cl,double roll){switch(b){
+struct TileCell{Tile t;int data;bool decor=false;};inline TileCell biomeCell(int b,Field &f,Climate cl,double roll,double second=0){switch(b){
 case BSurface:{TileCell result={grass,0};
 		
 
@@ -196,6 +197,34 @@ case BSky:{TileCell result={grass,0};
 		else
 			result={cloud,0};
 	return result;}
+case BDungeon:{TileCell result={grass,0};
+
+		double val = ab(f.n(16,0) - f.n(16,1));
+
+
+
+		bool generateDecor = roll < 0.001;
+
+		if(val < 0.15)
+			result={obsidianwall,0};
+		else if (val < 0.18)
+			result={lava,0};
+		else {
+			generateDecor = false;
+			int selection = (int)ab(f.n(16,2) * 9) % 3;
+			if (second < 0.0001)
+				result={stairsdown,0};
+			else if(selection == 0)
+				result={obsidian,0};
+			else if(selection == 1)
+				result={rawobsidian,0};
+			else
+				result={dirt,0};
+		}
+
+		if(generateDecor)
+			result.decor=true;
+return result;}
 }return {grass,0};}
 inline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}
 }

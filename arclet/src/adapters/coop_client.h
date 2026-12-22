@@ -39,6 +39,12 @@ struct Client {
     bool soloDirty = false;
     uint32_t seq = 0, sendAt = 0, frame = 0, diskRev = 0;
     uint8_t key = 0, arg = 0;
+    struct Intent {
+        uint8_t key, arg;
+    };
+    static constexpr unsigned InputCapacity = 12;
+    Intent queue[InputCapacity]{};
+    unsigned qHead = 0, qSize = 0;
     uint8_t priorMask = 0;
     uint16_t nextGuest = 10;
     int pick = 0;

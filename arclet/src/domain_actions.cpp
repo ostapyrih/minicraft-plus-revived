@@ -18,6 +18,10 @@ bool Game::move(int dx, int dy) {
 
 bool Game::takeStairs(Tile t, int x, int y) {
     int d = connectedLayer(s.depth, t);
+    if (d == Dungeon && s.wizard.phase != WizardPhase::Beaten) {
+        notice = Notice::DungeonLocked;
+        return false;
+    }
     if (d < 0)
         return false;
     if (!set(s, x, y, d, t == stairsdown ? stairsup : stairsdown)) {
@@ -28,7 +32,10 @@ bool Game::takeStairs(Tile t, int x, int y) {
     s.x = x;
     s.y = y;
     s.damage = 0;
-    notice = d == Sky ? Notice::ReachedSky : d ? Notice::Underground : Notice::Surface;
+    notice = d == Dungeon ? Notice::EnteredDungeon
+             : d == Sky   ? Notice::ReachedSky
+             : d          ? Notice::Underground
+                          : Notice::Surface;
     tick();
     return true;
 }
@@ -36,7 +43,8 @@ bool Game::takeStairs(Tile t, int x, int y) {
 bool Game::action() {
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
     Tile t = tile(x, y, d);
-    if (wizardAt(*this,x,y)) return strikeWizard(*this);
+    if (wizardAt(*this, x, y))
+        return strikeWizard(*this);
     if (auto *m = mob(x, y))
         return strike(*m);
     if (t == stairsdown || t == stairsup)
@@ -44,8 +52,12 @@ bool Game::action() {
     Tile under = tile(s.x, s.y, d);
     if ((under == stairsdown || under == stairsup) && pass(t, false))
         return takeStairs(under, s.x, s.y);
-    if (t == door || t == opendoor) {
-        if (!set(s, x, y, d, t == door ? opendoor : door))
+    if (t == door || t == opendoor || t == obsidiandoor || t == openobsidiandoor) {
+        if (!set(s, x, y, d,
+                 t == door           ? opendoor
+                 : t == opendoor     ? door
+                 : t == obsidiandoor ? openobsidiandoor
+                                     : obsidiandoor))
             return false;
         tick();
         return true;

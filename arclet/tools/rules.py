@@ -37,12 +37,12 @@ unsigned i=unsigned(h^shift)&1020;return table[i]*x+table[i+1]*y+table[i+2]*z;}
         h+=dst+'{'+body(s,src).replace('long ','uint64_t ')+'}\n'
     return h+'};}\n'
 TILES='grass dirt water rock tree sand stairsdown ironore goldore gemore lava asheddirt lapis lavastone hardrock flower cactus cloud cloudcactus infinitefall obsidian obsidianwall rawobsidian'.split()
-BIOMES='Surface Desert Forest Ocean River RiverBank Rock IronCave GoldCave GemCave LavaStoneCave Sky'.split()
+BIOMES='Surface Desert Forest Ocean River RiverBank Rock IronCave GoldCave GemCave LavaStoneCave Sky Dungeon'.split()
 def world_types():
     h='''#pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     return h+'}\n'
 def biomes():
@@ -75,14 +75,20 @@ inline Climate climate(Field& f){'''
             tt,hh,uu=map(float,p[:3]);rr=float(p[3]) if len(p)==4 else 1.
             t=f'float a=float(cl.t)-float({tt}),c=float(cl.h)-float({hh}),d=float(cl.u)-float({uu});return float({rr})/(a*a+c*c+d*d);'
         h+=f'case B{b}:{{{t}}}\n'
-    h+='}return 0;}\nstruct TileCell{Tile t;int data;};inline TileCell biomeCell(int b,Field &f,Climate cl,double roll){switch(b){\n'
+    h+='}return 0;}\nstruct TileCell{Tile t;int data;bool decor=false;};inline TileCell biomeCell(int b,Field &f,Climate cl,double roll,double second=0){switch(b){\n'
     for b,s in zip(BIOMES,files):
         t=conv(body(s,'public void generate')).replace('LevelNoise noise = map.getTileNoise(x, y);','').replace('new Random(System.nanoTime()).nextDouble()','roll')
+        if b=='Dungeon':
+            t=t.replace('Random r = new Random(System.nanoTime());','').replace('boolean generateDecor','bool generateDecor')
+            assert t.count('r.nextDouble()')==2
+            t=t.replace('r.nextDouble()','roll',1).replace('r.nextDouble()','second',1)
+            t=t.replace('Structure.ornateLavaPool.draw(map, x, y);','result.decor=true;')
+            t='\n'.join(line.rstrip() for line in t.split('\n'))
         t=re.sub(r'map.setTile\(x, y, Tiles.get\("([^"]+)"\), (.*?)\);',lambda m:'result={'+ident(m[1])+','+m[2]+'};',t)
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()
@@ -101,6 +107,14 @@ def recipes():
     h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'
     h+='inline constexpr const char* names[]={'+','.join('"'+s+'"' for s in ITEMS)+'};\n'
     return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'
+def dungeon_structures():
+    source=(J/'level/Structure.java').read_text();rows=[]
+    for key,n in [('dungeonGate',5),('dungeonLock',5),('ornateLavaPool',7)]:
+        block=source.split(key+'.setData("',1)[1].split(');',1)[0]
+        data=re.findall(r'"([WODL]+)(?:\\n)?"',block)
+        assert len(data)==n and all(len(row)==n for row in data),(key,data)
+        rows.append('inline constexpr char '+key+'Tiles[]="'+''.join(data)+'";')
+    return '#pragma once\nnamespace world {\n'+'\n'.join(rows)+'\n}\n'
 def spark_vectors():
     # Upstream AirWizard.tick uses sin/cos with alternating angles. Generate signed fixed-point
     # velocities so WASM and both native targets agree without a libm dependency.
@@ -115,5 +129,5 @@ def spark_vectors():
     return '#pragma once\n#include <stdint.h>\nnamespace play { struct Velocity {int8_t x,y;}; inline constexpr Velocity sparkVector[3][121]={'+','.join(tiers)+'}; }\n'
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
-    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes),('spark_vectors',spark_vectors)]:
+    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes),('spark_vectors',spark_vectors),('dungeon_structures',dungeon_structures)]:
         output(ROOT/'arclet/src/generated'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)

@@ -16,5 +16,7 @@ void areaTiles(TileRegion, int x, int y, int radius, Tile, int data, bool overwr
 void areaTiles(TileRegion, int x, int y, int radius, Tile, int data, TileCheck when);
 bool stairsPass(bool isFurniture);
 // These starter structures exist in the save as ordinary edits, not changes to previous generator seeds.
+Tile dungeonTile(uint32_t seed,int x,int y);
+void createDungeonLock(play::Game &, int x, int y);
 void createStarterLandings(play::Game &);
 } // namespace world

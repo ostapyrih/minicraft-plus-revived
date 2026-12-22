@@ -18,8 +18,8 @@ bool Game::traversable(int x, int y) {
 namespace world {
 int connectedLayer(unsigned d, Tile t) {
     if (!validLayer(d)) return -1;
-    if (t == stairsup) return d == Sky ? -1 : d == Surface ? int(Sky) : int(d) - 1;
-    if (t == stairsdown) return d == Sky ? int(Surface) : d == GemCave ? -1 : int(d) + 1;
+    if (t == stairsup) return d == Sky ? -1 : d == Dungeon ? int(GemCave) : d == Surface ? int(Sky) : int(d) - 1;
+    if (t == stairsdown) return d == Sky ? int(Surface) : d == GemCave ? int(Dungeon) : d == Dungeon ? -1 : int(d) + 1;
     return -1;
 }
 
@@ -39,6 +39,7 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
     static constexpr int gold[] = {BIronCave, BGoldCave}, gem[] = {BGemCave, BLavaStoneCave, BGoldCave};
     const int *candidates = surface;
     int n = 7, b = BIronCave;
+    if (depth == Dungeon) return dungeonTile(seed,x,y);
     if (depth == Sky) {
         b = BSky; n = 0;
     } else if (depth == 1) {
@@ -62,7 +63,7 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
 }
 
 bool pass(Tile t, bool boat) {
-    return t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
+    return t == obsidian || t == rawobsidian || t == ornateobsidian || t == openobsidiandoor || t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
            t == opendoor || t == torch || ((t == stairsdown || t == stairsup) && stairsPass(false)) ||
            (boat && t == water);
 }

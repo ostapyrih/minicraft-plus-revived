@@ -28,6 +28,8 @@ enum class Notice {
     ReachedSky,
     WizardHit,
     WizardBeaten,
+    DungeonLocked,
+    EnteredDungeon,
     NeedGemPick,
     Used,
     WorldEditLimit,

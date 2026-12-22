@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
     if (argc != 3)
         return 2;
     uint8_t bytes[2 + MAX_IMAGE]{};
-    if (!strcmp(argv[1], "verify")) {
+    if (!strcmp(argv[1], "verify") || !strcmp(argv[1],"verifyDungeon")) {
         FILE *f = fopen(argv[2], "rb");
         if (!f)
             return 3;
@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
         assert(n >= len + 2 && decode(bytes + 2, len, v));
         assert(v.state.wizard.phase == WizardPhase::Beaten && v.players[0].items[Icloudore] >= 5 &&
                v.players[0].items[Icloudore] <= 10);
+        if (!strcmp(argv[1],"verifyDungeon")) assert(v.players[0].depth==Dungeon && v.players[0].items[Iobsidianbrick]);
         return 0;
     }
     g.start(256);
@@ -111,4 +112,30 @@ int main(int argc, char **argv) {
             "PASS %d commands, %d active burst samples, %d spark samples; one full %u HP encounter, %u cloud "
             "ore.\n",
             keys, bursts, sparks, WizardHealth, g.s.items[Icloudore]);
+    if (!strcmp(argv[1],"dungeon")) {
+        auto walk=[&](int k, int x, int y) {
+            for(int i=0;i<60 && (g.s.x!=x || g.s.y!=y);i++)toward(k);
+            if(g.s.x!=x || g.s.y!=y)fprintf(stderr,"walk fail target=(%d,%d) actual=(%d,%d) d=%u mob=%p hp=%u turn=%u\n",x,y,g.s.x,g.s.y,g.s.depth,(void*)g.mob(x,y),g.s.hp,g.s.turn);
+            assert(g.s.x==x && g.s.y==y);
+        };
+        walk(1,0,-6);
+        walk(4,0,-5);
+        // Turn towards the stair by stepping onto it and then choose a passable neighboring square.
+        // Standing and facing the blocking wall won't trigger the "underfoot" use rule.
+        while(g.s.depth==Sky) {
+            if(g.s.x==0 && g.s.y==-5 && g.s.dy!=-1) input(3);
+            else { input(5); if(g.s.depth==Sky && g.s.x==0 && g.s.y==-6 && !world::pass(g.tile(g.s.x+g.s.dx,g.s.y+g.s.dy,Sky),false)) input(4); }
+        }
+        assert(g.s.depth==Surface);
+        walk(4,0,0);walk(2,1,0);input(5);assert(g.s.depth==IronCave);
+        walk(2,5,0);input(5);assert(g.s.depth==GoldCave);
+        walk(4,6,3);input(5);assert(g.s.depth==GemCave);
+        walk(2,9,4);input(2);
+        while(g.tile(10,4,GemCave)==obsidianwall)input(5);
+        walk(2,11,4);input(5);assert(g.s.depth==Dungeon && g.s.items[Iobsidianbrick]);
+        // Use the source prefab's east door and come back inside the Dungeon gate.
+        walk(2,13,4);input(2);input(5);assert(g.tile(14,4,Dungeon)==openobsidiandoor);
+        walk(2,14,4);
+        fprintf(stderr,"PASS %d commands total: sky -> root -> three caverns -> mined obsidian lock -> dungeon gate opened.\n",keys);
+    }
 }

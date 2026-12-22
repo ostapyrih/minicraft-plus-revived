@@ -9,6 +9,7 @@ void Client::resetView() {
     frame = 0;
     playing = waiting = false;
     seq = sendAt = 0;
+    qHead = qSize = 0;
     pick = 0;
 }
 
@@ -141,6 +142,16 @@ void Client::poll(Game &g) {
     auto &actor = sub.view.players[sub.view.map[seat]];
     if (waiting && actor.ack >= seq)
         waiting = false;
+    if (!waiting && qSize && actor.ack != UINT32_MAX) {
+        auto intent = queue[qHead];
+        qHead = (qHead + 1) % InputCapacity;
+        --qSize;
+        key = intent.key;
+        arg = intent.arg;
+        seq = actor.ack + 1u;
+        sendAt = 0;
+        waiting = true;
+    }
     if (waiting && (!sendAt || frame - sendAt >= 4)) {
         int n = commandPacket(link.data, seq, Action(key), arg);
         link.size = n;
@@ -155,15 +166,10 @@ void Client::poll(Game &g) {
 }
 
 bool Client::send(Action a, uint8_t argument) {
-    if (!playing || waiting || sub.view.map[link.slot] >= 4)
+    if (!playing || link.slot >= 4 || sub.view.map[link.slot] >= 4 || qSize >= InputCapacity)
         return false;
-    seq = sub.view.players[sub.view.map[link.slot]].ack + 1u;
-    if (!seq)
-        return false;
-    key = a;
-    arg = argument;
-    waiting = true;
-    sendAt = 0;
+    queue[(qHead + qSize) % InputCapacity] = {uint8_t(a), argument};
+    ++qSize;
     return true;
 }
 } // namespace coop

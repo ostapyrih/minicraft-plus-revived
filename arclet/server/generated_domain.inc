@@ -6,6 +6,7 @@
 #include "../src/domain_actions.cpp"
 #include "../src/domain_chests.cpp"
 #include "../src/domain_combat.cpp"
+#include "../src/domain_dungeon.cpp"
 #include "../src/domain_food.cpp"
 #include "../src/domain_harvest.cpp"
 #include "../src/domain_interactions.cpp"
