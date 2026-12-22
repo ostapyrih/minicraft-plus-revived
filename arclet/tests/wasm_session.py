@@ -5,6 +5,7 @@ Not a Dev deployment, complete user-client session or radio test.
 import json,struct,subprocess,sys
 from pathlib import Path
 studio,wasm=map(Path,sys.argv[1:3])
+check_lamp=sys.argv[3:]==["--lamp"]
 check_chest=sys.argv[3:]==["--chest"]
 check_skeleton=sys.argv[3:]==["--skeleton"]
 check_beds=sys.argv[3:]==["--beds"]
@@ -19,18 +20,18 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,23,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,24,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def raw_snapshot():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==23
+        assert typ==0xc2 and ver==24
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
-    assert b[0:2]==bytes((23,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((24,1)) and struct.unpack_from('<I',b,2)[0]==rev
     return b
 def snap():
     b=raw_snapshot()
@@ -55,11 +56,43 @@ def snap():
     return players,tiles,chests
 try:
     call('start');assert call('arc_init',4)[0]==1
-    for i in range(4):
+    for i in range(1 if check_lamp else 4):
         assert call('arc_accept',100+i,i,data=b'\0')[0]==1
         call('arc_event',1,i,8,data=struct.pack('<Q',100+i))
     assert call('arc_accept',105,4,data=b'\0')[0]==0
-    if check_skeleton or check_beds or check_potato or check_slime or check_creeper:
+    if check_lamp:
+        from native_build import source_args
+        import tempfile
+        with tempfile.TemporaryDirectory() as work:
+            exe=Path(work)/'oracle';expected=Path(work)/'expected'
+            subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('survival_route.cpp'),'-o',exe],check=True)
+            keys=subprocess.check_output([exe,'expectedLamp',expected],text=True).splitlines()
+            snapshot=expected.read_bytes();desired=snapshot[2:2+int.from_bytes(snapshot[:2],'little')]
+            nr,ni=map(int,subprocess.check_output([exe,'counts']).split())
+            assert ni==desired[18]
+            # Mirror only controller intent translation. Authority executes domain rules, no fixture injection.
+            seq=i=0;last=()
+            while i<len(keys):
+                k=keys[i];i+=1
+                if k.startswith('#'):continue
+                if k=='B':
+                    bag=keys[i]=='RIGHT'
+                    if bag:i+=1
+                    size=ni if bag else nr;arg=0
+                    while keys[i]!='A':
+                        assert keys[i] in ('UP','DOWN');arg=(arg+(1 if keys[i]=='DOWN' else -1))%size;i+=1
+                    assert keys[i+1]=='B';i+=2;act=7 if bag else 6
+                else:act={'LEFT':1,'RIGHT':2,'UP':3,'DOWN':4,'A':5}[k];arg=0
+                seq+=1;last=(0,seq,act,arg);command(*last)
+            raw=raw_snapshot()
+            assert raw[19:23]==bytes([0,255,255,255]) and int.from_bytes(raw[34:38],'little')==seq
+            # Solo local stores no seat bindings or acknowledgements, and always rev=1.
+            norm=bytearray(raw)
+            for a,b in ((2,6),(19,23),(34,38)):norm[a:b]=desired[a:b]
+            assert bytes(norm)==desired,'game state or independent RNG differed'
+            command(*last);assert raw_snapshot()==raw,'retry duplicated the last lamp'
+            print(f'PASS official WASM: {seq} solo intents, fresh-world lamp craft/place/pick; canonical game state matches Mono/Color, retry unchanged.')
+    elif check_skeleton or check_beds or check_potato or check_slime or check_creeper:
         from native_build import source_args
         import tempfile
         with tempfile.TemporaryDirectory() as work:

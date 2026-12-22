@@ -216,7 +216,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole,&art::potato0};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole,&art::potato0,&art::lantern,&art::iron_lantern,&art::gold_lantern};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -226,7 +226,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0,&colorart::lantern,&colorart::iron_lantern,&colorart::gold_lantern};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -268,10 +268,23 @@ void Screen::draw() {
             ui.label({1, 29, W - 1, 7}, network.room);
         ui.softkeys({0, H - 8, W, 8}, "A:select", "B:back");
     } else if (!mode) {
+        const bool night = s.depth==Surface && dayAt(s.turn).phase==DayPhase::Night;
+        const bool dark = (s.depth!=Surface&&s.depth!=Sky)||night;
+        LightWindow light{int(s.x)-cx,int(s.y)-cy,cols,rows,{}};
+        if(dark){
+            light.add(s.x,s.y,carriedRadius(lampRadius(s.heldLamp)));
+            if(network.playing)for(unsigned j=0;j<4;j++){
+                auto ix=network.sub.view.map[j];if(j==network.link.slot||ix>=4)continue;
+                auto &p=network.sub.view.players[ix];if(p.depth==s.depth)light.add(p.x,p.y,carriedRadius(lampRadius(p.heldLamp)));
+            }
+            for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lampRadius(a.kind));}
+            for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,5);}
+        }
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++) {
                 int x = s.x + col - cx, y = s.y + row - cy;
                 auto t = game.tile(x, y, s.depth);
+                if(dark&&t==lava)light.add(x,y,6);
                 auto &sp = sprite(t);
                 if(isCrop(t) || t==farmland) {
                     const auto *plot=plotAt(s,x,y,s.depth);
@@ -355,6 +368,8 @@ void Screen::draw() {
         unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + (s.steps & 1);
         unsigned flip = (s.dx < 0 || (!s.dx && (s.steps & 1))) ? ARC_FLIP_X : 0;
         arc::draw(mono ? art::hero : colorart::hero, fr, cx * cell, cy * cell, flip);
+        if(dark)for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)if(!light.sees(x,y))
+            for(int j=1;j<cell;j+=3)arc::line(x*cell,y*cell+j,(x+1)*cell-1,y*cell+j,0);
         arc::game_ui::Painter ui(arc::sys());
         char hud[36];
         snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),
@@ -365,6 +380,7 @@ void Screen::draw() {
         if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
             snprintf(hud,sizeof hud,"Face north; A: hall");
         if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");
+        if(s.heldLamp!=Lamp::None)snprintf(hud,sizeof hud,"HP:%u Lamp  A:place",unsigned(s.hp));
         if (s.archery.equipped)
             snprintf(hud, sizeof hud, "Bow: A   Arrows:%u", unsigned(s.items[Iarrow]));
         if(s.fishingLine.active)snprintf(hud,sizeof hud,"Fishing %u: A wait",unsigned(s.fishingLine.ticks));

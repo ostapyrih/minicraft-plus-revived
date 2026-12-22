@@ -14,6 +14,7 @@ struct Actor {
     Armor armor{};
     Archery archery{};
     fishing::Line fishingLine{};
+    Lamp heldLamp=Lamp::None;
     uint8_t hearts=0;
     uint32_t ack = 0;
     void read(const State &s);

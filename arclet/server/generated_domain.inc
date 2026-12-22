@@ -34,6 +34,7 @@
 #include "../src/domain_knight.cpp"
 #include "../src/domain_landmarks.cpp"
 #include "../src/domain_landscape.cpp"
+#include "../src/domain_lantern.cpp"
 #include "../src/domain_level_features.cpp"
 #include "../src/domain_level_random.cpp"
 #include "../src/domain_natural_stairs.cpp"

@@ -9,11 +9,11 @@ def seed64(txt):
     if not 0<=n<=0xffffffffffffffff:raise argparse.ArgumentTypeError('expected an unsigned 64-bit seed')
     return n
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('simulator',type=Path);parser.add_argument('--bosses',action='store_true')
+parser.add_argument('--lamp',action='store_true');parser.add_argument('simulator',type=Path);parser.add_argument('--bosses',action='store_true')
 mode=parser.add_mutually_exclusive_group()
 mode.add_argument('--seeded',action='store_true',help='create generator 2 with default seed 256')
 mode.add_argument('--seed',type=seed64,action='append',help='create a generator 2 world via its seed editor; repeat for more independent worlds')
-opts=parser.parse_args();sim=opts.simulator.resolve();full=opts.bosses
+opts=parser.parse_args();sim=opts.simulator.resolve();full=opts.bosses;lamp=opts.lamp
 seeds=opts.seed or ([256] if opts.seeded else [None])
 if len(set(seeds))!=len(seeds):parser.error('duplicate seed')
 
@@ -30,7 +30,7 @@ def world(exe,t,seed):
     plan_env.pop('ARCTEST_NEW_WORLD',None)
     if seed is not None:plan_env['ARCTEST_NEW_WORLD']=str(seed)
     expected=t/'ending.expected'
-    keys=subprocess.check_output([exe,'expectedEnd' if full else 'expected',expected],text=True,env=plan_env).splitlines()
+    keys=subprocess.check_output([exe,'expectedEnd' if full else 'expectedLamp' if lamp else 'expected',expected],text=True,env=plan_env).splitlines()
     # Plan once. Independently create, play and reopen a fresh slot on each controller profile.
     cut=next(i+1 for i in range(len(keys)) if keys[i:i+2]==['B','B'])
     keys[cut:cut]=['#bench']
@@ -50,7 +50,7 @@ def world(exe,t,seed):
         assert actual[3]==(2 if seed is not None else 1), 'generator changed on restore'
         assert actual[:n]==planned[:n], 'serialized simulation differs from plan'
         assert actual[n:]==planned[n:], 'stale unused bytes in fixed SDK save slot'
-        subprocess.run([exe,'verifyEnd' if full else 'verify',path],check=True)
+        subprocess.run([exe,'verifyEnd' if full else 'verifyLamp' if lamp else 'verify',path],check=True)
         end=' -> natural gems -> Air Wizard -> Obsidian Knight + earned permanent 15 HP ceiling' if full else ''
         print(f'PASS {profile}, generator {actual[3]} seed {seed if seed is not None else 256}: empty slot -> natural ore -> 10 smelts and iron pick{end}; {presses} controller presses, no fixtures. Whole save matches.',flush=True)
 

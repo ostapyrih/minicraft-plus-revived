@@ -91,6 +91,18 @@ int encode(const Session &t, uint8_t *out, int limit) {
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
     if(s.generator==2)w.u32(s.seedHigh);
+    if (s.lamps.count > LampLimit)
+        return 0;
+    w.u8(s.lamps.count);
+    for (unsigned i = 0; i < s.lamps.count; i++) {
+        const auto &a = s.lamps.entries[i];
+        w.u16(a.x);
+        w.u16(a.y);
+        w.u8(a.depth);
+        w.u8(unsigned(a.kind));
+    }
+    for (const auto &a : t.players)
+        w.u8(unsigned(a.heldLamp));
     return w.ok ? w.n : 0;
 }
 
@@ -203,6 +215,12 @@ bool decode(const uint8_t *p, int size, View &out) {
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
     if(generator==2)s.seedHigh=r.u32();
+    if(schema>=24){
+        s.lamps.count=r.u8();if(s.lamps.count>LampLimit)return false;
+        for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];a={int16_t(r.u16()),int16_t(r.u16()),uint8_t(r.u8()),Lamp(r.u8())};}
+        if(!validLamps(s.lamps))return false;
+        for(auto &a:v.players){a.heldLamp=Lamp(r.u8());if(!a.valid())return false;}
+    }
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

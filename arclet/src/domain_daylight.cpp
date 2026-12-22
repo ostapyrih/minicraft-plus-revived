@@ -55,8 +55,8 @@ bool canSpawnHostile(const State &s, int x, int y) {
         if (!time.pastFirst || time.phase != DayPhase::Night)
             return false;
     }
+    if(placedLampsLight(s.lamps,x,y,s.depth))return false;
     // Torch tiles are placed edits; search those, not 49 generated terrain samples per spawn.
-    // The full desktop isLight rule also checks Lantern entities, which aren't present in this port.
     for (unsigned i = 0; i < s.count; ++i) {
         const auto &e = s.edits[i];
         if (e.depth == s.depth && e.tile == torch && e.x >= x - 3 && e.x <= x + 3 && e.y >= y - 3 &&

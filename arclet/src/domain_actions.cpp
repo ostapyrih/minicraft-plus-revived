@@ -48,6 +48,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
 bool Game::action() {
     if(s.fishingLine.active){notice=Notice::LineOut;tick();return true;}
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
+    if(s.heldLamp!=Lamp::None || lampAt(s.lamps,x,y,d)>=0) return placeOrTakeLamp(*this,x,y);
     if((s.bedVotes & (1u<<activeActor)) || tile(x,y,d)==whitebedtile)return useBed(*this);
     if (s.archery.equipped)
         return useBow(*this);

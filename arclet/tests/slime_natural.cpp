@@ -39,14 +39,15 @@ int main(int argc, char **argv) {
             for (auto &m : g.s.mobs)
                 if (m.hp && m.kind == Slime)
                     seen = true;
-            bool alone = false, arrow = false;
+            bool alone = false, arrow = false, competing=false;
             for (auto &p : g.s.enemyShots)
-                if (p.life)
-                    arrow = true;
-            for (auto &m : g.s.mobs)
-                if (m.hp && m.kind == Slime && m.depth == idle.depth &&
-                    abs(m.x - idle.x) + abs(m.y - idle.y) == 1)
-                    alone = true;
+                if (p.life) arrow = true;
+            for (auto &m : g.s.mobs) {
+                if (!m.hp || m.depth != idle.depth) continue;
+                int distance=abs(int(m.x) - idle.x) + abs(int(m.y) - idle.y);
+                if (m.kind==Slime && distance<=1) alone=true;
+                if ((m.kind==Creeper || m.kind==Zombie || m.kind==Skeleton) && distance<=5) competing=true;
+            }
             auto hp = idle.hp;
             const int x = active.x, y = active.y;
             Action a = (step % 2 == 0 ? Right : Left);
@@ -55,7 +56,7 @@ int main(int argc, char **argv) {
             else if (x > idle.x + 1 || x < idle.x)
                 a = x > idle.x + 1 ? Left : Right;
             issue(1, a);
-            if (seen && alone && !arrow && idle.hp + 1 == hp && !g.s.enemyShots[0].life &&
+            if (seen && alone && !competing && !arrow && idle.hp + 1 == hp && !g.s.enemyShots[0].life &&
                 !g.s.enemyShots[1].life) {
                 uint8_t bytes[MAX_IMAGE];
                 int n = encode(s, bytes, sizeof bytes);

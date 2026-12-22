@@ -25,7 +25,7 @@ int main() {
     assert(n && decode(bytes, n, v) && v.state.layout == 1 && v.state.count == 192);
     g.s = v.state;
     assert(g.tile(0, 2, Surface) == sand);
-    bytes[n - 17] = 2;
+    bytes[n - 22] = 2;
     assert(!decode(bytes, n, v)); // unknown derived layout must never be treated as current
     // A legacy save without the marker must not materialize any features it never had.
     g.s.layout = 0;

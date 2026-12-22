@@ -6,6 +6,7 @@
 
 namespace play {
 Tile Game::tile(int x, int y, int d) {
+    int lamp=lampAt(s.lamps,x,y,d);if(lamp>=0)return lampTile(s.lamps.entries[lamp].kind);
     int i = findEdit(s, x, y, d);
     if(i>=0)return s.edits[i].tile;
     if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}

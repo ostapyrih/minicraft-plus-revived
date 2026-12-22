@@ -7,7 +7,9 @@ def snapshot(slot):
     raw=slot.read_bytes()
     size=struct.unpack_from('<H',raw)[0]
     b=raw[2:2+size];assert b[1]==2 and len(b)==size
-    seed=struct.unpack_from('<I',b,6)[0] | (struct.unpack_from('<I',b,size-4)[0]<<32)
+    tail=5 if b[0]>=24 else 0
+    if tail:assert b[-5:]==bytes(5), 'this specific route has no lamps'
+    seed=struct.unpack_from('<I',b,6)[0] | (struct.unpack_from('<I',b,size-4-tail)[0]<<32)
     count=b[18];p=23;bags=[]
     for _ in range(4):
         inv=struct.unpack_from('<'+'H'*count,b,p+15);bags.append(inv)

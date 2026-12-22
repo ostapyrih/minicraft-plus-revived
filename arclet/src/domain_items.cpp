@@ -139,10 +139,12 @@ bool Game::make(unsigned i) {
 }
 
 bool Game::useItem(Item item) {
+    if (itemLamp(item)!=Lamp::None)return equipLamp(*this,itemLamp(item));
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
     if (buildingItem(item) || gear(item).t == rules::Axe) return useConstruction(*this,item);
     if (isLandscapeItem(item))return useLandscapeItem(*this,item);
+    if (s.heldLamp!=Lamp::None && gear(item).t==rules::Bow)return false;
     if (gear(item).t == rules::Bow)
         return chooseBow(*this, gear(item).level);
     if(item>=Iwoodfishingrod && item<=Igemfishingrod)return useFishingRod(*this,item);

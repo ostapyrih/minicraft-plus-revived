@@ -35,7 +35,7 @@ int main() {
     auto prev = s.players[1].armor;
     s.leave(1);
     assert(s.join(1, 11) && s.players[1].armor.points == prev.points);
-    bytes[n - 16] = 6;
+    bytes[n - 21] = 6;
     assert(!decode(bytes, n, v)); // unknown tier
     puts("PASS separate worn armour and stamina, reduced damage, overflow, expiry, retry, unknown tier and "
          "reconnect.");

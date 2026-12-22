@@ -17,6 +17,29 @@ Mob *Game::mob(int x, int y) {
     return nullptr;
 }
 
+namespace {
+// An entirely off-floor, full pool must not permanently empty a new floor. Only recycle
+// on successful spawning. Never discard an observed creature, or a lit Creeper's clock.
+Mob *unobservedSpawnSlot(Game &game) {
+    auto &s = game.s;
+    for (const auto &m : s.mobs)
+        if (!m.hp || m.depth == s.depth)
+            return nullptr;
+    for (auto &m : s.mobs) {
+        if (m.kind == Creeper && m.kindClock)
+            continue;
+        bool observed = false;
+        for (unsigned i = 0; i < 4; ++i) {
+            auto a = game.body(i);
+            if (a.x && *a.depth == m.depth)
+                observed = true;
+        }
+        if (!observed)
+            return &m;
+    }
+    return nullptr;
+}
+}
 void Game::tick() {
     s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
     for(auto &peer:peers)if(peer.armor) {auto &v=peer.armor->invuln;v=v>4?v-4:0;}
@@ -43,6 +66,7 @@ void Game::tick() {
         s.damage = damaged;
     }
     if (s.depth!=KnightHall && s.turn % 24 == 0) {
+        Mob *recycle = unobservedSpawnSlot(*this);
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth &&
                 ((m.x - s.x) * (int64_t(m.x) - s.x) + (m.y - s.y) * (int64_t(m.y) - s.y)) > 400) {
@@ -52,7 +76,7 @@ void Game::tick() {
                 if (!burning && (!sharedTarget || nearestJoined(*this,m,closest)<0 || closest>400*256))
                     m.hp=0;
             }
-            if (!m.hp) {
+            if (!m.hp || &m==recycle) {
                 int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
                 if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
                     bool hostile = canSpawnHostile(s,x,y);

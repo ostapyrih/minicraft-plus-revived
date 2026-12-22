@@ -3,6 +3,7 @@
 
 namespace coop {
 void Actor::read(const State &s) {
+    heldLamp=s.heldLamp;
     home=s.home;
     archery = s.archery;
     fishingLine=s.fishingLine;
@@ -24,6 +25,7 @@ void Actor::read(const State &s) {
 }
 
 void Actor::apply(State &s) const {
+    s.heldLamp=heldLamp;
     s.home=home;
     s.archery = archery;
     s.fishingLine=fishingLine;
@@ -45,7 +47,7 @@ void Actor::apply(State &s) const {
 }
 
 bool Actor::valid() const {
-    return validHome(home) && fishing::validLine(fishingLine) && validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
+    return heldLamp<=Lamp::Gold && validHome(home) && fishing::validLine(fishingLine) && validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
            y <= 32000 && dx * dx + dy * dy == 1 && validLayer(depth) && validVitality(hearts, hp) &&
            stamina <= 10 && hunger <= 10;
 }

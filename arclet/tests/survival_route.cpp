@@ -1,6 +1,7 @@
 // Plan a normal survival run from the unmodified first world. Queries may inspect terrain to choose
 // a route but never change a tile, item, actor, gear, RNG, tick or save outside public game actions.
 #include "coop/wire.h"
+#include "domain/food.h"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +10,7 @@
 using namespace coop;
 Game g;
 unsigned steps = 0;
+bool lampRoute=false;
 int phase = 0;
 unsigned bridges = 0, lavaCrossings = 0;
 bool fillable(Tile t) {
@@ -95,7 +97,7 @@ int route(bool findTile, Tile sought, int tx, int ty) {
             Tile t = g.tile(x, y, g.s.depth);
             if (findTile && t == sought)
                 return n.first < 0 ? 4 + d : n.first;
-            if (seen[x + R][y + R] || !world::pass(t, false))
+            if (seen[x + R][y + R] || (!world::pass(t, lampRoute&&g.s.items[Iboat]) && !(lampRoute&&t==hole)))
                 continue;
             seen[x + R][y + R] = true;
             q.push({x, y, n.first < 0 ? d : n.first});
@@ -145,6 +147,20 @@ int tunnel(Tile desired) {
         }
     }
     return -1;
+}
+// A sand tile is walkable. Merely pressing toward it changes the player's position;
+// search (position, facing), not just an adjacent square, so shovel A targets it.
+int sandApproach() {
+    struct Step{int x,y,f,d;}; constexpr int R=45,W=2*R+1;
+    bool seen[W][W][4]{};std::queue<Step>q;
+    int face=g.s.dx<0?0:g.s.dx>0?1:g.s.dy<0?2:3;
+    q.push({g.s.x,g.s.y,face,-1});seen[g.s.x+R][g.s.y+R][face]=true;
+    while(!q.empty()){auto z=q.front();q.pop();
+        if(g.tile(z.x+DX[z.f],z.y+DY[z.f],Surface)==sand)return z.d<0?4+z.f:z.d;
+        for(int d=0;d<4;d++){int x=z.x+DX[d],y=z.y+DY[d];if(abs(x)>R||abs(y)>R)continue;
+            auto t=g.tile(x,y,Surface); if(!world::pass(t,g.s.items[Iboat])&&t!=hole){x=z.x;y=z.y;}
+            if(!seen[x+R][y+R][d]){seen[x+R][y+R][d]=true;q.push({x,y,d,z.d<0?d:z.d});}}
+    }return -1;
 }
 void moveOrStrike(int d) {
     auto *m = g.mob(g.s.x + DX[d], g.s.y + DY[d]);
@@ -509,6 +525,7 @@ void fillCapacity(unsigned seed, const char *path) {
         seed, g.s.count + patchCells(g.s.patches), steps, g.s.items[Istone]);
 }
 int main(int argc, char **argv) {
+    if(argc==2 && !strcmp(argv[1],"counts")){printf("%u %u\n",unsigned(NR),unsigned(ITEM_COUNT));return 0;}
     if (argc == 4 && !strcmp(argv[1], "growOld")) {
         uint8_t bytes[2 + MAX_IMAGE]{};
         auto *f = fopen(argv[2], "rb");
@@ -553,7 +570,7 @@ int main(int argc, char **argv) {
                    v.state.knight.hp < 2500);
         return 0;
     }
-    if (argc == 3 && (!strcmp(argv[1], "verify") || !strcmp(argv[1], "verifyEnd"))) {
+    if (argc == 3 && (!strcmp(argv[1], "verify") || !strcmp(argv[1], "verifyEnd") || !strcmp(argv[1],"verifyLamp"))) {
         uint8_t bytes[2 + MAX_IMAGE];
         auto *f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
@@ -562,6 +579,7 @@ int main(int argc, char **argv) {
         assert(decode(bytes + 2, bytes[0] + 256 * bytes[1], v));
         g.s = v.state;
         v.players[0].apply(g.s);
+        if (!strcmp(argv[1],"verifyLamp"))assert(!g.s.lamps.count&&g.s.heldLamp==Lamp::Wood&&!g.s.items[Ilantern]);
         if (full)
             assert(g.s.knight.phase == KnightPhase::Beaten && g.s.wizard.phase == WizardPhase::Beaten &&
                    g.s.hearts == 1 && g.s.items[Iobsidianheart] == 0);
@@ -614,6 +632,47 @@ int main(int argc, char **argv) {
     aligned(0, 1, 0);
     place(Ianvil);
     make(Iironpickaxe);
+    if(argc==3 && !strcmp(argv[1],"expectedLamp")){
+        fprintf(stderr,"lamp baseline wood=%u slime=%u coal=%u nearest sand step=%d; surface pos %d %d\n",g.s.items[Iwood],g.s.items[Islime],g.s.items[Icoal],route(true,sand,0,0),g.s.x,g.s.y);
+        phase=71;lampRoute=true;gather(Iwood,30,tree);aligned(0,0,1);make(Iwoodshovel);make(Iboat);make(Iwoodshovel);
+        if(g.s.items[Iwood]<8)gather(Iwood,8,tree);
+        if(g.s.items[Icoal]<3)gather(Icoal,3,rock);
+        phase=72;int noSand=0;
+        while(g.s.items[Isand]<12){
+            int d=sandApproach();
+            if(d<0){fprintf(stderr,"sand=%u pos=%d,%d\n",g.s.items[Isand],g.s.x,g.s.y);fail("no natural reachable sand");}
+            if(d<4){moveOrStrike(d);continue;}d-=4;
+            if(g.s.dx!=DX[d]||g.s.dy!=DY[d]){press(d);continue;}
+            if(g.s.stamina<4){press(0);press(1);continue;}
+            if(g.mob(g.s.x+DX[d],g.s.y+DY[d])){press(-1);continue;}
+            place(Iwoodshovel);
+            if(++noSand>300)fail("sand stalls");
+        }
+        phase=73;go(0,0);for(int i=0;i<3;i++)make(Iglass);
+        if(g.s.items[Islime]<4){
+            phase=74;descent(IronCave);
+            for(int j=0;j<3200 && g.s.items[Islime]<4;j++){
+                if(g.s.depth==Surface){descent(IronCave);continue;}
+                Mob*target=nullptr;int best=10000;
+                for(auto&m:g.s.mobs)if(m.hp&&m.depth==g.s.depth){
+                    int dist=abs(int(m.x)-g.s.x)+abs(int(m.y)-g.s.y);int cost=dist+(m.kind==Slime||dist<=1?0:100);
+                    if(cost<best){best=cost;target=&m;}}
+                if(target){
+                    int dx=target->x-g.s.x,dy=target->y-g.s.y;
+                    if(abs(dx)+abs(dy)==1){if(dx==g.s.dx&&dy==g.s.dy)press(-1);else press(dx?dx>0:dy>0?3:2);continue;}
+                    int dir=route(false,dirt,target->x,target->y);if(dir>=0&&dir<4){moveOrStrike(dir);continue;}
+                }
+                moveOrStrike((j/3)%4);
+            }
+            if(g.s.items[Islime]<4){for(auto&m:g.s.mobs)fprintf(stderr,"mob k%u hp%u d%u %d,%d\n",m.kind,m.hp,m.depth,m.x,m.y);fprintf(stderr,"slime count=%u\n",g.s.items[Islime]);fail("no slime after legal hunt");}
+            if(g.s.depth!=Surface){go(2,1);go(2,0);press(-1);}
+        }
+        phase=75;aligned(0,0,1);make(Ilantern);place(Ilantern);
+        if(g.s.heldLamp!=Lamp::Wood)fail("lamp did not equip");
+        puts("#held");for(int j=0;j<64&&!g.s.lamps.count;j++){if(j)press((j/3)%4);press(-1);}if(g.s.lamps.count!=1)fail("lamp not placed");
+        puts("#placed");press(-1);if(g.s.lamps.count||g.s.heldLamp!=Lamp::Wood)fail("did not recover lamp");
+        writeExpected(argv[2]);fprintf(stderr,"PASS %u actions fresh lamp craft/hand/place/pick up.\n",steps);return 0;
+    }
     if (full)
         finale();
     if (argc == 3 && (!strcmp(argv[1], "expected") || !strcmp(argv[1], "expectedEnd"))) {

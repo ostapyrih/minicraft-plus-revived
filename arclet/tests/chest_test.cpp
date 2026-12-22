@@ -40,10 +40,10 @@ int main() {
     assert(countInChest(v.state.chests[0], Iironpickaxe) == 1 && v.state.chests[0].slots[0].wear == 9);
     // An inexperienced decoder must not acknowledge partially valid chest data or orphaned anchors.
     assert(!decode(bytes, n - 1, v));
-    auto saved = bytes[n - 56];
-    bytes[n - 56] = 255;
+    auto saved = bytes[n - 61];
+    bytes[n - 61] = 255;
     assert(!decode(bytes, n, v));
-    bytes[n - 56] = saved;
+    bytes[n - 61] = saved;
     s.players[0].x = 4;
     s.players[0].items[Iwood] = 5;
     assert(s.cmd(0, 2, Deposit, Iwood) && s.players[0].items[Iwood] == 5);
@@ -77,6 +77,8 @@ int main() {
     for(auto &p:g.s.wizard.sparks) p={12345,-12345,1,-1,180};
     for(unsigned i=0;i<PATCHES;i++)assert(recordHarvestChange(g.s,8*i,96,IronCave,dirt));
     for(auto &m:g.s.mobs){m={0,0,Surface,Slime,2};m.kindClock=9;m.slimeHeading=8;m.slimeWander=60;}
+    for(unsigned i=0;i<LampLimit;i++)g.s.lamps.entries[g.s.lamps.count++]={int16_t(i),12,IronCave,Lamp::Gold};
+    for(auto &a:s.players)a.heldLamp=Lamp::Gold;
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "

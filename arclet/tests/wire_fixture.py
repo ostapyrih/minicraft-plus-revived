@@ -17,4 +17,5 @@ def check_plain_tail(b,pos,slimes):
     for _ in range(4):
         rank,points,buffer,invuln=b[pos:pos+4];pos+=4
         assert rank==points==buffer==0 and invuln<=30
+    assert b[pos:pos+5]==bytes(5);pos+=5 # zero placed/held lamps in these plain fixtures
     assert pos==len(b)

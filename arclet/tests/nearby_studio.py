@@ -3,14 +3,14 @@ Uses Studio's loopback multicast implementation, not physical ESP-NOW.
 """
 import argparse,subprocess,tempfile,struct,sys,contextlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');p.add_argument('--slime',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato,a.slime))<=1
+p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');p.add_argument('--slime',action='store_true');p.add_argument('--lamp',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato,a.slime,a.lamp))<=1
 sim=a.simulator.resolve()
 def write_input(path,actions):
     rows=['1 -']
     for frame,key in sorted(actions):rows.extend([f'{frame} {key}',f'{frame+1} -'])
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
-    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((23,1))
+    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((24,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -30,16 +30,21 @@ def profile_data(raw):
     return players,tiles,b[19:23],chests
 def run(root):
     root.mkdir(exist_ok=True,parents=True);procs=[]
-    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing or a.beds or a.potato or a.slime:
+    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing or a.beds or a.potato or a.slime or a.lamp:
         from native_build import source_args
-        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('slime_route.cpp' if a.slime else 'potato_route.cpp' if a.potato else 'sleep_route.cpp' if a.beds else 'fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
+        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('lantern_route.cpp' if a.lamp else 'slime_route.cpp' if a.slime else 'potato_route.cpp' if a.potato else 'sleep_route.cpp' if a.beds else 'fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
             actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
-            if a.slime:
+            if a.lamp:
+                if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
+                # Four actors use the same tile; only the first guest picks up its one lamp.
+                actions.append((110 if i==1 else 152+i*7,'A'))
+                if i==1:actions.extend([(190,'B'),(195,'RIGHT'),(200,'UP'),(206,'A'),(225,'B')])
+            elif a.slime:
                 if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
                 # Guest 1 steps nearer, then stands still. Only other seats advance the three remaining actions.
                 actions.append(((107,'DOWN') if i==1 else (145+i*8,'UP')))
@@ -73,7 +78,7 @@ def run(root):
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
             else:actions.append((104,'UP'))
             write_input(d/'pad',actions);output=(d/'sim.log').open('w')
-            procs.append((subprocess.Popen([sim,'--realtime','--frames','265','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
+            procs.append((subprocess.Popen([sim,'--realtime','--frames','265','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
         for proc,_ in procs:assert proc.wait(40)==0
     finally:
         for proc,f in procs:
@@ -81,6 +86,15 @@ def run(root):
             f.close()
     host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
+    if a.lamp:
+        assert a.players==4;subprocess.run([fixture,'roomdone',host],check=True)
+        for i in range(1,4):assert not (root/str(i)/'saves'/host.name).exists()
+        from PIL import Image,ImageChops
+        for i in (0,2,3):
+            out=root/str(i)/'out'; before=Image.open(out/'frame_00185.png').convert('RGB');after=Image.open(out/'frame_00248.png').convert('RGB');w,h=after.size
+            box=(0,h//4,w//4,h*2//3);assert ImageChops.difference(before.crop(box),after.crop(box)).getbbox(),(i,'guest lamp not visible to other actors')
+        print('PASS 4 Studio clients: one guest collects and stows the lamp; light changes on all three bystander displays, no duplicate, only host saves.')
+        return
     if a.slime:
         assert a.players==4;subprocess.run([fixture,'roomhit',host],check=True)
         for i in range(1,4):assert not (root/str(i)/'saves'/host.name).exists()
