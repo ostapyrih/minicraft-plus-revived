@@ -73,6 +73,7 @@ int main() {
     g.s.wizard.phase=WizardPhase::Active;
     g.s.wizard.hp=WizardHealth;
     for(auto &p:g.s.wizard.sparks) p={12345,-12345,1,-1,180};
+    for(unsigned i=0;i<PATCHES;i++)assert(recordHarvestChange(g.s,8*i,96,IronCave,dirt));
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "

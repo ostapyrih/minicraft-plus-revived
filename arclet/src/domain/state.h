@@ -3,6 +3,7 @@
 #include "wizard.h"
 #include "knight.h"
 #include "armor.h"
+#include "terrain_deltas.h"
 #include "health.h"
 #include "farming.h"
 #include "../generated/recipes.h"
@@ -45,6 +46,7 @@ struct State {
     uint8_t depth, hp;
     uint16_t items[ITEM_COUNT], wear[ITEM_COUNT], count;
     Edit edits[MAX_EDITS];
+    TerrainPatches patches{};
     Chest chests[MAX_CHESTS]{};
     Mob mobs[MAX_MOBS];
     Wizard wizard{};
@@ -53,7 +55,7 @@ struct State {
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps, hunger, stamina;
 };
-static_assert(sizeof(State) < 2048, "small persistent state");
+static_assert(sizeof(State) < 2560, "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);

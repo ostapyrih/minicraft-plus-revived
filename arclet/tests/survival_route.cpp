@@ -21,7 +21,7 @@ void fail(const char *why) {
     exit(3);
 }
 void press(int d) {
-    if (++steps > (phase == 99 ? 40000u : 9000u))
+    if (++steps > (phase == 99 ? 160000u : 9000u))
         fail("too many commands");
     if (d == -1) {
         puts("A");
@@ -355,7 +355,7 @@ void fillCapacity(unsigned seed, const char *path) {
             press(-1); // An enemy on the stairs gets hit first. Walk/try again if needed.
             continue;
         }
-        if (!marker && g.s.count >= 140) {
+        if (!marker && g.s.count + patchCells(g.s.patches) >= 260) {
             puts("#partial");
             marker = true;
         }
@@ -371,7 +371,8 @@ void fillCapacity(unsigned seed, const char *path) {
             press(d);
             continue;
         }
-        if (g.s.count == MAX_EDITS && !g.mob(g.s.x + DX[d], g.s.y + DY[d])) {
+        if (!canHarvestChange(g.s, g.s.x + DX[d], g.s.y + DY[d], g.s.depth, dirt) &&
+            !g.mob(g.s.x + DX[d], g.s.y + DY[d])) {
             assert(findEdit(g.s, g.s.x + DX[d], g.s.y + DY[d], g.s.depth) < 0);
             auto count = g.s.items[Istone];
             auto turn = g.s.turn;
@@ -382,14 +383,37 @@ void fillCapacity(unsigned seed, const char *path) {
         }
         press(-1);
     }
-    assert(marker && g.s.count == MAX_EDITS);
+    assert(marker && g.s.count == MAX_EDITS && g.s.patches.count == PATCHES &&
+           g.s.items[Istone] == g.s.count + patchCells(g.s.patches));
     writeExpected(path);
     fprintf(
         stderr,
         "seed %u: %u natural excavations, %u presses, %u stone; next block refused without loot or tick.\n",
-        seed, g.s.count, steps, g.s.items[Istone]);
+        seed, g.s.count + patchCells(g.s.patches), steps, g.s.items[Istone]);
 }
 int main(int argc, char **argv) {
+    if (argc == 4 && !strcmp(argv[1], "growOld")) {
+        uint8_t bytes[2 + MAX_IMAGE]{};
+        auto *f = fopen(argv[2], "rb");
+        assert(f);
+        const auto n = fread(bytes, 1, sizeof bytes, f);
+        fclose(f);
+        View v{};
+        assert(n == 2302 && bytes[2] == 11 && decode(bytes + 2, bytes[0] + 256 * bytes[1], v));
+        g.start(v.state.seed);
+        g.s = v.state;
+        v.players[0].apply(g.s);
+        assert(g.s.count == 192 && g.s.items[Istone] == 192 && !g.s.patches.count);
+        gather(Istone, 193, rock);
+        assert(g.s.count == 192 && patchCells(g.s.patches) == 1);
+        for (unsigned j = 0; j < g.s.count; j++) {
+            auto &a = g.s.edits[j];
+            auto &b = v.state.edits[j];
+            assert(a.x == b.x && a.y == b.y && a.depth == b.depth && a.tile == b.tile);
+        }
+        writeExpected(argv[3]);
+        return 0;
+    }
     if (argc == 3 && !strncmp(argv[1], "cap", 3)) {
         int slot = argv[1][3] - 'A';
         assert(slot >= 0 && slot < 3);

@@ -17,7 +17,7 @@ bool valid(const State &s) {
     for (auto &m : s.mobs)
         if (!validLayer(m.depth) || m.kind > 3 || m.hp > 20)
             return false;
-    return validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
+    return validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
 }
 
 int findEdit(const State &s, int x, int y, int d) {

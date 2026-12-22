@@ -30,4 +30,4 @@ with tempfile.TemporaryDirectory() as work:
                 if key=='#before-refusal':before=snap
             assert file.read_bytes()==before==golden.read_bytes()
             assert all(p.read_bytes()==saved for p,saved in other.items())
-            print(f'PASS {profile} slot {label}, seed {256+slot*65537}: {n} controls, 192 changed stones; reopens, 193rd refused, no loot, no other slot changed.',flush=True)
+            print(f'PASS {profile} slot {label}, seed {256+slot*65537}: {n} controls, passed the old cap and exhausted both edit pools; reopens, next unsupported edit refused, no loot, no other slot changed.',flush=True)

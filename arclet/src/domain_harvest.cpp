@@ -9,7 +9,8 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         notice = Notice::FaceATreeOrRock;
         return false;
     }
-    if (s.count >= MAX_EDITS && findEdit(s, x, y, d) < 0) {
+    Tile after = wood ? grass : t == obsidianwall ? obsidian : (t == hardrock && d != Surface) ? asheddirt : dirt;
+    if (!canHarvestChange(s,x,y,d,after)) {
         notice = Notice::WorldEditLimit;
         return false;
     }
@@ -58,7 +59,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
     if (t == obsidianwall) {
         unsigned damage = s.damage + hit;
         if (damage >= 100) {
-            if (!set(s, x, y, d, obsidian))
+            if (!recordHarvestChange(s, x, y, d, obsidian))
                 return false;
             give(s, Iobsidianbrick, 1);
             s.damage = 0;
@@ -72,7 +73,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         auto impact = t == hardrock ? rules::hardRockHurt(s.damage, hit, false, d == Surface)
                       : wood ? rules::treeHurt(s.damage, hit, false, random(s, 100))
                              : rules::rockHurt(s.damage, hit, false, tool != ITEM_COUNT, false, random(s, 3));
-        if (impact.replace >= 0 && !set(s, x, y, d,
+        if (impact.replace >= 0 && !recordHarvestChange(s, x, y, d,
                                         impact.replace == 0   ? grass
                                         : impact.replace == 2 ? asheddirt
                                                               : dirt)) {
@@ -91,7 +92,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         int h = random(s, 10);
         int drop = random(s, 2);
         auto impact = rules::oreHurt(s.damage, hit, false, false, t == gemore, h, drop);
-        if (impact.replace >= 0 && !set(s, x, y, d, dirt)) {
+        if (impact.replace >= 0 && !recordHarvestChange(s, x, y, d, dirt)) {
             notice = Notice::WorldEditLimit;
             return false;
         }

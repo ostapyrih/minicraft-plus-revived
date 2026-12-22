@@ -7,6 +7,7 @@ namespace play {
 Tile Game::tile(int x, int y, int d) {
     int i = findEdit(s, x, y, d);
     if(i>=0)return s.edits[i].tile;
+    if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}
     if(s.layout==1){auto b=starter.atSeed(s.seed,x,y,d);if(b!=TILE_COUNT)return b;}
     return cache.read(s.seed,x,y,d);
 }
