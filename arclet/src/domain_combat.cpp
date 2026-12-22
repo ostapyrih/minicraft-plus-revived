@@ -1,6 +1,7 @@
 #include "domain/game.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
+#include "domain/daylight.h"
 
 namespace play {
 Mob *Game::mob(int x, int y) {
@@ -39,7 +40,9 @@ void Game::tick() {
             if (!m.hp) {
                 int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
                 if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
-                    uint8_t k = s.depth || s.turn % 160 > 80 ? 1 + random(s, 2) : (random(s, 2) ? Pig : Cow);
+                    bool hostile = canSpawnHostile(s,x,y);
+                    if(!hostile && s.depth!=Surface)break;
+                    uint8_t k = hostile ? 1 + random(s, 2) : (random(s, 2) ? Pig : Cow);
                     if(k==Cow && (tile(x,y,Surface)==grass || tile(x,y,Surface)==flower) && world::mix(s.seed,x,y,0)%2==0)k=Sheep;
                     m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == Cow ? 5 : k == Pig ? 3 : k==Sheep ? 8 : 6)};
                 }

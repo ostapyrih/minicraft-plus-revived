@@ -1,4 +1,5 @@
 #include "adapters/screen.h"
+#include "domain/daylight.h"
 #include "generated/art.h"
 #include "generated/colorart.h"
 #include <arclet/game_ui.h>
@@ -296,6 +297,7 @@ void Screen::draw() {
                  unsigned(s.items[Iwood]));
         if(s.hearts)snprintf(hud,sizeof hud,"HP:%u/%u L:%d",unsigned(s.hp),healthCeiling(s.hearts),elevation(s.depth));
         if(s.armor.rank)snprintf(hud,sizeof hud,"HP:%u AR:%u L:%d",unsigned(s.hp),unsigned(s.armor.points),elevation(s.depth));
+        if(s.depth==Surface)snprintf(hud,sizeof hud,"HP:%u/%u %s %lu",unsigned(s.hp),healthCeiling(s.hearts),dayLabel(dayAt(s.turn).phase),1ul+s.turn/TurnsPerDay);
         if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
             snprintf(hud,sizeof hud,"Face north; A: hall");
         if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");

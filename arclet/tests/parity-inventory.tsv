@@ -6,7 +6,7 @@ minicraft.core.Updater#changeTimeOfDay(int)	-	-	missing
 minicraft.core.Updater#getTime()	-	-	missing
 minicraft.core.Updater#notifyAll(String)	-	-	missing
 minicraft.core.Updater#notifyAll(String,int)	-	-	missing
-minicraft.core.Updater#setTime(int)	-	-	missing
+minicraft.core.Updater#setTime(int)	play::setDayTime	dayphase	paired
 minicraft.core.Updater#tick()	-	-	missing
 minicraft.core.Updater.Time#<init>(int)	-	-	missing
 minicraft.core.World#<init>()	-	-	missing
