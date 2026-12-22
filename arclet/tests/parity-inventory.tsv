@@ -230,7 +230,7 @@ minicraft.entity.mob.MobAi#getMaxLevel()	-	-	missing
 minicraft.entity.mob.MobAi#handleDespawn()	-	-	missing
 minicraft.entity.mob.MobAi#isWithinLight()	-	-	missing
 minicraft.entity.mob.MobAi#move(int,int)	-	-	missing
-minicraft.entity.mob.MobAi#randomizeWalkDir(boolean)	-	-	missing
+minicraft.entity.mob.MobAi#randomizeWalkDir(boolean)	play::randomWalk	slimeM	paired
 minicraft.entity.mob.MobAi#skipTick()	-	-	missing
 minicraft.entity.mob.MobAi#tick()	-	-	missing
 minicraft.entity.mob.ObsidianKnight#<init>(int)	-	-	missing
@@ -304,10 +304,10 @@ minicraft.entity.mob.Skeleton#<init>(int)	-	-	missing
 minicraft.entity.mob.Skeleton#die()	play::skeletonDrops	-	partial: all difficulty loot rolls paired; inherited death/score not paired
 minicraft.entity.mob.Skeleton#tick()	play::skeletonClock	-	partial: eligible timer and spawn boundary paired; inherited AI not paired
 minicraft.entity.mob.Slime#<init>(int)	-	-	missing
-minicraft.entity.mob.Slime#die()	-	-	missing
+minicraft.entity.mob.Slime#die()	play::slimeDrops	-	partial: difficulty/score loot roll paired; parent rewards and drop entities missing
 minicraft.entity.mob.Slime#move(int,int)	-	-	missing
-minicraft.entity.mob.Slime#randomizeWalkDir(boolean)	-	-	missing
-minicraft.entity.mob.Slime#tick()	-	-	missing
+minicraft.entity.mob.Slime#randomizeWalkDir(boolean)	play::randomizeSlime	slimeS	paired
+minicraft.entity.mob.Slime#tick()	play::advanceHop	-	partial: jump clock/stopping paired; inherited pixel movement and AI omitted
 minicraft.entity.mob.Snake#<init>(int)	-	-	missing
 minicraft.entity.mob.Snake#die()	-	-	missing
 minicraft.entity.mob.Snake#touchedBy(Entity)	-	-	missing

@@ -23,12 +23,12 @@ int main() {
     set(g.s, 0, -1, Surface, wallplank);
     auto step = [&](int i) { assert(s.cmd(i, s.players[i].ack + 1, Up)); };
     step(1);
-    assert(g.s.enemyShots[0].life == ShotLife && g.s.enemyShots[0].dy == -1 && m.shotTimer == 80);
+    assert(g.s.enemyShots[0].life == ShotLife && g.s.enemyShots[0].dy == -1 && m.kindClock == 80);
     uint8_t bytes[MAX_IMAGE];
     int n = encode(s, bytes, sizeof(bytes));
     View v;
     assert(n && decode(bytes, n, v));
-    assert(v.state.enemyShots[0].y == 40 && v.state.mobs[0].shotTimer == 80);
+    assert(v.state.enemyShots[0].y == 40 && v.state.mobs[0].kindClock == 80);
     s.leave(0);
     assert(s.join(3, 100) == false && s.join(0, 100));
     step(2);
@@ -43,7 +43,7 @@ int main() {
     for (int i = 1; i < 4; i++)
         assert(s.players[i].hp == 10);
     // A solid wall intercepts a fresh shot before the target, even on an otherwise empty tile.
-    m.shotTimer = 1;
+    m.kindClock = 1;
     set(g.s, 0, 1, Surface, wallplank);
     for (int i = 0; i < 6; i++)
         step(1);
@@ -51,9 +51,9 @@ int main() {
     // Empty slot, range limit, same-layer filter, and safe edge.
     for (auto &p : s.players)
         p.depth = IronCave;
-    m.shotTimer = 1;
+    m.kindClock = 1;
     step(1);
-    assert(m.shotTimer == 1 && !g.s.enemyShots[0].life);
+    assert(m.kindClock == 1 && !g.s.enemyShots[0].life);
     g.s.enemyShots[0] = {32000 * 16 + 15, 0, 1, 0, IronCave, 1, 2};
     step(1);
     assert(!g.s.enemyShots[0].life);
@@ -66,10 +66,10 @@ int main() {
     g.damageMob(m, 2, 0, 1);
     assert(g.s.items[Iarrow] == ct);
     // Malformed wire values are rejected, not applied as off-layer/high-power hostile shots.
-    m.shotTimer = 84;
+    m.kindClock = 84;
     n = encode(s, bytes, sizeof(bytes));
     assert(n && !decode(bytes, n, v));
-    m.shotTimer = 0;
+    m.kindClock = 0;
     g.s.enemyShots[1] = {0, 0, 1, 0, Surface, 4, ShotLife};
     n = encode(s, bytes, sizeof(bytes));
     assert(n && !decode(bytes, n, v));

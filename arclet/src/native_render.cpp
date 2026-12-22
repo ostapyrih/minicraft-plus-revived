@@ -1,3 +1,4 @@
+#include "domain/slime.h"
 #include "adapters/screen.h"
 #include "domain/daylight.h"
 #include "generated/art.h"
@@ -300,7 +301,7 @@ void Screen::draw() {
                                       : m.kind == 1 ? colorart::zombie
                                       : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
-                              m.kind==5 ? 4 : 0, x, y);
+                              m.kind==5 ? 4 : isLeaping(m) ? 1 : 0, x, y);
             }
         }
         if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){

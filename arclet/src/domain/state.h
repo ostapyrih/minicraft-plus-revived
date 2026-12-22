@@ -30,7 +30,8 @@ struct Mob {
     int16_t x, y;
     uint8_t depth, kind, hp, hurtTime;
     int8_t kx, ky;
-    uint8_t shotTimer=0;
+    uint8_t kindClock=0; // Skeleton: shot delay. Slime: encoded jump phase (0 is resting).
+    uint8_t slimeHeading=0, slimeWander=0;
 };
 constexpr unsigned MAX_CHESTS = 3, CHEST_SLOTS = 12;
 struct ChestStack {
@@ -69,7 +70,7 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 2576, "small persistent state");
+static_assert(sizeof(State) <= 2592, "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);

@@ -1,4 +1,5 @@
 #include "domain/skeleton.h"
+#include "domain/targets.h"
 #include "domain/game.h"
 namespace play {
 Creature hostileKind(unsigned roll) {
@@ -35,21 +36,6 @@ void collectSkeletonLoot(State &s) {
     give(s, Iantidious, loot.books);
 }
 namespace {
-int closest(Game &g, const Mob &m, int64_t &dist) {
-    int best = -1;
-    dist = INT64_MAX;
-    for (unsigned i = 0; i < 4; i++) {
-        auto a = g.body(i);
-        if (!a.x || *a.depth != m.depth)
-            continue;
-        int64_t dx = int(*a.x) - m.x, dy = int(*a.y) - m.y, d = (dx * dx + dy * dy) * 256;
-        if (d < dist) {
-            dist = d;
-            best = int(i);
-        }
-    }
-    return best;
-}
 void direction(int x, int y, int &dx, int &dy) {
     dx = dy = 0;
     if ((x < 0 ? -x : x) >= (y < 0 ? -y : y) && x)
@@ -79,12 +65,7 @@ void stepEnemyArrow(Game &g, ArrowFlight &p) {
         if (!a.x || *a.depth != p.depth || *a.x != x || *a.y != y)
             continue;
         const int damage = 1 + (random(g.s, 11) >= 9);
-        if (i == g.activeActor)
-            protectPlayer(g, damage);
-        else if (absorbDamage(*a.armor, *a.hp, damage)) {
-            respawnAtHome(g,i);
-            if(a.line)*a.line={};
-        }
+        contactDamage(g,i,damage);
         p = {};
         return;
     }
@@ -99,14 +80,14 @@ void tickSkeletons(Game &g) {
         if (!m.hp || m.kind != Skeleton)
             continue;
         int64_t d;
-        int i = closest(g, m, d);
+        int i = nearestJoined(g, m, d);
         if (i < 0)
             continue;
         // The native simulation uses four source time units per world action.
         for (int frame = 0; frame < 4; frame++) {
-            int time = m.shotTimer;
+            int time = m.kindClock;
             bool fire = skeletonClock(time, SkeletonDelay, true, d);
-            m.shotTimer = uint8_t(time < 0 ? 0 : time);
+            m.kindClock = uint8_t(time < 0 ? 0 : time);
             if (!fire)
                 continue;
             auto a = g.body(unsigned(i));
@@ -122,7 +103,7 @@ void tickSkeletons(Game &g) {
 }
 void moveSkeleton(Game &g, Mob &m) {
     int64_t d;
-    int i = closest(g, m, d);
+    int i = nearestJoined(g, m, d);
     if (i < 0 || d <= 9 * 256 || d > 400 * 256)
         return;
     auto a = g.body(unsigned(i));

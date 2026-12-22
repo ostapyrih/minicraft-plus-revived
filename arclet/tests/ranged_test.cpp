@@ -30,15 +30,16 @@ int main() {
            v.players[0].archery.equipped == 1);
     s.leave(0);
     assert(s.join(3, 100) && s.cmd(3, 3, Use));
-    assert(!a.archery.shot.life && !s.g.s.mobs[0].hp && a.items[Islime] == 1 && !s.players[1].items[Islime] &&
+    const unsigned slimeLoot = a.items[Islime]; assert(slimeLoot>=1 && slimeLoot<=3);
+    assert(!a.archery.shot.life && !s.g.s.mobs[0].hp && a.items[Islime] == slimeLoot && !s.players[1].items[Islime] &&
            a.items[Iarrow] == 1);
-    assert(!s.cmd(3, 3, Use) && a.items[Islime] == 1);
+    assert(!s.cmd(3, 3, Use) && a.items[Islime] == slimeLoot);
     // A solid wall removes the shot, without spending a second arrow or wearing a melee weapon.
     a.wear[Iwoodbow] = rules::maxDur(rules::Bow, 0) - 1;
     set(s.g.s, 0, 1, Surface, wallplank);
     assert(s.cmd(3, 4, Use));
     assert(!a.items[Iwoodbow] && !a.archery.equipped && a.archery.shot.life);
-    assert(s.cmd(3, 5, Down) && !a.archery.shot.life && !a.items[Iarrow] && a.items[Islime] == 1);
+    assert(s.cmd(3, 5, Down) && !a.archery.shot.life && !a.items[Iarrow] && a.items[Islime] == slimeLoot);
     // No ammo, cheap stamina, and no vertical/layer wrap.
     Game g;
     g.start(256);

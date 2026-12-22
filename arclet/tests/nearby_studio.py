@@ -3,14 +3,14 @@ Uses Studio's loopback multicast implementation, not physical ESP-NOW.
 """
 import argparse,subprocess,tempfile,struct,sys,contextlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato))<=1
+p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');p.add_argument('--slime',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato,a.slime))<=1
 sim=a.simulator.resolve()
 def write_input(path,actions):
     rows=['1 -']
     for frame,key in sorted(actions):rows.extend([f'{frame} {key}',f'{frame+1} -'])
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
-    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((21,1))
+    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((22,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -18,6 +18,7 @@ def profile_data(raw):
     hits=struct.unpack_from('<hhBBH',b,pos);pos+=8;tiles={}
     for _ in range(hits[-1]):
         x,y,z,t=struct.unpack_from('<hhBB',b,pos);pos+=6;tiles[x,y,z]=t
+    slimes=sum(b[pos+10*i+5]==2 for i in range(5))
     pos+=50;patches=b[pos];pos+=1+14*patches;chests={};num=b[pos];pos+=1
     for _ in range(num):
         anchor,stacks=b[pos:pos+2];pos+=2;items={}
@@ -25,20 +26,24 @@ def profile_data(raw):
             kind,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[kind]=items.get(kind,0)+n
         chests[anchor]=items
     from wire_fixture import check_plain_tail
-    check_plain_tail(b,pos)
+    check_plain_tail(b,pos,slimes)
     return players,tiles,b[19:23],chests
 def run(root):
     root.mkdir(exist_ok=True,parents=True);procs=[]
-    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing or a.beds or a.potato:
+    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing or a.beds or a.potato or a.slime:
         from native_build import source_args
-        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('potato_route.cpp' if a.potato else 'sleep_route.cpp' if a.beds else 'fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
+        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('slime_route.cpp' if a.slime else 'potato_route.cpp' if a.potato else 'sleep_route.cpp' if a.beds else 'fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
             actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
-            if a.potato:
+            if a.slime:
+                if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
+                # Guest 1 steps nearer, then stands still. Only other seats advance the three remaining actions.
+                actions.append(((107,'DOWN') if i==1 else (145+i*8,'UP')))
+            elif a.potato:
                 if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
                 # Same starting tile: guest 1 alone lands the first kill, the other players try afterwards.
                 actions.append((110 if i==1 else 150+i*9,'A'))
@@ -76,6 +81,11 @@ def run(root):
             f.close()
     host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
+    if a.slime:
+        assert a.players==4;subprocess.run([fixture,'roomhit',host],check=True)
+        for i in range(1,4):assert not (root/str(i)/'saves'/host.name).exists()
+        print('PASS 4 Studio clients: stationary nearest guest is hit by the slime, not host or input seat; no duplicated contact.')
+        return
     if a.potato:
         subprocess.run([fixture,'roomdone',host],check=True)
         for i in range(1,a.players):assert not (root/str(i)/'saves'/host.name).exists()

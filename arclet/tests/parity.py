@@ -5,7 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import natural_stairs_pairs,construction_pairs
+import slime_pairs,natural_stairs_pairs,construction_pairs
 import expansion_pairs,initial_surface_pairs
 import potato_pairs,landscape_pairs,sleep_pairs,fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
@@ -54,6 +54,8 @@ def pairs():
     simple[ranged_pairs.MOB]=("play::mobEntityDamage","mobEntityDamage")
     simple[ranged_pairs.KNIGHT]=("play::knightEntityDamage","knightEntityDamage")
     simple[sleep_pairs.SYMBOL]=("play::bedPermission","bedPermission")
+    simple[slime_pairs.SLIME]=("play::randomizeSlime","slimeS")
+    simple[slime_pairs.BASE]=("play::randomWalk","slimeM")
     return simple
 def read_recs():
     s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
@@ -101,6 +103,8 @@ def cov(inventory, counts,write=False):
     for symbol in inventory:
         native,test=mappings.get(symbol,('',''))
         state='paired' if test else 'missing'
+        if not test and symbol=='minicraft.entity.mob.Slime#tick()':native='play::advanceHop';state='partial: jump clock/stopping paired; inherited pixel movement and AI omitted'
+        if not test and symbol=='minicraft.entity.mob.Slime#die()':native='play::slimeDrops';state='partial: difficulty/score loot roll paired; parent rewards and drop entities missing'
         if not test and symbol==potato_pairs.ZOMBIE:native='play::zombieDrops';state='partial: all difficulty drops and RNG paired; pickup entities, inherited score/death not paired'
         if not test and symbol==potato_pairs.CROP:native='play::cropYield';state='partial: drops, score request and soil moisture paired; score mode, pickup entities and sound not ported'
         if not test and symbol==fishing_pairs.BITE:native='play::fishing::reel';state='partial: loot, line, notice and fish event compared; SDK achievement delivery not ported'
@@ -171,7 +175,7 @@ def main():
             if k=='Dungeon':dungeon_events.add((a[5],a[7]))
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
     with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+potato_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
-    with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)+slime_pairs.run(Path(tmp),counts)
     extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)

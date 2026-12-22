@@ -1,4 +1,5 @@
 #include "domain/chests.h"
+#include "domain/food.h"
 #include "coop/wire.h"
 #include <cassert>
 #include <cstdio>
@@ -75,6 +76,7 @@ int main() {
     g.s.wizard.hp=WizardHealth;
     for(auto &p:g.s.wizard.sparks) p={12345,-12345,1,-1,180};
     for(unsigned i=0;i<PATCHES;i++)assert(recordHarvestChange(g.s,8*i,96,IronCave,dirt));
+    for(auto &m:g.s.mobs){m={0,0,Surface,Slime,2};m.kindClock=9;m.slimeHeading=8;m.slimeWander=60;}
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "

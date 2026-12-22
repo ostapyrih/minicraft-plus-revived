@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     assert(m.kind == Skeleton && m.hp == 12);
     if (!strcmp(argv[1], "flight")) {
         auto &a = v.state.enemyShots[0];
-        assert(p.hp == 10 && m.shotTimer == 80 && a.life == ShotLife && a.y == 40 && a.dy == -1);
+        assert(p.hp == 10 && m.kindClock == 80 && a.life == ShotLife && a.y == 40 && a.dy == -1);
         return 0;
     }
     assert(p.hp >= 8 && p.hp <= 9 && p.armor.invuln > 0 && !v.state.enemyShots[0].life);

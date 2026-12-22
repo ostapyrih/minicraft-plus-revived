@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
     assert(decode(raw + 2, raw[0] + 256 * raw[1], v));
     auto &a = v.players[0];
     if (!strcmp(argv[1], "roomhit")) {
-        assert(!v.state.mobs[0].hp && a.items[Islime] == 1 && a.items[Iarrow] == 1 && a.wear[Iwoodbow] == 1 &&
+        assert(!v.state.mobs[0].hp && (a.items[Islime]>=1 && a.items[Islime]<=3) && a.items[Iarrow] == 1 && a.wear[Iwoodbow] == 1 &&
                a.ack == 2);
         for (unsigned i = 1; i < 4; i++)
             assert(!v.players[i].items[Islime] && v.players[i].ack == 1);
@@ -62,5 +62,5 @@ int main(int argc, char **argv) {
                !a.items[Islime]);
         return 0;
     }
-    assert(!a.archery.shot.life && !v.state.mobs[0].hp && a.items[Islime] == 1);
+    assert(!a.archery.shot.life && !v.state.mobs[0].hp && (a.items[Islime]>=1 && a.items[Islime]<=3));
 }
