@@ -29,7 +29,7 @@ int main() {
     assert(len && decode(bytes, len, v) && validPlots(v.state));
     assert(v.state.plots[0].data == g.s.plots[0].data);
     assert(!decode(bytes, len - 1, v));
-    bytes[len - 21] = 255;
+    bytes[len - 29] = 255;
     assert(!decode(bytes, len, v));
     puts("PASS: one actor receives ripe wheat/seed on competing harvest, retry gives nothing, seed replants "
          "once; crop and receipt survive snapshot.");

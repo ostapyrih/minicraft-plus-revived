@@ -61,8 +61,15 @@ static void applyWizardDamage(Wizard &w, int damage, int dx, int dy) {
     w.ky = a.ky;
 }
 bool strikeWizard(Game &g) {
+    damageWizard(g, g.meleeDamage(), g.s.dx, g.s.dy);
+    g.tick();
+    return true;
+}
+void damageWizard(Game &g, int amount, int dx, int dy) {
     auto &w = g.s.wizard;
-    applyWizardDamage(w, g.meleeDamage(), g.s.dx, g.s.dy);
+    if (w.phase != WizardPhase::Active)
+        return;
+    applyWizardDamage(w, mobEntityDamage(amount), dx, dy);
     if (!w.hp) {
         w = {};
         w.phase = WizardPhase::Beaten;
@@ -70,8 +77,6 @@ bool strikeWizard(Game &g) {
         g.notice = Notice::WizardBeaten;
     } else
         g.notice = Notice::WizardHit;
-    g.tick();
-    return true;
 }
 void tickWizard(Game &g) {
     auto &s = g.s;

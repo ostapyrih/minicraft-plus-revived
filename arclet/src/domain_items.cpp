@@ -38,6 +38,16 @@ Gear gear(Item i) {
         return {Axe, 3};
     case Igemaxe:
         return {Axe, 4};
+    case Iwoodbow:
+        return {Bow, 0};
+    case Irockbow:
+        return {Bow, 1};
+    case Iironbow:
+        return {Bow, 2};
+    case Igoldbow:
+        return {Bow, 3};
+    case Igembow:
+        return {Bow, 4};
     case Ishears:return {Shears,0};
     case Iwoodhoe: return {Hoe,0};
     case Iwoodshovel:
@@ -125,6 +135,8 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (gear(item).t == rules::Bow)
+        return chooseBow(*this, gear(item).level);
     if (item==Iobsidianpoppet)return summonKnightStatue(*this);
     if (item==Ishears)return shearInFront(*this);
     if (item == Iobsidianheart) {

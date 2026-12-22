@@ -1,4 +1,5 @@
 // Generated WASM-only bridge; native compiles each of these separately.
+#include "../src/coop_archery_codec.cpp"
 #include "../src/coop_authority.cpp"
 #include "../src/coop_chest_codec.cpp"
 #include "../src/coop_farm_codec.cpp"
@@ -7,6 +8,7 @@
 #include "../src/coop_wire.cpp"
 #include "../src/coop_wizard_codec.cpp"
 #include "../src/domain_actions.cpp"
+#include "../src/domain_archery.cpp"
 #include "../src/domain_armor.cpp"
 #include "../src/domain_chests.cpp"
 #include "../src/domain_combat.cpp"

@@ -3,14 +3,14 @@ Uses Studio's loopback multicast implementation, not physical ESP-NOW.
 """
 import argparse,subprocess,tempfile,struct,sys,contextlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');a=p.parse_args();assert not (a.chest and a.terrain)
+p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow))<=1
 sim=a.simulator.resolve()
 def write_input(path,actions):
     rows=['1 -']
     for frame,key in sorted(actions):rows.extend([f'{frame} {key}',f'{frame+1} -'])
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
-    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((14,1))
+    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((15,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -24,20 +24,24 @@ def profile_data(raw):
         for j in range(stacks):
             kind,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[kind]=items.get(kind,0)+n
         chests[anchor]=items
-    assert b[pos:]==bytes([0,0,0,1])+bytes(16) # no player has visited the sky in this scenario
+    assert b[pos:]==bytes([0,0,0])+bytes(8)+bytes([1])+bytes(16) # no player has visited the sky in this scenario
     return players,tiles,b[19:23],chests
 def run(root):
     root.mkdir(exist_ok=True,parents=True);procs=[]
-    if a.chest or a.terrain:
+    if a.chest or a.terrain or a.bow:
         from native_build import source_args
-        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
+        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
             actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
-            if a.terrain:
+            if a.bow:
+                if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
+                # Guests advance their own turns between the owner's release and impact.
+                actions.extend([(110,'A'),(195,'A')] if not i else [(132+i*4,'LEFT')])
+            elif a.terrain:
                 if not i:subprocess.run([fixture,saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(141+i*3,'DOWN'),(196+i*3,'DOWN')])
             elif a.chest:
@@ -56,6 +60,11 @@ def run(root):
             f.close()
     host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
+    if a.bow:
+        subprocess.run([fixture,'roomhit',host],check=True)
+        for i in range(1,a.players):assert not (root/str(i)/'saves'/host.name).exists()
+        print('PASS 4 actual mixed Studio clients: equipped host fired across guest movements; one spend, one wear, one loot, three guest acknowledgments.')
+        return
     players,tiles,mapping,chests=profile_data(host.read_bytes());print([(x,y,ack,items[0],items[9])for x,y,ack,items in players],list(mapping),flush=True)
     if a.terrain:
         assert len(tiles)==192 and sum(i!=255 for i in mapping)==a.players

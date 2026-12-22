@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 namespace play{
-enum Item:uint8_t{Iwood,Istone,Icoal,Iacorn,Iapple,Iironore,Igoldore,Igem,Islime,Iplank,Iworkbench,Itorch,Iplankwall,Iwooddoor,Iwoodfence,Iwoodpickaxe,Iwoodsword,Iwoodaxe,Iwoodshovel,Iboat,Irockpickaxe,Irocksword,Ifurnace,Ianvil,Iiron,Igold,Irockaxe,Iironpickaxe,Iironaxe,Iironsword,Igoldpickaxe,Igoldaxe,Igoldsword,Igempickaxe,Igemaxe,Igemsword,Ilapis,Irawpork,Icookedpork,Irawbeef,Isteak,Ileather,Ioven,Ichest,Icloudore,Iobsidianbrick,Iwoodhoe,Iwheatseeds,Iwheat,Ibread,Ishard,Iobsidianheart,Ileatherarmor,Iironarmor,Igoldarmor,Igemarmor,Iwhitewool,Istring,Iloom,Ishears,Ienchanter,Iobsidianpoppet,ITEM_COUNT};
+enum Item:uint8_t{Iwood,Istone,Icoal,Iacorn,Iapple,Iironore,Igoldore,Igem,Islime,Iplank,Iworkbench,Itorch,Iplankwall,Iwooddoor,Iwoodfence,Iwoodpickaxe,Iwoodsword,Iwoodaxe,Iwoodshovel,Iboat,Irockpickaxe,Irocksword,Ifurnace,Ianvil,Iiron,Igold,Irockaxe,Iironpickaxe,Iironaxe,Iironsword,Igoldpickaxe,Igoldaxe,Igoldsword,Igempickaxe,Igemaxe,Igemsword,Ilapis,Irawpork,Icookedpork,Irawbeef,Isteak,Ileather,Ioven,Ichest,Icloudore,Iobsidianbrick,Iwoodhoe,Iwheatseeds,Iwheat,Ibread,Ishard,Iobsidianheart,Ileatherarmor,Iironarmor,Igoldarmor,Igemarmor,Iwhitewool,Istring,Iloom,Ishears,Ienchanter,Iobsidianpoppet,Iwoodbow,Irockbow,Iironbow,Igoldbow,Igembow,Iarrow,ITEM_COUNT};
 struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;uint8_t station; Item c;uint8_t qc; Item d;uint8_t qd;};
 inline constexpr Recipe recipes[]={{Iworkbench,1,Iwood,10,Iwood,0,0,Iwood,0,Iwood,0},
 {Itorch,2,Iwood,1,Icoal,1,0,Iwood,0,Iwood,0},
@@ -46,6 +46,12 @@ inline constexpr Recipe recipes[]={{Iworkbench,1,Iwood,10,Iwood,0,0,Iwood,0,Iwoo
 {Iwhitewool,1,Istring,3,Iwood,0,5,Iwood,0,Iwood,0},
 {Ishears,1,Iiron,4,Iwood,0,3,Iwood,0,Iwood,0},
 {Ienchanter,1,Iwood,5,Istring,2,1,Ilapis,10,Iwood,0},
-{Iobsidianpoppet,1,Igold,10,Igem,10,6,Ilapis,5,Ishard,15}};
-inline constexpr const char* names[]={"wood","stone","coal","acorn","apple","ironore","goldore","gem","slime","plank","workbench","torch","plankwall","wooddoor","woodfence","woodpickaxe","woodsword","woodaxe","woodshovel","boat","rockpickaxe","rocksword","furnace","anvil","iron","gold","rockaxe","ironpickaxe","ironaxe","ironsword","goldpickaxe","goldaxe","goldsword","gempickaxe","gemaxe","gemsword","lapis","rawpork","cookedpork","rawbeef","steak","leather","oven","chest","cloudore","obsidianbrick","woodhoe","wheatseeds","wheat","bread","shard","obsidianheart","leatherarmor","ironarmor","goldarmor","gemarmor","whitewool","string","loom","shears","enchanter","obsidianpoppet"};
+{Iobsidianpoppet,1,Igold,10,Igem,10,6,Ilapis,5,Ishard,15},
+{Iwoodbow,1,Iwood,5,Istring,2,1,Iwood,0,Iwood,0},
+{Irockbow,1,Iwood,5,Istone,5,1,Istring,2,Iwood,0},
+{Iironbow,1,Iwood,5,Iiron,5,3,Istring,2,Iwood,0},
+{Igoldbow,1,Iwood,5,Igold,5,3,Istring,2,Iwood,0},
+{Igembow,1,Iwood,5,Igem,50,3,Istring,2,Iwood,0},
+{Iarrow,3,Iwood,2,Istone,2,1,Iwood,0,Iwood,0}};
+inline constexpr const char* names[]={"wood","stone","coal","acorn","apple","ironore","goldore","gem","slime","plank","workbench","torch","plankwall","wooddoor","woodfence","woodpickaxe","woodsword","woodaxe","woodshovel","boat","rockpickaxe","rocksword","furnace","anvil","iron","gold","rockaxe","ironpickaxe","ironaxe","ironsword","goldpickaxe","goldaxe","goldsword","gempickaxe","gemaxe","gemsword","lapis","rawpork","cookedpork","rawbeef","steak","leather","oven","chest","cloudore","obsidianbrick","woodhoe","wheatseeds","wheat","bread","shard","obsidianheart","leatherarmor","ironarmor","goldarmor","gemarmor","whitewool","string","loom","shears","enchanter","obsidianpoppet","woodbow","rockbow","ironbow","goldbow","gembow","arrow"};
 }

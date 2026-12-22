@@ -41,3 +41,9 @@ whitewool
 shears
 enchanter
 obsidianpoppet
+woodbow
+rockbow
+ironbow
+goldbow
+gembow
+arrow
