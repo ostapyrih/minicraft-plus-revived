@@ -1,4 +1,4 @@
-"""Non-boss v18 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
+"""Non-boss v19 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
 def check_plain_tail(b,pos):
     assert b[pos:pos+3]==bytes(3) # no wizard, farm or knight in this route
     pos+=3

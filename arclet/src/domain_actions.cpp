@@ -7,7 +7,8 @@ bool Game::move(int dx, int dy) {
     s.dx = dx;
     s.dy = dy;
     int x = s.x + dx, y = s.y + dy;
-    bool ok = traversable(x, y) && !mob(x, y) && !wizardAt(*this, x, y) && !knightAt(*this,x,y);
+    bool canStep=traversable(x,y) || (x>=-32000&&x<=32000&&y>=-32000&&y<=32000&&s.depth!=KnightHall&&tile(x,y,s.depth)==hole);
+    bool ok = canStep && !mob(x, y) && !wizardAt(*this, x, y) && !knightAt(*this,x,y);
     if (ok) {
         s.x = x;
         s.y = y;

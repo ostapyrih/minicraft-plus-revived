@@ -7,7 +7,7 @@ TEX = ROOT/'src/client/resources/assets/textures'
 # label: source, cell size, grid window, contrast low/high by output pixel density.
 # The same upstream 2-color fill is used by multiple tiles; give readable, stable tones.
 TILES = {
- 'grass': ('grass',3,9), 'dirt':('dirt',4,13), 'water':('water',0,8),
+ 'hole': ('hole',0,9), 'grass': ('grass',3,9), 'dirt':('dirt',4,13), 'water':('water',0,8),
  'rock':('rock',10,16),'tree':('oak',0,15),'sand':('sand',11,16),
  'stairsdown':('stairs_down',0,16),'stairsup':('stairs_up',0,16),
  'ironore':('iron_ore',0,16),'goldore':('gold_ore',0,16),'gemore':('gem_ore',0,16),

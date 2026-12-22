@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/landscape.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
 #include "domain/daylight.h"
@@ -18,6 +19,7 @@ void Game::tick() {
     ++s.turn;
     expireRestAtDawn(*this);
     tickFishing(*this);
+    tickExcavation(*this);
     dirty = true;
     if (s.turn % 4 == 0 && s.stamina < 10)
         ++s.stamina;

@@ -25,6 +25,7 @@
 #include "../src/domain_items.cpp"
 #include "../src/domain_knight.cpp"
 #include "../src/domain_landmarks.cpp"
+#include "../src/domain_landscape.cpp"
 #include "../src/domain_level_features.cpp"
 #include "../src/domain_skeleton.cpp"
 #include "../src/domain_sleep.cpp"

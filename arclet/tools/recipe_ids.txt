@@ -58,3 +58,6 @@ goldshovel
 gemshovel
 goldapple
 whitebed
+emptybucket
+glass
+glassbottle

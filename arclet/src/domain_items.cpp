@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/landscape.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
 #include "domain/chests.h"
@@ -139,6 +140,7 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (isLandscapeItem(item))return useLandscapeItem(*this,item);
     if (gear(item).t == rules::Bow)
         return chooseBow(*this, gear(item).level);
     if(item>=Iwoodfishingrod && item<=Igemfishingrod)return useFishingRod(*this,item);

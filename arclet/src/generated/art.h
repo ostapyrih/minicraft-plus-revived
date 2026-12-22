@@ -2,6 +2,8 @@
 #pragma once
 #include <arclet/arclet.h>
 namespace art {
+static const uint8_t hole_data[]={119,112,119,112,7,7,7,7,112,112,112,112,7,7,7,7,119,112,119,112,7,0,7,7,112,112,112,112,0,7,7,7};
+static const ArcSprite hole={8,8,4,15,1,hole_data};
 static const uint8_t grass_data[]={112,112,112,112,0,0,0,0,112,112,0,112,0,0,0,0,112,112,112,112,0,0,0,0,0,112,0,112,0,0,0,0};
 static const ArcSprite grass={8,8,4,15,1,grass_data};
 static const uint8_t dirt_data[]={119,119,119,119,119,7,119,7,119,119,119,119,7,7,7,7,119,119,119,119,119,7,119,7,119,119,112,119,7,7,7,7};
