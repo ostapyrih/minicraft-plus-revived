@@ -16,6 +16,13 @@ bool Game::traversable(int x, int y) {
 } // namespace play
 
 namespace world {
+int connectedLayer(unsigned d, Tile t) {
+    if (!validLayer(d)) return -1;
+    if (t == stairsup) return d == Sky ? -1 : d == Surface ? int(Sky) : int(d) - 1;
+    if (t == stairsdown) return d == Sky ? int(Surface) : d == GemCave ? -1 : int(d) + 1;
+    return -1;
+}
+
 uint32_t mix(uint32_t s, int x, int y, int z) {
     uint32_t h = s ^ uint32_t(x) * 0x9e3779b9u ^ uint32_t(y) * 0x85ebca6bu ^ uint32_t(z) * 0xc2b2ae35u;
     h ^= h >> 16;
@@ -32,7 +39,9 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
     static constexpr int gold[] = {BIronCave, BGoldCave}, gem[] = {BGemCave, BLavaStoneCave, BGoldCave};
     const int *candidates = surface;
     int n = 7, b = BIronCave;
-    if (depth == 1) {
+    if (depth == Sky) {
+        b = BSky; n = 0;
+    } else if (depth == 1) {
         n = 0;
     } else if (depth == 2) {
         candidates = gold;
@@ -53,7 +62,7 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
 }
 
 bool pass(Tile t, bool boat) {
-    return t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
+    return t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
            t == opendoor || t == torch || ((t == stairsdown || t == stairsup) && stairsPass(false)) ||
            (boat && t == water);
 }

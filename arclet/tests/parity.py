@@ -19,6 +19,7 @@ def pairs():
         weight=b+'Biome' if b in ('Ocean','Rock','River','RiverBank') else 'Biome'
         simple[f'minicraft.level.biome.{weight}#getGenerationWeight(LevelNoise,int,int)']=('world::weight','w'+weight)
     for op,symbol,native in [
+        ('K','level.tile.HardRockTile#hurt(Level,int,int,int)','rules::hardRockHurt'),('k','level.tile.HardRockTile#tick(Level,int,int)','rules::recover'),
         ('T','level.tile.TreeTile#hurt(Level,int,int,int)','rules::treeHurt'),('R','level.tile.RockTile#hurt(Level,int,int,int)','rules::rockHurt'),
         ('t','level.tile.TreeTile#tick(Level,int,int)','rules::recover'),('r','level.tile.RockTile#tick(Level,int,int)','rules::recover'),
         ('H','entity.mob.Mob#doHurt(int,Direction)','rules::doHurt'),('L','entity.mob.Mob#heal(int)','rules::heal'),

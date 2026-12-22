@@ -25,6 +25,8 @@ enum class Notice {
     Respawned,
     Surface,
     Underground,
+    ReachedSky,
+    NeedGemPick,
     Used,
     WorldEditLimit,
     Crafted

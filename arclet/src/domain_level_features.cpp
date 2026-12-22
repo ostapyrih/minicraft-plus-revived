@@ -41,8 +41,16 @@ bool stairsPass(bool furniture) {
 }
 void createStarterLandings(play::Game &game) {
     // Guarantees a path even on unlucky seeds. Set once, only while constructing a NEW save.
-    // 26 original spawn edits + at most 39 starter edits, safely below MAX_EDITS.
-    static_assert(play::MAX_EDITS >= 65);
+    // 26 original spawn edits + at most 39 cave edits and 20 sky approach/landing edits, safely below MAX_EDITS.
+    static_assert(play::MAX_EDITS >= 85);
+    // A one-tile ring is the original sky→surface rule. Reserve a walkable approach
+    // and cloud landing on new maps only; loading an existing save does not insert edits.
+    Plane surface{game, Surface}, sky{game, Sky};
+    for (int sy = -3; sy >= -4; --sy) put(&surface, 0, sy, grass, 0);
+    areaTiles({&surface, at, put}, 0, -6, 1, hardrock, 0);
+    put(&surface, 0, -6, stairsup, 0);
+    areaTiles({&sky, at, put}, 0, -6, 1, cloud, 0);
+    put(&sky, 0, -6, stairsdown, 0);
     int x = 2, y = 0;
     for (int d = 1; d <= 3; d++) {
         Plane plane{game, d};

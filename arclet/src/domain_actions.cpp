@@ -17,8 +17,8 @@ bool Game::move(int dx, int dy) {
 }
 
 bool Game::takeStairs(Tile t, int x, int y) {
-    int d = s.depth + (t == stairsdown ? 1 : -1);
-    if (d < 0 || d > 3)
+    int d = connectedLayer(s.depth, t);
+    if (d < 0)
         return false;
     if (!set(s, x, y, d, t == stairsdown ? stairsup : stairsdown)) {
         notice = Notice::WorldEditLimit;
@@ -28,7 +28,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
     s.x = x;
     s.y = y;
     s.damage = 0;
-    notice = d ? Notice::Underground : Notice::Surface;
+    notice = d == Sky ? Notice::ReachedSky : d ? Notice::Underground : Notice::Surface;
     tick();
     return true;
 }

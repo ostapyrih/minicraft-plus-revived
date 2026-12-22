@@ -769,10 +769,10 @@ minicraft.level.tile.GrassTile#interact(Level,int,int,Player,Item,Direction)	-	-
 minicraft.level.tile.GrassTile#tick(Level,int,int)	-	-	missing
 minicraft.level.tile.HardRockTile#<init>(String)	-	-	missing
 minicraft.level.tile.HardRockTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
-minicraft.level.tile.HardRockTile#hurt(Level,int,int,int)	-	-	missing
+minicraft.level.tile.HardRockTile#hurt(Level,int,int,int)	rules::hardRockHurt	mechK	paired
 minicraft.level.tile.HardRockTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.HardRockTile#mayPass(Level,int,int,Entity)	-	-	missing
-minicraft.level.tile.HardRockTile#tick(Level,int,int)	-	-	missing
+minicraft.level.tile.HardRockTile#tick(Level,int,int)	rules::recover	mechk	paired
 minicraft.level.tile.HoleTile#<init>(String)	-	-	missing
 minicraft.level.tile.HoleTile#connectsToFluid(Level,int,int)	-	-	missing
 minicraft.level.tile.HoleTile#connectsToSand(Level,int,int)	-	-	missing

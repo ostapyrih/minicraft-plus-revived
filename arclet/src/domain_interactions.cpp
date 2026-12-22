@@ -5,6 +5,17 @@ void Impact::drop(DropId i, int low, int high) {
     drops[nd++] = {i, low, high};
 }
 
+Impact hardRockHurt(int data, int dmg, bool creative, bool surface) {
+    Impact h{data + dmg};
+    if (creative || h.data >= 200) {
+        h.data = 0;
+        h.replace = surface ? 1 : 2;
+        h.drop(Stone, 1, 3);
+        h.drop(Coal, 0, 1);
+    }
+    return h;
+}
+
 Impact treeHurt(int data, int dmg, bool creative, int appleRoll) {
     Impact h{data};
     if (appleRoll == 0)

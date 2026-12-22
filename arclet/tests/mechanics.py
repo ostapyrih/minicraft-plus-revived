@@ -16,6 +16,8 @@ def method(rel,signature):
         if not depth:return s[p:j+1]
     raise ValueError(signature)
 symbols={
+ 'K':('level/tile/HardRockTile.java','public void hurt(Level level, int x, int y, int dmg)'),
+ 'k':('level/tile/HardRockTile.java','public boolean tick(Level level, int xt, int yt)'),
  'T':('level/tile/TreeTile.java','public void hurt(Level level, int x, int y, int dmg)'),
  'R':('level/tile/RockTile.java','public void hurt(Level level, int x, int y, int dmg)'),
  't':('level/tile/TreeTile.java','public boolean tick(Level level, int xt, int yt)'),
@@ -33,8 +35,8 @@ static class Settings{static Object get(String s){return hard?"minicraft.setting
 static class AchievementsDisplay{static void setAchievement(String s,boolean b){woodcutter=b;}}
 static class Sound{static void play(String s){}}static class Color{static int RED,GREEN;}static class SmashParticle{SmashParticle(int a,int b){}}static class TextParticle{TextParticle(String t,int x,int y,int c){}}
 static class Items{static int get(String n){return List.of("Apple","Wood","Acorn","Stone","Coal").indexOf(n);}}
-static class Tiles{static int get(String n){return List.of("Grass","Dirt").indexOf(n);}}
-static class Level{int data,replace=-1;ArrayList<String>drops=new ArrayList<>();void add(Object p){}
+static class Tiles{static int get(String n){return List.of("grass","dirt","ashed dirt").indexOf(n.toLowerCase(Locale.ROOT));}}
+static class Level{int depth;int data,replace=-1;ArrayList<String>drops=new ArrayList<>();void add(Object p){}
 void dropItem(int x,int y,int i){dropItem(x,y,1,1,i);}void dropItem(int x,int y,int n,int i){dropItem(x,y,n,n,i);}void dropItem(int x,int y,int a,int b,int i){drops.add(i+":"+a+":"+b);}
 int getData(int x,int y){return data;}void setData(int x,int y,int v){data=v;}void setTile(int x,int y,int t){replace=t;data=0;}}
 static class Tile{}static class Direction{int x,y;int getX(){return x;}int getY(){return y;}}
@@ -45,6 +47,7 @@ PAY}
 static class Food extends Base{int feed;int staminaCost=2;EAT}
 static class Hand{int roll;int nextInt(int n){return Math.floorMod(roll,n);}}
 static class Tree{Hand random=new Hand();TREE TICK}
+static class HardRock{HARDROCK HTICK}
 static class Rock{boolean dropCoal;int maxHealth=50,damage;Hand random=new Hand();ROCK RTICK}
 static class Mob{int health,hurtTime,xKnockback,yKnockback,x,y;boolean removed;Level level=new Level();boolean isRemoved(){return removed;}
 HURT HEAL}
@@ -52,10 +55,10 @@ static int bit(boolean b){return b?1:0;}
 public static void main(String[] args){try(var sc=new Scanner(System.in)){
 while(sc.hasNext()){String op=sc.next();int a=sc.nextInt(),b=sc.nextInt(),c=sc.nextInt(),d=sc.nextInt(),e=sc.nextInt(),f=sc.nextInt();
 Level l=new Level();l.data=a;creative=false;hard=false;woodcutter=false;
-if(op.equals("T")||op.equals("R")){creative=c!=0;hard=e!=0;
-if(op.equals("T")){Tree t=new Tree();t.random.roll=d;t.hurt(l,0,0,b);}else{Rock r=new Rock();r.dropCoal=d!=0;r.random.roll=f;r.hurt(l,0,0,b);}
+if(op.equals("T")||op.equals("R")||op.equals("K")){creative=c!=0;hard=e!=0;
+if(op.equals("T")){Tree t=new Tree();t.random.roll=d;t.hurt(l,0,0,b);}else if(op.equals("K")){l.depth=d;new HardRock().hurt(l,0,0,b);}else{Rock r=new Rock();r.dropCoal=d!=0;r.random.roll=f;r.hurt(l,0,0,b);}
 System.out.println((l.data+" "+l.replace+" "+bit(woodcutter)+" "+String.join(" ",l.drops)).trim());}
-else if(op.equals("r")||op.equals("t")){boolean ok=op.equals("r")?new Rock().tick(l,0,0):new Tree().tick(l,0,0);System.out.println(bit(ok)+" "+l.data);}
+else if(op.equals("r")||op.equals("t")||op.equals("k")){boolean ok=op.equals("k")?new HardRock().tick(l,0,0):op.equals("r")?new Rock().tick(l,0,0):new Tree().tick(l,0,0);System.out.println(bit(ok)+" "+l.data);}
 else if(op.equals("H")||op.equals("L")){Mob m=new Mob();m.health=a;m.hurtTime=b;m.removed=c!=0;m.xKnockback=-3;m.yKnockback=2;Direction dir=new Direction();dir.x=e;dir.y=f;
 if(op.equals("H"))m.doHurt(d,dir);else{Player.baseHealth=e;Player.extraHealth=0;m.heal(d);}System.out.println(m.health+" "+m.hurtTime+" "+m.xKnockback+" "+m.yKnockback);}
 else if(op.equals("S")){Player p=new Player();p.stamina=a;if(c!=0)p.potioneffects.put(PotionType.Energy,1);boolean ok=p.payStamina(b);System.out.println(bit(ok)+" "+p.stamina);}
@@ -63,7 +66,7 @@ else if(op.equals("E")){Food item=new Food();item.count=a;item.feed=d;Player p=n
 else throw new IllegalArgumentException(op);
 }}}
 }"""
-    names=['TREE','ROCK','TICK','RTICK','HURT','HEAL','PAY','EAT']
+    names=['HARDROCK','HTICK','TREE','ROCK','TICK','RTICK','HURT','HEAL','PAY','EAT']
     subs={k:method(*v) for k,v in zip(names,symbols.values())}
     subs['INTERACT']=method('item/StackableItem.java','protected boolean interactOn(boolean subClassSuccess)')
     return re.sub(r'\b('+'|'.join(subs)+r')\b',lambda m:subs[m[0]],head)
@@ -79,7 +82,11 @@ def run(t,stats):
                         for hard in (0,1):
                             damage=1 if a%2 else 4
                             inputs.append(f'{op} {a} {damage} {creative} {d if op=="T" else pick} {hard} {d}')
-    for op in 'tr':
+    for a in (0,160,197,199):
+        for b in (0,1,3,35):
+            for c in (0,1):
+                for d in (-3,0,1):inputs.append(f'K {a} {b} {c} {d} 0 0')
+    for op in 'trk':
         for x in (0,1,4,50):inputs.append(f'{op} {x} 0 0 0 0 0')
     for op in 'HL':
         for hp in (0,3,10):

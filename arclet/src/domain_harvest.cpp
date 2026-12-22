@@ -13,6 +13,10 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         return false;
     }
     Item tool = best(wood ? rules::Axe : rules::Pickaxe);
+    if (t == hardrock && tool != Igempickaxe) {
+        notice = Notice::NeedGemPick;
+        return false;
+    }
     if (ore && tool == ITEM_COUNT) {
         notice = Notice::NeedPickaxe;
         return false;
@@ -28,7 +32,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         auto a = gear(tool);
         int st = s.stamina;
         int left = rules::maxDur(a.t, a.level) - s.wear[tool];
-        if (!rules::payStamina(st, (wood ? 4 : ore ? 6 : 5) - a.level, false)) {
+        if (!rules::payStamina(st, t == hardrock ? 2 : (wood ? 4 : ore ? 6 : 5) - a.level, false)) {
             notice = Notice::RecoveringStamina;
             tick();
             return false;
@@ -40,9 +44,9 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         hit = rules::damage(a.level, random(s, 5));
     }
     if (wood || stone) {
-        auto impact = wood ? rules::treeHurt(s.damage, hit, false, random(s, 100))
+        auto impact = t == hardrock ? rules::hardRockHurt(s.damage, hit, false, d == Surface) : wood ? rules::treeHurt(s.damage, hit, false, random(s, 100))
                            : rules::rockHurt(s.damage, hit, false, tool != ITEM_COUNT, false, random(s, 3));
-        if (impact.replace >= 0 && !set(s, x, y, d, impact.replace == 0 ? grass : dirt)) {
+        if (impact.replace >= 0 && !set(s, x, y, d, impact.replace == 0 ? grass : impact.replace == 2 ? asheddirt : dirt)) {
             notice = Notice::WorldEditLimit;
             return false;
         }

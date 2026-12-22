@@ -35,7 +35,7 @@ void Actor::apply(State &s) const {
 }
 
 bool Actor::valid() const {
-    return x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 && dx * dx + dy * dy == 1 && depth <= 3 &&
+    return x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 && dx * dx + dy * dy == 1 && validLayer(depth) &&
            hp && hp <= 10 && stamina <= 10 && hunger <= 10;
 }
 

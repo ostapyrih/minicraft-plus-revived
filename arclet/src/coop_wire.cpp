@@ -132,7 +132,7 @@ bool decode(const uint8_t *p, int size, View &out) {
     s.hitD = r.u8();
     s.damage = r.u8();
     s.count = r.u16();
-    if (s.count > MAX_EDITS || s.hitD > 3)
+    if (s.count > MAX_EDITS || !validLayer(s.hitD))
         return false;
     for (unsigned i = 0; i < s.count; i++) {
         auto &e = s.edits[i];

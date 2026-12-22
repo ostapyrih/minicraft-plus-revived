@@ -52,6 +52,10 @@ const char *Screen::message() const {
         return "Respawned";
     case Notice::Surface:
         return "Surface";
+    case Notice::ReachedSky:
+        return "Sky";
+    case Notice::NeedGemPick:
+        return "Need gem pickaxe";
     case Notice::Underground:
         return "Underground";
     case Notice::Used:
@@ -230,7 +234,7 @@ void Screen::draw() {
         arc::draw(mono ? art::hero : colorart::hero, fr, cx * cell, cy * cell, flip);
         arc::game_ui::Painter ui(arc::sys());
         char hud[36];
-        snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), -int(s.depth),
+        snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),
                  unsigned(s.items[Iwood]));
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {

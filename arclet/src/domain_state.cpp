@@ -5,17 +5,17 @@
 
 namespace play {
 bool valid(const State &s) {
-    if (s.version != 3 || s.count > MAX_EDITS || s.depth > 3 || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
+    if (s.version != 3 || s.count > MAX_EDITS || !validLayer(s.depth) || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
     for (unsigned i = 0; i < s.count; i++)
-        if (s.edits[i].depth > 3 || s.edits[i].tile >= TILE_COUNT)
+        if (!validLayer(s.edits[i].depth) || s.edits[i].tile >= TILE_COUNT)
             return false;
     for (int i = 0; i < ITEM_COUNT; i++)
         if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
             return false;
     for (auto &m : s.mobs)
-        if (m.depth > 3 || m.kind > 3 || m.hp > 20)
+        if (!validLayer(m.depth) || m.kind > 3 || m.hp > 20)
             return false;
     return validChests(s);
 }

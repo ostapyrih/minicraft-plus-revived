@@ -16,6 +16,8 @@ struct Impact {
     Drop drops[3]{};
     void drop(DropId i, int low, int high);
 };
+// replace: 0 grass, 1 dirt, 2 ashed dirt; -1 leaves the tile unchanged.
+Impact hardRockHurt(int data, int dmg, bool creative, bool surface);
 Impact treeHurt(int data, int dmg, bool creative, int appleRoll);
 Impact rockHurt(int data, int dmg, bool creative, bool pick, bool hard, int stoneRoll);
 bool recover(int &data);
