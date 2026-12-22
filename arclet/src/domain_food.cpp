@@ -26,6 +26,9 @@ void collectAnimalLoot(State &s, const Mob &m, Difficulty level) {
 }
 int nutrition(Item item) {
     switch (item) {
+    case Igoldapple:return 10;
+    case Irawfish:return 1;
+    case Icookedfish:return 3;
     case Ibread: return 2;
     case Iapple:
     case Irawpork:

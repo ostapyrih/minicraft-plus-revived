@@ -4,6 +4,7 @@
 namespace coop {
 void Actor::read(const State &s) {
     archery = s.archery;
+    fishingLine=s.fishingLine;
     armor=s.armor;
     hearts=s.hearts;
     x = s.x;
@@ -23,6 +24,7 @@ void Actor::read(const State &s) {
 
 void Actor::apply(State &s) const {
     s.archery = archery;
+    s.fishingLine=fishingLine;
     s.armor=armor;
     s.hearts=hearts;
     s.x = x;
@@ -41,7 +43,7 @@ void Actor::apply(State &s) const {
 }
 
 bool Actor::valid() const {
-    return validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
+    return fishing::validLine(fishingLine) && validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
            y <= 32000 && dx * dx + dy * dy == 1 && validLayer(depth) && validVitality(hearts, hp) &&
            stamina <= 10 && hunger <= 10;
 }
@@ -110,7 +112,7 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     g.activeActor=seatMap[seat];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor};
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.fishingLine};
     }
     switch (key) {
     case Left:

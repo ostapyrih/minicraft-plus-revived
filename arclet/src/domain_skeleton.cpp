@@ -38,7 +38,7 @@ TargetBody Game::body(unsigned index) {
     if (index >= 4)
         return {};
     if (index == activeActor)
-        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor};
+        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.fishingLine};
     return peers[index];
 }
 namespace {
@@ -91,6 +91,7 @@ void stepEnemyArrow(Game &g, ArrowFlight &p) {
         else if (absorbDamage(*a.armor, *a.hp, damage)) {
             *a.x = *a.y = 0;
             *a.depth = Surface;
+            if(a.line)*a.line={};
         }
         p = {};
         return;

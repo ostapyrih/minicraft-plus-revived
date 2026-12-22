@@ -4,11 +4,11 @@ namespace coop {
 // Wire format is explicit little-endian, not object layout. A snapshot holds one
 // revision of shared edits, entities and four inventories, no account IDs.
 enum {
-    WIRE = 16,
+    WIRE = 17,
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,
-    MAX_IMAGE = 3072,
+    MAX_IMAGE = 3584,
     MAX_PAGE = (MAX_IMAGE + CHUNK - 1) / CHUNK
 };
 static_assert(MAX_PAGE < 32, "snapshot page bitmask");

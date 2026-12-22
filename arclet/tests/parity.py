@@ -5,7 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
+import fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
@@ -31,6 +31,9 @@ def pairs():
     simple[food_pairs.SYMBOL]=("play::rollMobDrops","foodDrops")
     simple[chest_pairs.SYMBOL]=("play::countInChest","chestCount")
     simple[wizard_pairs.SYMBOL]=("play::bossHurt","wizardHurt")
+    simple[fishing_pairs.CHANCE]=('play::fishing::threshold','rodChance')
+    simple[fishing_pairs.CAST]=('play::fishing::cast','castRod')
+    simple[fishing_pairs.BREAK]=('play::fishing::broken','breakRod')
     simple[daylight_pairs.SYMBOL]=('play::setDayTime','dayphase')
     simple[heart_pairs.SYMBOL]=('play::useHeart','heartUse')
     simple[armor_pairs.SYMBOL]=('play::equipArmor','armorEquip')
@@ -86,6 +89,7 @@ def cov(inventory, counts,write=False):
     for symbol in inventory:
         native,test=mappings.get(symbol,('',''))
         state='paired' if test else 'missing'
+        if not test and symbol==fishing_pairs.BITE:native='play::fishing::reel';state='partial: loot, line, notice and fish event compared; SDK achievement delivery not ported'
         if not test and symbol==summon_pairs.SYMBOL:native='play::summonKnightStatue';state='partial: normal-mode obsidian poppet paired; air totem missing'
         if not test and symbol=='minicraft.entity.mob.Skeleton#tick()':native='play::skeletonClock';state='partial: eligible timer and spawn boundary paired; inherited AI not paired'
         if not test and symbol=='minicraft.entity.mob.Skeleton#die()':native='play::skeletonDrops';state='partial: all difficulty loot rolls paired; inherited death/score not paired'
@@ -151,7 +155,7 @@ def main():
             eq('tile'+k,a[5:]==b[5:],i)
             if k=='Dungeon':dungeon_events.add((a[5],a[7]))
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
-    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

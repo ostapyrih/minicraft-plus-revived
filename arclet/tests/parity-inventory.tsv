@@ -275,7 +275,7 @@ minicraft.entity.mob.Player#getMultiplier()	-	-	missing
 minicraft.entity.mob.Player#getPotionEffects()	-	-	missing
 minicraft.entity.mob.Player#getRide()	-	-	missing
 minicraft.entity.mob.Player#getScore()	-	-	missing
-minicraft.entity.mob.Player#goFishing()	-	-	missing
+minicraft.entity.mob.Player#goFishing()	play::fishing::reel	-	partial: loot, line, notice and fish event compared; SDK achievement delivery not ported
 minicraft.entity.mob.Player#hurt(Rectangle)	-	-	missing
 minicraft.entity.mob.Player#hurt(int,Direction)	-	-	missing
 minicraft.entity.mob.Player#interact(Rectangle)	-	-	missing
@@ -381,9 +381,9 @@ minicraft.item.FishingRodItem#<init>(int)	-	-	missing
 minicraft.item.FishingRodItem#canAttack()	-	-	missing
 minicraft.item.FishingRodItem#copy()	-	-	missing
 minicraft.item.FishingRodItem#getAllInstances()	-	-	missing
-minicraft.item.FishingRodItem#getChance(int,int)	-	-	missing
-minicraft.item.FishingRodItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
-minicraft.item.FishingRodItem#isDepleted()	-	-	missing
+minicraft.item.FishingRodItem#getChance(int,int)	play::fishing::threshold	rodChance	paired
+minicraft.item.FishingRodItem#interactOn(Tile,Level,int,int,Player,Direction)	play::fishing::cast	castRod	paired
+minicraft.item.FishingRodItem#isDepleted()	play::fishing::broken	breakRod	paired
 minicraft.item.FoodItem#<init>(String,LinkedSprite,int)	-	-	missing
 minicraft.item.FoodItem#<init>(String,LinkedSprite,int,int)	-	-	missing
 minicraft.item.FoodItem#copy()	-	-	missing

@@ -15,8 +15,8 @@ bool validChests(const State &s) {
                 continue;
             if (unsigned(stack.item) >= ITEM_COUNT)
                 return false;
-            auto tool = gear(stack.item);
-            if (stack.wear && ((stack.quantity != 1) || stack.wear >= rules::maxDur(tool.t, tool.level)))
+
+            if (stack.wear && ((stack.quantity != 1) || stack.wear >= wearLimit(stack.item)))
                 return false;
         }
     }

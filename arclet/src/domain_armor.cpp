@@ -47,6 +47,7 @@ bool protectPlayer(Game &g, int damage) {
     s.hp = 10;
     s.x = s.y = 0;
     s.depth = Surface;
+    s.fishingLine = {};
     s.armor = {};
     g.notice = Notice::Respawned;
     if (hall && !g.otherHallPlayers)

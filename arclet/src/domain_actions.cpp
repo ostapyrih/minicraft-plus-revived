@@ -3,6 +3,7 @@
 
 namespace play {
 bool Game::move(int dx, int dy) {
+    if(s.fishingLine.active)s.fishingLine=fishing::Line{};
     s.dx = dx;
     s.dy = dy;
     int x = s.x + dx, y = s.y + dy;
@@ -43,6 +44,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
 }
 
 bool Game::action() {
+    if(s.fishingLine.active){notice=Notice::LineOut;tick();return true;}
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
     if (s.archery.equipped)
         return useBow(*this);

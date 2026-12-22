@@ -50,6 +50,10 @@ Gear gear(Item i) {
         return {Bow, 4};
     case Ishears:return {Shears,0};
     case Iwoodhoe: return {Hoe,0};
+    case Irockshovel:return {Shovel,1};
+    case Iironshovel:return {Shovel,2};
+    case Igoldshovel:return {Shovel,3};
+    case Igemshovel:return {Shovel,4};
     case Iwoodshovel:
         return {Shovel, 0};
     default:
@@ -137,6 +141,7 @@ bool Game::useItem(Item item) {
         return false;
     if (gear(item).t == rules::Bow)
         return chooseBow(*this, gear(item).level);
+    if(item>=Iwoodfishingrod && item<=Igemfishingrod)return useFishingRod(*this,item);
     if (item==Iobsidianpoppet)return summonKnightStatue(*this);
     if (item==Ishears)return shearInFront(*this);
     if (item == Iobsidianheart) {

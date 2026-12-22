@@ -83,6 +83,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     for(const auto&p:s.enemyShots) writeArchery(w,{0,p});
     for (const auto &a : t.players)
         writeArchery(w, a.archery);
+    for(const auto &a:t.players){w.u8(a.fishingLine.active);w.u8(a.fishingLine.level);w.u8(a.fishingLine.ticks);}
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
     return w.ok ? w.n : 0;
@@ -137,7 +138,7 @@ bool decode(const uint8_t *p, int size, View &out) {
                 unsigned k = r.u8();
                 auto val = r.u16();
                 if (k >= itemN || !a.items[k] || a.wear[k] || !val ||
-                    val >= unsigned(rules::maxDur(gear(Item(k)).t, gear(Item(k)).level)))
+                    val >= unsigned(wearLimit(Item(k))))
                     return false;
                 a.wear[k] = val;
             }
@@ -183,6 +184,7 @@ bool decode(const uint8_t *p, int size, View &out) {
         for (auto &a : v.players)
             if (!readArchery(r, a.archery))
                 return false;
+    if(schema>=17)for(auto &a:v.players){a.fishingLine={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!fishing::validLine(a.fishingLine))return false;}
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
     v.players[0].apply(s);

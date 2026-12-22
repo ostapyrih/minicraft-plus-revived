@@ -6,7 +6,7 @@
 
 namespace play {
 bool valid(const State &s) {
-    if (s.version != 3 || s.layout > 1 || !validArchery(s.archery) || !validArmor(s.armor) ||
+    if (s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
         s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts, s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
@@ -14,7 +14,7 @@ bool valid(const State &s) {
         if (!validLayer(s.edits[i].depth) || s.edits[i].tile >= TILE_COUNT)
             return false;
     for (int i = 0; i < ITEM_COUNT; i++)
-        if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
+        if (s.wear[i] && (!s.items[i] || s.wear[i] >= wearLimit(Item(i))))
             return false;
     for (auto &m : s.mobs)
         if (!validLayer(m.depth) || m.kind > Skeleton || m.hp > 20 || m.shotTimer > 83 || (m.kind != Skeleton && m.shotTimer))

@@ -12,6 +12,7 @@ struct Actor {
     uint16_t items[ITEM_COUNT]{}, wear[ITEM_COUNT]{};
     Armor armor{};
     Archery archery{};
+    fishing::Line fishingLine{};
     uint8_t hearts=0;
     uint32_t ack = 0;
     void read(const State &s);

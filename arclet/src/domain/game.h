@@ -3,6 +3,7 @@
 #include "landmarks.h"
 namespace play {
 enum class Notice {
+    LineCast, LineOut, LineEnded, RodBroken, FishEscaped, FishLanded, NeedShore,
     KnightHallEntry,
     StatueTapped,
     StatueTouched,
@@ -62,7 +63,12 @@ struct TargetBody {
     int16_t *x=nullptr,*y=nullptr;
     uint8_t *depth=nullptr,*hp=nullptr;
     Armor *armor=nullptr;
+    fishing::Line *line=nullptr;
 };
+
+struct Game;
+bool useFishingRod(Game &,Item);
+void tickFishing(Game &);
 struct Game {
     unsigned activeActor=0;
     TargetBody peers[4]{};

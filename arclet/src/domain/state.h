@@ -1,5 +1,6 @@
 #pragma once
 #include "world.h"
+#include "fishing.h"
 #include "wizard.h"
 #include "knight.h"
 #include "armor.h"
@@ -18,6 +19,7 @@ struct Gear {
     int level;
 };
 Gear gear(Item i);
+int wearLimit(Item);
 struct Edit {
     int16_t x, y;
     uint8_t depth;
@@ -42,6 +44,7 @@ struct State {
     uint32_t version, seed, turn, rng;
     Armor armor{};
     Archery archery{};
+    fishing::Line fishingLine{};
     uint8_t hearts=0;
     uint8_t layout=0; // 0 = existing explicit landmark edits, 1 = immutable seed-derived starter tiles
     int16_t x, y;

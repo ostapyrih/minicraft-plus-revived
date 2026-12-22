@@ -47,3 +47,13 @@ ironbow
 goldbow
 gembow
 arrow
+woodfishingrod
+ironfishingrod
+goldfishingrod
+gemfishingrod
+cookedfish
+rockshovel
+ironshovel
+goldshovel
+gemshovel
+goldapple

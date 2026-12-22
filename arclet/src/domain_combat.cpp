@@ -16,6 +16,7 @@ void Game::tick() {
     s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
     for(auto &peer:peers)if(peer.armor) {auto &v=peer.armor->invuln;v=v>4?v-4:0;}
     ++s.turn;
+    tickFishing(*this);
     dirty = true;
     if (s.turn % 4 == 0 && s.stamina < 10)
         ++s.stamina;

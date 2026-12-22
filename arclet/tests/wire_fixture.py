@@ -1,4 +1,4 @@
-"""Non-boss v16 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
+"""Non-boss v17 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
 def check_plain_tail(b,pos):
     assert b[pos:pos+3]==bytes(3) # no wizard, farm or knight in this route
     pos+=3
@@ -7,6 +7,9 @@ def check_plain_tail(b,pos):
         equipped,life=b[pos:pos+2];pos+=2
         assert equipped<=(0 if i<2 else 5) and life<=24
         if life:pos+=12
+    for _ in range(4):
+        active,level,ticks=b[pos:pos+3];pos+=3
+        assert active<=1 and level<4 and 0<ticks<=120
     assert b[pos]==1;pos+=1
     for _ in range(4):
         rank,points,buffer,invuln=b[pos:pos+4];pos+=4

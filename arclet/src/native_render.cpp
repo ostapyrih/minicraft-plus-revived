@@ -9,6 +9,13 @@ const char *Screen::message() const {
     if (hint)
         return hint;
     switch (game.notice) {
+    case Notice::LineCast: return "Cast; A: wait";
+    case Notice::LineOut: return "Fishing...";
+    case Notice::LineEnded: return "Nothing bit";
+    case Notice::RodBroken: return "Rod broke";
+    case Notice::FishEscaped: return "Fishnorris got away";
+    case Notice::FishLanded: return names[game.resultItem];
+    case Notice::NeedShore: return "Face water on land";
     case Notice::NeedEnchanter:return "Need enchanter";
     case Notice::SummonAtCenter:return "Use in boss hall";
     case Notice::ExistingKnight:return "Knight still here";
@@ -331,6 +338,8 @@ void Screen::draw() {
         if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");
         if (s.archery.equipped)
             snprintf(hud, sizeof hud, "Bow: A   Arrows:%u", unsigned(s.items[Iarrow]));
+        if(s.fishingLine.active)snprintf(hud,sizeof hud,"Fishing %u: A wait",unsigned(s.fishingLine.ticks));
+        else if(game.notice==Notice::FishLanded)snprintf(hud,sizeof hud,"Caught: %s",names[game.resultItem]);
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
         arc::game_ui::Painter ui(arc::sys());
