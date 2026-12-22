@@ -1,9 +1,10 @@
-"""Fresh seed to iron pick, no fixture slot."""
+"""Replay ordinary inputs from a new slot to iron, optionally through both bosses."""
 from pathlib import Path
 import tempfile,subprocess,sys
 from native_build import source_args
 H=Path(__file__).parent
 sim=Path(sys.argv[1]).resolve()
+full=sys.argv[2:]==['--bosses']
 
 def batch(d,profile,keys):
     pad=d/'pad';rows=[]
@@ -16,12 +17,23 @@ with tempfile.TemporaryDirectory() as work:
     for profile in ('mono','color'):
         d=t/profile;d.mkdir();path=d/(b'map_a'.hex()+'.named')
         expected=t/(profile+'.expected')
-        keys=subprocess.check_output([exe,'expected',expected],text=True).splitlines()
+        keys=subprocess.check_output([exe,'expectedEnd' if full else 'expected',expected],text=True).splitlines()
         assert not path.exists()
-        # First use of the bag (after building the first station) is a stable non-menu checkpoint.
+        # Restart after initial bench craft, and inside both fights when requested.
         cut=next(i+1 for i in range(len(keys)) if keys[i:i+2]==['B','B'])
-        # Stop just after a completed UI sequence. Both batches start from the game entry point.
-        batch(d,profile,keys[:cut]);before=path.read_bytes()
-        batch(d,profile,[]);assert before==path.read_bytes()
-        batch(d,profile,keys[cut:]);assert path.read_bytes()==expected.read_bytes(), 'entire saved simulation differs from plan';subprocess.run([exe,'verify',path],check=True)
-        print(f'PASS {profile}: fresh slot -> harvest -> workbench -> cave -> furnace/10 iron -> anvil and iron pick; {len(keys)} controller presses, no fixtures.')
+        keys[cut:cut]=['#bench']
+        presses=0;sequence=[]
+        for key in [*keys,'#finish']:
+            if not key.startswith('#'):
+                sequence.append(key);presses+=1;continue
+            batch(d,profile,sequence);sequence=[]
+            if key in ('#wizard','#knight'):
+                subprocess.run([exe,key,path],check=True)
+            before=path.read_bytes();batch(d,profile,[]);assert before==path.read_bytes()
+        actual,planned=path.read_bytes(),expected.read_bytes()
+        n=2+int.from_bytes(planned[:2],'little')
+        assert actual[:n]==planned[:n], 'serialized simulation differs from plan'
+        assert actual[n:]==planned[n:], 'stale unused bytes in fixed SDK save slot'
+        subprocess.run([exe,'verifyEnd' if full else 'verify',path],check=True)
+        end=' -> natural gems -> Air Wizard -> Obsidian Knight + one heart' if full else ''
+        print(f'PASS {profile}: empty slot -> natural ore -> 10 smelts and iron pick{end}; {presses} controller presses, no fixtures. Whole save matches.',flush=True)

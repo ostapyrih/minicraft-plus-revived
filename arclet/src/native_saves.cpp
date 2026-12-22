@@ -64,6 +64,10 @@ bool Maps::put(const Session &s) {
     int n = encode(s, file.bytes, MAX_IMAGE);
     if (!n)
         return false;
+    // The SDK writes the complete fixed-size slot. Drop bytes from an older, longer
+    // image when a fight ends or an actor's equipment changes.
+    for (unsigned i = unsigned(n); i < sizeof file.bytes; ++i)
+        file.bytes[i] = 0;
     file.size = n;
     return arc::saveWrite(name(slot), file);
 }

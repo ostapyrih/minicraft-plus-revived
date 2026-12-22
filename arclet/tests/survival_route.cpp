@@ -154,11 +154,35 @@ void aligned(int x, int y, int facing) {
     if (g.s.dx != DX[facing] || g.s.dy != DY[facing])
         fail("alignment");
 }
+void descent(unsigned target) {
+    if (g.s.depth == Surface && target >= IronCave) {
+        aligned(2, 1, 2);
+        press(-1);
+        if (g.s.depth != IronCave)
+            fail("return to iron");
+    }
+    if (g.s.depth == IronCave && target >= GoldCave) {
+        aligned(5, 0, 1);
+        press(-1);
+        if (g.s.depth != GoldCave)
+            fail("return to gold");
+    }
+    if (g.s.depth == GoldCave && target >= GemCave) {
+        aligned(6, 3, 3);
+        press(-1);
+        if (g.s.depth != GemCave)
+            fail("return to gems");
+    }
+}
 void gather(Item item, unsigned quantity, Tile t) {
     unsigned z = g.s.depth;
     while (g.s.items[item] < quantity) {
-        if (z != g.s.depth)
-            fail("respawn while mining");
+        if (z != g.s.depth) {
+            if (g.s.depth == Surface && z <= GemCave)
+                descent(z);
+            if (z != g.s.depth)
+                fail("respawn while mining");
+        }
         int d = route(true, t, 0, 0);
         if (d < 0) {
             d = tunnel(t);
@@ -183,8 +207,144 @@ void gather(Item item, unsigned quantity, Tile t) {
             press(-1);
     }
 }
+void sky() {
+    aligned(0, -4, 2);
+    while (g.tile(0, -5, Surface) == hardrock) {
+        if (!g.s.items[Igempickaxe])
+            fail("lost gem pick");
+        press(-1);
+    }
+    go(0, -5);
+    press(-1);
+    if (g.s.depth != Sky)
+        fail("sky entrance");
+}
+void dungeon() {
+    descent(GemCave);
+    aligned(9, 4, 1);
+    while (g.tile(10, 4, GemCave) == obsidianwall)
+        press(-1);
+    aligned(11, 4, 1);
+    press(-1);
+    if (g.s.depth != Dungeon)
+        fail("dungeon gate");
+    aligned(12, 3, 2);
+    if (g.tile(12, 2, Dungeon) == obsidiandoor)
+        press(-1);
+    go(12, 2);
+    press(-1);
+    if (g.s.depth != KnightHall)
+        fail("knight hall");
+}
+void fight(int x, int y, int hurt) {
+    int dx = x - g.s.x, dy = y - g.s.y;
+    if (abs(dx) + abs(dy) == 1) {
+        int d = dx ? (dx > 0 ? 1 : 0) : (dy > 0 ? 3 : 2);
+        if (hurt || g.s.dx != dx || g.s.dy != dy)
+            press(d);
+        else
+            press(-1);
+    } else if (dx)
+        moveOrStrike(dx > 0 ? 1 : 0);
+    else if (dy)
+        moveOrStrike(dy > 0 ? 3 : 2);
+    else
+        press(3);
+}
+void finale() {
+    phase = 8;
+    gather(Iwood, 60, tree);
+    gather(Istone, 30, rock);
+    go(0, 0);
+    for (int i = 0; i < 3; i++)
+        make(Irocksword);
+    for (int i = 0; i < 3; i++)
+        make(Irockpickaxe);
+    phase = 9;
+    descent(GemCave);
+    gather(Igem, 165, gemore);
+    fprintf(stderr, "gem tier: %u actions, %u edits, %u gems\n", steps, g.s.count, g.s.items[Igem]);
+    phase = 10;
+    aligned(7, 4, 0);
+    press(-1);
+    if (g.s.depth != GoldCave)
+        fail("return gold");
+    aligned(6, 1, 2);
+    press(-1);
+    if (g.s.depth != IronCave)
+        fail("return iron");
+    aligned(3, 0, 0);
+    press(-1);
+    if (g.s.depth != Surface)
+        fail("return surface");
+    go(0, 1);
+    make(Igempickaxe);
+    make(Igemsword);
+    make(Igemarmor);
+    place(Igemarmor);
+    assert(g.s.armor.rank == 5);
+    bool wizMark = false, knightMark = false;
+    phase = 11;
+    while (g.s.wizard.phase != WizardPhase::Beaten) {
+        if (g.s.depth == Surface)
+            sky();
+        if (!wizMark && g.s.wizard.phase == WizardPhase::Active && g.s.wizard.hp < 1500) {
+            puts("#wizard");
+            wizMark = true;
+        }
+        if (g.s.depth != Sky)
+            fail("unexpected Wizard layer");
+        fight(g.s.wizard.x, g.s.wizard.y, g.s.wizard.hurt);
+    }
+    fprintf(stderr, "Wizard defeated legitimately after %u actions, %u ores, %u edits\n", steps,
+            g.s.items[Icloudore], g.s.count);
+    phase = 12;
+    go(1, -6);
+    go(0, -6);
+    press(-1);
+    if (g.s.depth != Surface)
+        fail("return from sky");
+    phase = 13;
+    dungeon();
+    int returns = 0;
+    while (g.s.knight.phase != KnightPhase::Beaten) {
+        if (g.s.depth == Surface) {
+            ++returns;
+            dungeon();
+        }
+        if (!knightMark && g.s.knight.phase == KnightPhase::Active && g.s.knight.hp < 2500) {
+            puts("#knight");
+            knightMark = true;
+        }
+        if (g.s.depth != KnightHall)
+            fail("unexpected Knight layer");
+        fight(g.s.knight.x, g.s.knight.y, g.s.knight.hurt);
+    }
+    assert(wizMark && knightMark && g.s.items[Iobsidianheart] == 1 && g.s.items[Ishard] >= 15 &&
+           g.s.items[Ishard] <= 25);
+    fprintf(stderr,
+            "Both bosses beaten after %u ordinary actions and %d returns during Knight; %u player edits, %u "
+            "shards and one heart.\n",
+            steps, returns, g.s.count, g.s.items[Ishard]);
+}
 int main(int argc, char **argv) {
-    if (argc == 3 && !strcmp(argv[1], "verify")) {
+    bool full = argc >= 2 && std::strstr(argv[1], "End");
+    if (argc == 3 && (!strcmp(argv[1], "#wizard") || !strcmp(argv[1], "#knight"))) {
+        uint8_t bytes[2 + MAX_IMAGE];
+        auto *f = fopen(argv[2], "rb");
+        assert(f && fread(bytes, sizeof bytes, 1, f));
+        fclose(f);
+        View v{};
+        assert(decode(bytes + 2, bytes[0] + 256 * bytes[1], v));
+        if (!strcmp(argv[1], "#wizard"))
+            assert(v.state.wizard.phase == WizardPhase::Active && v.state.wizard.hp > 0 &&
+                   v.state.wizard.hp < 1500);
+        else
+            assert(v.state.knight.phase == KnightPhase::Active && v.state.knight.hp > 0 &&
+                   v.state.knight.hp < 2500);
+        return 0;
+    }
+    if (argc == 3 && (!strcmp(argv[1], "verify") || !strcmp(argv[1], "verifyEnd"))) {
         uint8_t bytes[2 + MAX_IMAGE];
         auto *f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
@@ -193,7 +353,10 @@ int main(int argc, char **argv) {
         assert(decode(bytes + 2, bytes[0] + 256 * bytes[1], v));
         g.s = v.state;
         v.players[0].apply(g.s);
-        assert(g.s.items[Iironpickaxe] && g.tile(1, 0, 0) == workbench &&
+        if (full)
+            assert(g.s.knight.phase == KnightPhase::Beaten && g.s.wizard.phase == WizardPhase::Beaten &&
+                   g.s.items[Iobsidianheart] == 1);
+        assert((full || g.s.items[Iironpickaxe]) && g.tile(1, 0, 0) == workbench &&
                g.tile(0, -1, 0) == furnacestation && g.tile(-1, 1, 0) == anvilstation);
         return 0;
     }
@@ -239,7 +402,9 @@ int main(int argc, char **argv) {
     aligned(0, 1, 0);
     place(Ianvil);
     make(Iironpickaxe);
-    if (argc == 3 && !strcmp(argv[1], "expected")) {
+    if (full)
+        finale();
+    if (argc == 3 && (!strcmp(argv[1], "expected") || !strcmp(argv[1], "expectedEnd"))) {
         Session reference;
         reference.open(g.s.seed);
         reference.g.s = g.s;
