@@ -90,14 +90,14 @@ bool validPlots(const State &s) {
     for (const auto &p : s.plots)
         if (p.anchor) {
             unsigned i = p.anchor - 1;
-            if (i >= s.count || used[i] || (s.edits[i].tile != farmland && !isCrop(s.edits[i].tile)))
+            if (i >= s.count || used[i] || !hasPlot(s.edits[i].tile))
                 return false;
-            if ((s.edits[i].tile == farmland && p.data > 7) || (p.data & 64))
+            if (s.edits[i].tile == treesapling ? p.data > 110 : ((s.edits[i].tile == farmland && p.data > 7) || (p.data & 64)))
                 return false;
             used[i] = true;
         }
     for (unsigned i = 0; i < s.count; i++)
-        if ((s.edits[i].tile == farmland || isCrop(s.edits[i].tile)) && !used[i])
+        if (hasPlot(s.edits[i].tile) && !used[i])
             return false;
     return true;
 }
@@ -180,6 +180,13 @@ void tickPlots(Game &g) {
     for (auto &p : s.plots)
         if (p.anchor && pick-- == 0) {
             auto &e = s.edits[p.anchor - 1];
+            if (e.tile == treesapling) {
+                auto z = tickSapling(p.data, p.data == 110 && saplingOccupied(g, e.x, e.y, e.depth));
+                e.tile = z.tile;
+                if (e.tile == treesapling) p.data = z.age;
+                else p = {};
+                return;
+            }
             GrowingConditions c;
             for (int dy = -4; dy <= 4 && !c.wet; dy++)
                 for (int dx = -4; dx <= 4; dx++)
@@ -194,6 +201,7 @@ void tickPlots(Game &g) {
                         if (!dx && !dy)
                             continue;
                         if (auto *n = plotAt(s, e.x + dx, e.y + dy, e.depth)) {
+                            if(s.edits[n->anchor - 1].tile == treesapling) continue;
                             c.fields |= 1u << b;
                             if (n->data & 7)
                                 c.moist |= 1u << b;

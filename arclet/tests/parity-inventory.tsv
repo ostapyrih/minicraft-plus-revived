@@ -825,8 +825,8 @@ minicraft.level.tile.SaplingTile#<init>(String,Tile,Tile)	-	-	missing
 minicraft.level.tile.SaplingTile#connectsToFluid(Level,int,int)	-	-	missing
 minicraft.level.tile.SaplingTile#connectsToGrass(Level,int,int)	-	-	missing
 minicraft.level.tile.SaplingTile#connectsToSand(Level,int,int)	-	-	missing
-minicraft.level.tile.SaplingTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
-minicraft.level.tile.SaplingTile#tick(Level,int,int)	-	-	missing
+minicraft.level.tile.SaplingTile#hurt(Level,int,int,Mob,int,Direction)	play::hurtSapling	saplingHurt	paired
+minicraft.level.tile.SaplingTile#tick(Level,int,int)	play::tickSapling	saplingTick	paired
 minicraft.level.tile.SignTile#<init>()	-	-	missing
 minicraft.level.tile.SignTile#connectsToFluid(Level,int,int)	-	-	missing
 minicraft.level.tile.SignTile#connectsToGrass(Level,int,int)	-	-	missing

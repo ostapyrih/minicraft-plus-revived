@@ -44,7 +44,7 @@ bool set(State &s, int x, int y, int d, Tile t) {
     int i = findEdit(s, x, y, d);
     if (i >= 0 && s.edits[i].tile == chesttile && t != chesttile)
         return false; // never discard stored items
-    if (i>=0 && (s.edits[i].tile==farmland || isCrop(s.edits[i].tile)) && s.edits[i].tile!=t) return false;
+    if (i>=0 && hasPlot(s.edits[i].tile) && s.edits[i].tile!=t) return false;
     if (i < 0) {
         if (s.count >= MAX_EDITS)
             return false;

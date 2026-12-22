@@ -20,13 +20,13 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,25,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,26,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def raw_snapshot():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==25
+        assert typ==0xc2 and ver==26
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break

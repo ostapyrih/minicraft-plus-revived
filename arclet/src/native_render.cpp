@@ -93,7 +93,7 @@ const char *Screen::message() const {
     case Notice::EnteredDungeon:
         return "Dungeon";
     case Notice::Tilled: return "Tilled soil";
-    case Notice::Planted: return "Planted wheat";
+    case Notice::Planted: return "Planted";
     case Notice::Harvested: return "Harvested";
     case Notice::WizardHit:
         return "Wizard hit";
@@ -216,7 +216,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole,&art::potato0,&art::lantern,&art::iron_lantern,&art::gold_lantern};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole,&art::potato0,&art::lantern,&art::iron_lantern,&art::gold_lantern,&art::sapling};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -226,7 +226,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0,&colorart::lantern,&colorart::iron_lantern,&colorart::gold_lantern};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0,&colorart::lantern,&colorart::iron_lantern,&colorart::gold_lantern,&colorart::sapling};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -285,6 +285,11 @@ void Screen::draw() {
                 int x = s.x + col - cx, y = s.y + row - cy;
                 auto t = game.tile(x, y, s.depth);
                 if(dark&&t==lava)light.add(x,y,6);
+                if(t==treesapling) {
+                    arc::draw(sprite(grass),0,col*cell,row*cell);
+                    arc::draw(mono?art::sapling:colorart::sapling,0,col*cell,row*cell);
+                    continue;
+                }
                 auto &sp = sprite(t);
                 if(isCrop(t) || t==farmland) {
                     const auto *plot=plotAt(s,x,y,s.depth);

@@ -5,7 +5,9 @@ namespace coop {
 // revision of shared edits, entities and four inventories, no account IDs.
 enum {
     BASE_IMAGE = 24,  // Canonical body for generator 1/2: no village bytes.
-    WIRE = 25,
+    VILLAGE_IMAGE = 25, // Generator 3 without a growing sapling.
+    SAPLING_IMAGE = 26, // Any generator with a live sapling plot.
+    WIRE = 26,          // Current command/page protocol; not necessarily the image body byte.
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,

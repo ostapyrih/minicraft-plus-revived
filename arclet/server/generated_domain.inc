@@ -39,6 +39,7 @@
 #include "../src/domain_level_features.cpp"
 #include "../src/domain_level_random.cpp"
 #include "../src/domain_natural_stairs.cpp"
+#include "../src/domain_sapling.cpp"
 #include "../src/domain_seeded_world.cpp"
 #include "../src/domain_skeleton.cpp"
 #include "../src/domain_sleep.cpp"

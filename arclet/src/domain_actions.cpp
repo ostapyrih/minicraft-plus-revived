@@ -88,6 +88,7 @@ bool Game::action() {
         }
         return axe != ITEM_COUNT && useConstruction(*this,axe);
     }
+    if(t==treesapling) return uprootSapling(*this,x,y);
     if(isCrop(t)) return harvestCrop(*this,x,y);
     return harvest(t, x, y, d);
 }

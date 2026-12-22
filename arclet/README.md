@@ -257,3 +257,43 @@ In a cave or at night, each nearby player sees light from everyone carrying a la
 - `tests/nearby_studio.py SIM --players 4 --lamp`: four Studio processes, contested pickup, shared light and independent backpacks. Not physical wireless or live service.
 - `tests/wasm_session.py STUDIO_DIR server.wasm --lamp`: 1,059 authoritative intents from an empty world; the whole simulation state matches the native route, and replay cannot duplicate a lamp.
 - `tests/lantern_pairs.py` (invoked by the parity runner) checks upstream furniture/player radii and the actual Level light predicate on supplied candidates. Desktop's mixed-unit rectangle broad phase is not copied: Arclet looks up installed lamps by tile and floor.
+
+### Acorns and tree saplings
+
+A harvested acorn plants only on grass. The sprout is walkable. Like the pinned
+`SaplingTile.tick`, the first 110 applications just age it; further applications
+wait while a live player, creature or boss occupies the square. Stepping off
+allows the next update to grow the ordinary, solid tree. Hitting a sprout instead
+returns grass, with no adult wood, acorn or apple. The full-grown tree uses the
+existing multi-hit harvest and ordinary loot rolls.
+
+The room/command/page protocol is **26**, independently of the save body. With
+a growing sapling all three generators write body **26**. Without one,
+classic and seeded worlds retain canonical body **24**, village worlds body
+**25** (including their finite loot ledger). Once the last sapling matures
+or is uprooted the world returns to its prior canonical body. World/generator
+identity, placed/carried lights, independent inventories and village receipts
+are unchanged. Old formats reject a forged tag for a new tile.
+
+Saplings share the eight saved field plots with crops. A full plot or edit table
+refuses the planting without taking the acorn. The handheld scheduler visits
+one saved plot per world action (round-robin); 110 here counts visits, not seconds
+or Java wall-clock frames. Existing instant-grown trees load unchanged. The
+upstream cactus item/planting on sand is **not ported**. HUD/audio and the Java
+floor-entity system are not represented by the two sapling decision pairs.
+
+* `python arclet/tests/native_build.py sapling_test` tests refused planting,
+  uprooting, blocked growth, capacity and duplicate requests.
+* `python arclet/tests/parity.py` compares the actual Java `tick` and `hurt`
+  with the native return and tile/age mutations for every valid age.
+* `python arclet/tests/sapling_studio.py SIM` earns and plants the first acorn
+  on Mono and Color, compares the visible grass and sprout tile in captured
+  frames, and cold-opens a genuine older save produced by
+  `sapling_legacy_fixture.cpp` built against `5d2a3d67`.
+* `python arclet/tests/sapling_nearby.py STUDIO_DIR SDK_DIR` compares two
+  four-client local Studio runs, one where a guest remains on the tree, and one
+  where the guest leaves. No physical radio is implied.
+* `python arclet/tests/sapling_wasm.py STUDIO_DIR SERVER.wasm` replays the
+  fresh-world four-player command stream in the official Studio server host
+  and compares the entire authority image with native execution.
+* `python arclet/tests/sapling_save_upgrade.py V24_SIM V25_SIM NEW_SIM` cold-opens genuine older saves on both profiles; the next input must match the old simulator byte-for-byte, including village loot.

@@ -18,11 +18,16 @@ bool View::forSeat(unsigned seat, State &out) const {
     return true;
 }
 
+// Keep old canonical save bodies byte-identical unless a sprout needs the new tile/age interpretation.
+static bool hasSapling(const State &s) {
+    for(const auto &p:s.plots) if(p.anchor && p.anchor<=s.count && s.edits[p.anchor-1].tile==treesapling) return true;
+    return false;
+}
 int encode(const Session &t, uint8_t *out, int limit) {
     Write w{out, limit};
     auto &s = t.g.s;
-    if(s.generator<1 || s.generator>3 || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
-    w.u8(s.generator==3 ? WIRE : BASE_IMAGE);
+    if(s.generator<1 || s.generator>3 || s.count>MAX_EDITS || !validPlots(s) || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
+    w.u8(hasSapling(s) ? SAPLING_IMAGE : s.generator==3 ? VILLAGE_IMAGE : BASE_IMAGE);
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
@@ -116,8 +121,8 @@ bool decode(const uint8_t *p, int size, View &out) {
     Read r{p, size};
     unsigned schema = r.u8();
     unsigned generator=r.u8();
-    if (schema < 1 || (schema>BASE_IMAGE && schema!=WIRE) || !generator ||
-        (schema==WIRE ? generator!=3 : generator>(schema>=21?2u:1u)))
+    if (!schema || schema>SAPLING_IMAGE || !generator ||
+        (schema==SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
         return false;
     View v{};
     auto &s = v.state;
@@ -183,6 +188,7 @@ bool decode(const uint8_t *p, int size, View &out) {
         e.y = int16_t(r.u16());
         e.depth = r.u8();
         e.tile = world::Tile(r.u8());
+        if(schema < SAPLING_IMAGE && e.tile == treesapling) return false;
     }
     for (auto &m : s.mobs) {
         m.x = int16_t(r.u16());
@@ -227,6 +233,7 @@ bool decode(const uint8_t *p, int size, View &out) {
         for(auto &a:v.players){a.heldLamp=Lamp(r.u8());if(!a.valid())return false;}
     }
     if(generator==3 && !readVillage(r,s.villages))return false;
+    if ((schema==SAPLING_IMAGE) != hasSapling(s)) return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

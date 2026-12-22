@@ -22,7 +22,7 @@ TILES = {
  'door':('wood_door',0,16),'fence':('wood_fence',0,16),
  'torch':('torch',0,16),'cloud':('cloud',7,16),'obsidian':('obsidian',0,12),
  'cloudcactus':('cactus',2,16),'obsidianwall':('obsidian_wall',0,16),
- 'rawobsidian':('obsidian_floor',0,13),'fall':('cloud_background',0,8)}
+ 'rawobsidian':('obsidian_floor',0,13),'fall':('cloud_background',0,8), 'sapling':('sapling',0,16)}
 BAYER=(0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5)
 def convert(im,lo,hi):
     im=im.convert('RGBA')
@@ -58,7 +58,16 @@ def render():
         with Image.open(file) as im: cells=frames(im,c,r)
         buf=[]
         for cell in cells:
-            vals=convert(cell,lo,hi)
+            # The upstream twig occupies only 4x5 of a 16px cell. Halving it directly
+            # makes all four remaining pixels identical to the grass underlay on Mono.
+            # Retain its pixel silhouette at native size, centered in the 8px tile.
+            if name=='sapling':
+                glyph=cell.crop(cell.getbbox())
+                scaled=Image.new('RGBA',(16,16))
+                scaled.paste(glyph.resize((2*glyph.width,2*glyph.height),Image.Resampling.NEAREST),
+                             (8-glyph.width,8-glyph.height))
+                cell=scaled
+            vals=convert(cell,6 if name=='sapling' else lo,hi)
             buf.extend((a<<4)|b for a,b in zip(vals[::2],vals[1::2]))
         out+=[f'static const uint8_t {name}_data[]={{'+','.join(map(str,buf))+'};',
               f'static const ArcSprite {name}={{8,8,4,15,{len(cells)},{name}_data}};']
