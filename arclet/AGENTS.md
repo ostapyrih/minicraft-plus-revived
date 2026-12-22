@@ -1,0 +1,18 @@
+# Working on the Minicraft+ Arclet port
+
+These rules apply to `arclet/`. Keep the upstream Java project, assets, GPL notices, and pinned upstream commit intact. The game must work on both Arclet Mono and Color. Do not publish firmware, Store builds or production services from this fork.
+
+## Structure
+- Put gameplay state and mechanics in platform-independent modules: player/actions, inventory/crafting, combat/mobs, terrain/generation. The domain must not know about Arclet SDK, screens, controller buttons, sockets, cloud credentials, or WASM exports.
+- Use small, readable C++ interfaces and real separately compiled `.cpp` implementations. Headers are for contracts, value types, constants, templates and generated data, not a way to stuff the entire game into one translation unit.
+- Keep the native entry point thin. Screens can draw and translate input into domain commands; no duplicate game rules in a screen, client, or server. Use Arclet 2D and game_ui rather than porting the Java renderer. Convert original art deterministically at build time; do not overwrite originals.
+- Isolate codecs and storage from rules; isolate nearby/online transports from authoritative simulation. Singleplayer, nearby host, and server WASM must execute the same rules. Clients send intent, not authoritative inventory/loot mutations.
+- The pinned SDK compiles native project `*.cpp` files separately, but its WASM builder accepts one server source only. If needed, generate a small WASM-only bridge referencing canonical translation units, with a stale-check test. Never manually maintain a second copy of gameplay. Do not include implementation files from other implementations as an ordinary native build technique.
+
+## Contracts and verification
+- Preserve the meaning of existing local saves and wire versions. Version intentional changes; migrate old saves or explicitly reject an unknown/corrupt format without overwriting it. Test duplicates, late packets, reconnect, conflicting revisions and failed commits. Do not automatically merge local and online worlds or reassign a departed guest's inventory.
+- Persistent online worlds belong to their authenticated owner. The server alone publishes immutable Storage data and conditionally updates the corresponding Database pointer after the blob succeeds. Keep the actual game-side integration explicitly unavailable until both trusted platform capabilities exist. A test fake is never live storage.
+- Pair ported gameplay functions with the actual pinned upstream Java, same inputs, controlled time/RNG, and compare the return **and mutations**. Maintain the complete auditable gameplay inventory and SDK-exclusion list. Do not count lines, screenshots, mock-only checks, or an entire feature as a passing function pair.
+- Run the controller path and save/reopen on Mono and Color; run four nearby Studio clients and the real game WASM in the Studio host when changes affect shared behavior. Distinguish Studio loopback, simulated fixtures, a Development server and physical ESP-NOW. Never report a live or hardware check unless it actually ran.
+- Commit coherent working increments; no giant unreviewable rewrites, speculative abstractions, unrelated cosmetics, or false claims of full source-game parity.
+
