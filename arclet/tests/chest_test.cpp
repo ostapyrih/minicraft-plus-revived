@@ -39,10 +39,10 @@ int main() {
     assert(countInChest(v.state.chests[0], Iironpickaxe) == 1 && v.state.chests[0].slots[0].wear == 9);
     // An inexperienced decoder must not acknowledge partially valid chest data or orphaned anchors.
     assert(!decode(bytes, n - 1, v));
-    auto saved = bytes[n - 30];
-    bytes[n - 30] = 255;
+    auto saved = bytes[n - 39];
+    bytes[n - 39] = 255;
     assert(!decode(bytes, n, v));
-    bytes[n - 30] = saved;
+    bytes[n - 39] = saved;
     s.players[0].x = 4;
     s.players[0].items[Iwood] = 5;
     assert(s.cmd(0, 2, Deposit, Iwood) && s.players[0].items[Iwood] == 5);
@@ -71,6 +71,7 @@ int main() {
             p.wear[i] = a.t != rules::NoTool ? 1 : 0;
         }
     for(auto&a:s.players){a.archery.equipped=5;a.archery.shot={0,0,1,0,Surface,4,ShotLife};}
+    for(auto&p:g.s.enemyShots)p={0,0,1,0,Surface,1,ShotLife};
     g.s.wizard.phase=WizardPhase::Active;
     g.s.wizard.hp=WizardHealth;
     for(auto &p:g.s.wizard.sparks) p={12345,-12345,1,-1,180};

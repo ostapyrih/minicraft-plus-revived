@@ -19,9 +19,7 @@ bool equipArmor(Armor &a, int &count, int &stamina, unsigned rank, bool creative
         --count;
     return true;
 }
-bool protectPlayer(Game &g, int damage) {
-    auto &s = g.s;
-    auto &a = s.armor;
+bool absorbDamage(Armor &a,uint8_t &hp,int damage) {
     if (a.invuln || damage <= 0)
         return false;
     int healthDamage = damage;
@@ -37,10 +35,14 @@ bool protectPlayer(Game &g, int damage) {
             a.points = left;
     }
     a.invuln = 30;
-    if (healthDamage < s.hp) {
-        s.hp -= healthDamage;
+    if (healthDamage < hp) {
+        hp -= healthDamage;
         return false;
     }
+    hp=10; a={};return true;
+}
+bool protectPlayer(Game &g, int damage) {
+    auto &s=g.s; if(!absorbDamage(s.armor,s.hp,damage))return false;
     bool hall = s.depth == KnightHall;
     s.hp = 10;
     s.x = s.y = 0;

@@ -57,7 +57,16 @@ enum class Notice {
     WorldEditLimit,
     Crafted
 };
+// Transient borrowed positions of joined players for the duration of one authoritative command.
+struct TargetBody {
+    int16_t *x=nullptr,*y=nullptr;
+    uint8_t *depth=nullptr,*hp=nullptr;
+    Armor *armor=nullptr;
+};
 struct Game {
+    unsigned activeActor=0;
+    TargetBody peers[4]{};
+    TargetBody body(unsigned index);
     State s{};
     Cache cache{};
     StarterLayout starter{};

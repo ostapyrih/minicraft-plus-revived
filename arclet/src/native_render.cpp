@@ -251,11 +251,11 @@ void Screen::draw() {
                 if (x >= 0 && x < W && y >= 0 && y < rows * cell)
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
-                                      : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
+                                      : m.kind == 6 ? art::skeleton : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
                                                     : art::slime)
                                    : (m.kind == 0   ? colorart::pig
                                       : m.kind == 1 ? colorart::zombie
-                                      : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
+                                      : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
                               m.kind==5 ? 4 : 0, x, y);
             }
@@ -283,8 +283,7 @@ void Screen::draw() {
                 if(px>=0 && py>=0 && px<W-1 && py<rows*cell-1) arc::rect(px,py,2,2,7);
             }
         }
-        auto drawArrow = [&](const Archery &a) {
-            const auto &p = a.shot;
+        auto drawArrow = [&](const ArrowFlight &p) {
             if (!p.life || p.depth != s.depth)
                 return;
             int x = (p.x - (s.x - cx) * 16) * cell / 16, y = (p.y - (s.y - cy) * 16) * cell / 16;
@@ -292,13 +291,14 @@ void Screen::draw() {
                 return;
             arc::line(x, y, x - 2 * p.dx, y - 2 * p.dy, 7);
         };
-        drawArrow(s.archery);
+        for(const auto&p:s.enemyShots)drawArrow(p);
+        drawArrow(s.archery.shot);
         if (network.playing) {
             for (unsigned seat = 0; seat < 4; seat++) {
                 if (seat == network.link.slot || network.sub.view.map[seat] >= 4)
                     continue;
                 const auto &peer = network.sub.view.players[network.sub.view.map[seat]];
-                drawArrow(peer.archery);
+                drawArrow(peer.archery.shot);
                 if (peer.depth != s.depth)
                     continue;
                 int x = (peer.x - s.x + cx) * cell, y = (peer.y - s.y + cy) * cell;

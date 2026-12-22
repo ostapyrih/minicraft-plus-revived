@@ -1,6 +1,7 @@
 #include "domain/game.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
+#include "domain/skeleton.h"
 
 namespace play {
 Mob *Game::mob(int x, int y) {
@@ -12,6 +13,7 @@ Mob *Game::mob(int x, int y) {
 
 void Game::tick() {
     s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
+    for(auto &peer:peers)if(peer.armor) {auto &v=peer.armor->invuln;v=v>4?v-4:0;}
     ++s.turn;
     dirty = true;
     if (s.turn % 4 == 0 && s.stamina < 10)
@@ -39,15 +41,17 @@ void Game::tick() {
             if (!m.hp) {
                 int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
                 if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
-                    uint8_t k = s.depth || s.turn % 160 > 80 ? 1 + random(s, 2) : (random(s, 2) ? Pig : Cow);
+                    uint8_t k = s.depth || s.turn % 160 > 80 ? hostileKind(random(s, 3)) : (random(s, 2) ? Pig : Cow);
                     if(k==Cow && (tile(x,y,Surface)==grass || tile(x,y,Surface)==flower) && world::mix(s.seed,x,y,0)%2==0)k=Sheep;
-                    m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == Cow ? 5 : k == Pig ? 3 : k==Sheep ? 8 : 6)};
+                    m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == Cow ? 5 : k == Pig ? 3 : k==Sheep ? 8 : k==Skeleton ? 12 : 6)};
+                    if(k==Skeleton)m.shotTimer=SkeletonDelay;
                 }
                 break;
             }
         }
     }
     tickArrow(*this);
+    tickSkeletons(*this);
     tickWizard(*this);
     tickKnight(*this);
     tickPlots(*this);
@@ -56,6 +60,7 @@ void Game::tick() {
     for (auto &m : s.mobs) {
         if (!m.hp || m.depth != s.depth)
             continue;
+        if (m.kind==Skeleton) {moveSkeleton(*this,m);continue;}
         int dx = 0, dy = 0;
         if (m.kind == Pig || m.kind == Cow || m.kind==Sheep || m.kind==ClippedSheep) {
             grazeSheep(*this,m);
@@ -122,6 +127,7 @@ void Game::damageMob(Mob &target, int hit, int dx, int dy) {
     if (!m->hp && (m->kind == Pig || m->kind == Cow))
         collectAnimalLoot(s, *m, Difficulty::Normal);
     if (!m->hp && (m->kind==Sheep || m->kind==ClippedSheep))collectSheepLoot(s,*m);
+    if (!m->hp && m->kind == Skeleton) collectSkeletonLoot(s);
     if (!m->hp && m->kind == Slime)
         give(s, Islime, 1);
     notice = m->hp ? Notice::Hit : Notice::Defeated;

@@ -27,6 +27,7 @@ struct Mob {
     int16_t x, y;
     uint8_t depth, kind, hp, hurtTime;
     int8_t kx, ky;
+    uint8_t shotTimer=0;
 };
 constexpr unsigned MAX_CHESTS = 3, CHEST_SLOTS = 12;
 struct ChestStack {
@@ -51,6 +52,7 @@ struct State {
     TerrainPatches patches{};
     Chest chests[MAX_CHESTS]{};
     Mob mobs[MAX_MOBS];
+    ArrowFlight enemyShots[2]{};
     Wizard wizard{};
     Knight knight{};
     Plot plots[MAX_PLOTS]{};

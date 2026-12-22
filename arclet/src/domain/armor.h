@@ -8,5 +8,6 @@ struct Armor {
 unsigned armorCapacity(unsigned rank);
 bool validArmor(const Armor &);
 bool equipArmor(Armor &, int &count, int &stamina, unsigned rank, bool creative, bool energy);
+bool absorbDamage(Armor &, uint8_t &hp, int damage);
 bool protectPlayer(Game &, int damage);
 } // namespace play

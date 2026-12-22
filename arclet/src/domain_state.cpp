@@ -17,8 +17,9 @@ bool valid(const State &s) {
         if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
             return false;
     for (auto &m : s.mobs)
-        if (!validLayer(m.depth) || m.kind > ClippedSheep || m.hp > 20)
+        if (!validLayer(m.depth) || m.kind > Skeleton || m.hp > 20 || m.shotTimer > 83 || (m.kind != Skeleton && m.shotTimer))
             return false;
+    for(const auto &p:s.enemyShots) if(p.life && (!validArchery({0,p}) || p.level!=1))return false;
     return validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
 }
 
@@ -53,6 +54,7 @@ unsigned random(State &s, unsigned bound) {
 }
 
 void Game::start(uint32_t seed) {
+    activeActor=0;for(auto &p:peers)p={};
     otherHallPlayers=false;
     s = {};
     s.version = 3;
