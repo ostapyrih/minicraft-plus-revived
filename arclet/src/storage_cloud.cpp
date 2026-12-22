@@ -49,7 +49,7 @@ bool decode(const Manifest &head, const uint8_t *p, unsigned n, Model &out) {
     m.key.owner = u64(r);
     m.key.world = u64(r);
     m.revision = u64(r);
-    if (!same(m.key, head.key) || m.revision != head.revision || (!head.generator || head.generator>2))
+    if (!same(m.key, head.key) || m.revision != head.revision || (!head.generator || head.generator>3))
         return false;
     for (int i = 0; i < 4; i++) {
         m.session.ids[i] = u64(r);
@@ -80,7 +80,7 @@ Status load(const Services &svc, Key key, Model &out) {
     auto s = svc.db.current(svc.db.ctx, key, m);
     if (s != Status::OK)
         return s;
-    if (!same(key, m.key) || !m.revision || (!m.generator || m.generator>2))
+    if (!same(key, m.key) || !m.revision || (!m.generator || m.generator>3))
         return Status::Invalid;
     uint8_t data[CAP];
     unsigned n = 0;

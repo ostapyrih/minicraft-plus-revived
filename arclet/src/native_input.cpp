@@ -64,8 +64,10 @@ void Screen::input() {
         }
         if (arc::pressed(ARC_BTN_A)) {
             hint = nullptr;
-            if (facingChest(game.s)) {
-                takeFromChest = false;
+            const bool natural=facingVillage(game)>=0;
+            if (natural || facingChest(game.s)) {
+                takeFromChest = villageMenu = natural;
+                shownVillageItem=ITEM_COUNT;
                 page(ChestPage);
                 return;
             }

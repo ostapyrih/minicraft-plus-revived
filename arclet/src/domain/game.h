@@ -83,7 +83,7 @@ struct Game {
     bool dirty = false;
     bool otherHallPlayers=false; // Authority context for last player leaving the encounter.
     void start(uint32_t seed = 0x100);
-    void startSeeded(uint64_t seed);
+    bool startSeeded(uint64_t seed, unsigned generator=2);
     Tile tile(int x, int y, int d);
     bool station(unsigned type = 1);
     Item best(rules::Tool kind) const;

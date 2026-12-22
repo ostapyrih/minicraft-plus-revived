@@ -12,7 +12,8 @@ struct Screen {
 
     int mode = 5, selection = 0;
     static constexpr int ChestPage = 3;
-    bool takeFromChest = false;
+    bool takeFromChest = false, villageMenu = false;
+    Item shownVillageItem=ITEM_COUNT;
     void chestDraw();
     void chestInput(bool, bool, bool, bool);
     bool mono = true;
@@ -21,6 +22,7 @@ struct Screen {
     bool hostingSlot = false, loadedWorld = false;
     int backupSlot = 0;
     uint64_t chosenSeed=0;
+    unsigned chosenGenerator=2;
     int returnTo = OnlineMenu, codeIndex = 0;
     char code[13] = "000000000000";
     const char *detail = "";

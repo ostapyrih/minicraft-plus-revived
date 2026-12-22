@@ -64,7 +64,8 @@ bool transferItem(Game &g, Item item, bool withdraw) {
     // Resolve the target in authoritative space, never from a client-provided chunk or chest index.
     auto &s = g.s;
     auto *c = facingChest(s);
-    if (!c || unsigned(item) >= ITEM_COUNT)
+    if (!c)return withdraw && takeVillage(g,item);
+    if (unsigned(item) >= ITEM_COUNT)
         return false;
     if (withdraw) {
         if (s.items[item] == UINT16_MAX)

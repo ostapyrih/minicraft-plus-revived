@@ -81,6 +81,9 @@ int main() {
     for(auto &a:s.players)a.heldLamp=Lamp::Gold;
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
+    // A v3 world adds a 4-byte high seed and at most 73 sparse ledger bytes; the physical
+    // slot size and packet cap remain those of the old game (including a full lantern collection).
+    assert(n+4+73<=MAX_IMAGE);
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
            "%d/%d bytes.\n",
            n, MAX_IMAGE);

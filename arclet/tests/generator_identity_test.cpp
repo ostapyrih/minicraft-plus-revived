@@ -30,13 +30,13 @@ int main() {
     Session host;host.open(256);host.g.startSeeded(A);assert(host.join(0,77));
     assert(set(host.g.s,129,-133,Surface,workbench));
     uint8_t bytes[MAX_IMAGE];int n=encode(host,bytes,sizeof bytes);
-    View view;assert(n>0&&bytes[0]==WIRE&&bytes[1]==2);
+    View view;assert(n>0&&bytes[0]==BASE_IMAGE&&bytes[1]==2);
     assert(decode(bytes,n,view)&&view.state.fullSeed()==A&&view.state.generator==2);
     assert(view.forSeat(0,client.s)&&client.tile(129,-133,Surface)==workbench);
     assert(!decode(bytes,n-1,view));
     bytes[1]=3;assert(!decode(bytes,n,view));
     bytes[1]=2;bytes[0]=20;assert(!decode(bytes,n,view)); // never reinterpret a v20 v1 map
-    bytes[0]=WIRE;bytes[1]=1;assert(!decode(bytes,n,view)); // stale v2 tail
+    bytes[0]=BASE_IMAGE;bytes[1]=1;assert(!decode(bytes,n,view)); // stale v2 tail
     Tile outside=grass;assert(!initial::handheldRegion(A,Surface,128,64,outside));
     printf("PASS full generator key, %d terrain checks, %d differing on high seed bits, new-world edit survives join; future IDs, mismatched and truncated saves rejected.\n", matched,distinct);
 }

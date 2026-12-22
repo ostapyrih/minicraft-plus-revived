@@ -16,7 +16,7 @@ TargetBody Game::body(unsigned index) {
 }
 
 bool valid(const State &s) {
-    if (!validLamps(s.lamps) || s.heldLamp>Lamp::Gold || s.generator<1 || s.generator>2 || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
+    if (!validLamps(s.lamps) || s.heldLamp>Lamp::Gold || s.generator<1 || s.generator>3 || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
         s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts, s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
@@ -30,7 +30,7 @@ bool valid(const State &s) {
         if (!validLayer(m.depth) || m.kind > Creeper || m.hp > (m.kind==Creeper ? 20*creeperRank(m.depth)*creeperRank(m.depth):20) || !validMobClock(m))
             return false;
     for(const auto &p:s.enemyShots) if(p.life && (!validArchery({0,p}) || p.level!=1))return false;
-    return validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
+    return validVillageState(s) && validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
 }
 
 int findEdit(const State &s, int x, int y, int d) {
@@ -63,11 +63,13 @@ unsigned random(State &s, unsigned bound) {
     return a % bound;
 }
 
-void Game::startSeeded(uint64_t seed) {
+bool Game::startSeeded(uint64_t seed,unsigned generator) {
+    if(generator!=2 && generator!=3)return false;
     start(uint32_t(seed));
-    s.generator=2;
+    s.generator=generator;
     s.seedHigh=uint32_t(seed>>32);
     s.rng=(s.seed ^ s.seedHigh)|1u;
+    return true;
 }
 
 void Game::start(uint32_t seed) {

@@ -7,6 +7,7 @@ namespace world::stairs {
 struct Sources {
     void *context=nullptr;
     bool (*finite)(void*,const initial::SurfaceSpec&,int elevation,int x,int y,Tile &raw)=nullptr;
+    bool (*covered)(uint64_t,int level,int x,int y)=nullptr; // optional finite-village halo over expansion
 };
 using ParentDown = bool(*)(void *,int,int);
 // Pure geometry, independent of generator, persistence and device.

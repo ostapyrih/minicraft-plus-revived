@@ -5,6 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
+import village_pairs
 import lantern_pairs,creeper_pairs,slime_pairs,natural_stairs_pairs,construction_pairs
 import expansion_pairs,initial_surface_pairs
 import potato_pairs,landscape_pairs,sleep_pairs,fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
@@ -111,6 +112,8 @@ def cov(inventory, counts,write=False):
         if not test and symbol=='minicraft.entity.mob.Slime#die()':native='play::slimeDrops';state='partial: difficulty/score loot roll paired; parent rewards and drop entities missing'
         if not test and symbol==potato_pairs.ZOMBIE:native='play::zombieDrops';state='partial: all difficulty drops and RNG paired; pickup entities, inherited score/death not paired'
         if not test and symbol==potato_pairs.CROP:native='play::cropYield';state='partial: drops, score request and soil moisture paired; score mode, pickup entities and sound not ported'
+        if not test and symbol==village_pairs.SYMBOL:native='world::village::generate';state='partial: 128x128 initial village structures, chests and RNG paired; v3 only, other world sizes unpaired'
+        if not test and symbol=='minicraft.entity.furniture.Chest#populateInvRandom(Random,String,int)':native='world::village::roll';state='partial: ordered villagehouse loot on empty chests paired; other tables and prefilled inventories unpaired'
         if not test and symbol==fishing_pairs.BITE:native='play::fishing::reel';state='partial: loot, line, notice and fish event compared; SDK achievement delivery not ported'
         if not test and symbol==summon_pairs.SYMBOL:native='play::summonKnightStatue';state='partial: normal-mode obsidian poppet paired; air totem missing'
         if not test and symbol=='minicraft.entity.mob.Skeleton#tick()':native='play::skeletonClock';state='partial: eligible timer and spawn boundary paired; inherited AI not paired'
@@ -180,7 +183,7 @@ def main():
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
     with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+potato_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
     with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)+slime_pairs.run(Path(tmp),counts)+creeper_pairs.run(Path(tmp),counts)+lantern_pairs.run(Path(tmp),counts)
-    extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()
+    extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()+village_pairs.run()
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

@@ -42,7 +42,7 @@ int main() {
     assert(n && decode(raw, n, v) && v.state.mobs[0].kindClock == 57);
     raw[0] = 22;
     assert(!decode(raw, n, v));
-    raw[0] = WIRE;
+    raw[0] = BASE_IMAGE;
     assert(!s.cmd(3, s.players[3].ack, Up));
     assert(m.kindClock == 57);
     for (int i = 0; i < 14; i++)

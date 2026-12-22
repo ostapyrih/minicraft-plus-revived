@@ -117,7 +117,7 @@ minicraft.entity.furniture.Chest#<init>(String,LinkedSprite)	-	-	missing
 minicraft.entity.furniture.Chest#die()	-	-	missing
 minicraft.entity.furniture.Chest#getInventory()	-	-	missing
 minicraft.entity.furniture.Chest#interact(Player,Item,Direction)	-	-	missing
-minicraft.entity.furniture.Chest#populateInvRandom(Random,String,int)	-	-	missing
+minicraft.entity.furniture.Chest#populateInvRandom(Random,String,int)	world::village::roll	-	partial: ordered villagehouse loot on empty chests paired; other tables and prefilled inventories unpaired
 minicraft.entity.furniture.Chest#use(Player)	-	-	missing
 minicraft.entity.furniture.Composter#<init>()	-	-	missing
 minicraft.entity.furniture.Composter#interact(Player,Item,Direction)	-	-	missing
@@ -565,7 +565,7 @@ minicraft.level.Level#entityNearPlayer(Entity)	-	-	missing
 minicraft.level.Level#genStructuresToMap(ChunkManager,Level)	-	-	missing
 minicraft.level.Level#generateDungeonStructures()	-	-	missing
 minicraft.level.Level#generateSpawnerStructures()	-	-	missing
-minicraft.level.Level#generateVillages()	-	-	missing
+minicraft.level.Level#generateVillages()	world::village::generate	-	partial: 128x128 initial village structures, chests and RNG paired; v3 only, other world sizes unpaired
 minicraft.level.Level#getAreaTilePositions(int,int,int)	-	-	missing
 minicraft.level.Level#getAreaTilePositions(int,int,int,int)	-	-	missing
 minicraft.level.Level#getAreaTiles(int,int,int)	-	-	missing

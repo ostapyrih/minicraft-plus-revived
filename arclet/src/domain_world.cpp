@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/chests.h"
 #include "domain/initial_region.h"
 #include "domain/world.h"
 #include "domain/level_features.h"
@@ -11,10 +12,13 @@ Tile Game::tile(int x, int y, int d) {
     if(i>=0)return s.edits[i].tile;
     if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}
     if(s.layout==1){auto b=starter.atSeed(s.seed,x,y,d);if(b!=TILE_COUNT)return b;}
-    if(s.generator==2 && s.layout==1 && d==Dungeon){
+    if((s.generator==2 || s.generator==3) && s.layout==1 && d==Dungeon){
         auto entry=dungeonGate(s.seed,x,y);if(entry!=TILE_COUNT)return entry;
     }
-    return cache.readWorld(s.fullSeed(),s.generator,x,y,d);
+    Tile raw=cache.readWorld(s.fullSeed(),s.generator,x,y,d);
+    // Natural sky landings win over underlying village terrain and its furniture.
+    if(raw!=stairsup && raw!=hardrock && villageChestAt(s,x,y,d)>=0)return chesttile;
+    return raw;
 }
 
 bool Game::traversable(int x, int y) {
@@ -99,11 +103,11 @@ Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
     Cell &c = cells[(uint32_t(x) & 15) + 16 * (uint32_t(y) & 7)];
     if (!c.used || c.x != x || c.y != y || c.d != d) {
         Tile value=TILE_COUNT;
-        if(generator==2 && d!=KnightHall)initial::handheldTile(seed,d,x,y,value);
+        if((generator==2 || generator==3) && d!=KnightHall)initial::handheldTile(seed,d,x,y,value,generator);
         // All six playable Java terrain elevations are handled above. The extra boss arena is
         // a native play-space, not a seventh upstream terrain layer. Classic saves keep v1.
         if(value==TILE_COUNT){
-            if(generator==1 || (generator==2 && d==KnightHall))value=natural(uint32_t(seed),x,y,d);
+            if(generator==1 || ((generator==2 || generator==3) && d==KnightHall))value=natural(uint32_t(seed),x,y,d);
             else value=rock; // Bad coordinates/IDs never silently switch a seeded map to v1.
         }
         c={x,y,int8_t(d),value,true};

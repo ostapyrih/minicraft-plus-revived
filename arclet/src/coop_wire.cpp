@@ -1,4 +1,6 @@
 #include "coop/wire.h"
+#include "coop/village_codec.h"
+#include "domain/chests.h"
 #include "domain/food.h"
 #include "coop/chest_codec.h"
 #include "coop/archery_codec.h"
@@ -19,7 +21,8 @@ bool View::forSeat(unsigned seat, State &out) const {
 int encode(const Session &t, uint8_t *out, int limit) {
     Write w{out, limit};
     auto &s = t.g.s;
-    w.u8(WIRE);
+    if(s.generator<1 || s.generator>3 || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
+    w.u8(s.generator==3 ? WIRE : BASE_IMAGE);
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
@@ -90,7 +93,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     for(const auto&a:t.players){w.u8(a.home.set);if(a.home.set){w.u16(a.home.x);w.u16(a.home.y);}}
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
-    if(s.generator==2)w.u32(s.seedHigh);
+    if(s.generator>=2)w.u32(s.seedHigh);
     if (s.lamps.count > LampLimit)
         return 0;
     w.u8(s.lamps.count);
@@ -103,6 +106,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     }
     for (const auto &a : t.players)
         w.u8(unsigned(a.heldLamp));
+    if(s.generator==3)writeVillage(w,s.villages);
     return w.ok ? w.n : 0;
 }
 
@@ -112,7 +116,8 @@ bool decode(const uint8_t *p, int size, View &out) {
     Read r{p, size};
     unsigned schema = r.u8();
     unsigned generator=r.u8();
-    if (schema < 1 || schema > WIRE || !generator || generator>(schema>=21?2u:1u))
+    if (schema < 1 || (schema>BASE_IMAGE && schema!=WIRE) || !generator ||
+        (schema==WIRE ? generator!=3 : generator>(schema>=21?2u:1u)))
         return false;
     View v{};
     auto &s = v.state;
@@ -214,13 +219,14 @@ bool decode(const uint8_t *p, int size, View &out) {
     }
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
-    if(generator==2)s.seedHigh=r.u32();
+    if(generator>=2)s.seedHigh=r.u32();
     if(schema>=24){
         s.lamps.count=r.u8();if(s.lamps.count>LampLimit)return false;
         for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];a={int16_t(r.u16()),int16_t(r.u16()),uint8_t(r.u8()),Lamp(r.u8())};}
         if(!validLamps(s.lamps))return false;
         for(auto &a:v.players){a.heldLamp=Lamp(r.u8());if(!a.valid())return false;}
     }
+    if(generator==3 && !readVillage(r,s.villages))return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

@@ -40,7 +40,8 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(returnTo);
         return;
     }
-    if(mode==Slots && l && !maps.exists(selection)){
+    if(mode==Slots && (l || (r && !maps.hasCheckpoint(selection))) && !maps.exists(selection)){
+        chosenGenerator=r?3:2;
         backupSlot=selection; chosenSeed=0x100u+uint32_t(selection)*0x10001u;
         codeIndex=15;page(WorldSeed);return;
     }
@@ -52,7 +53,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             unsigned digit=unsigned((chosenSeed>>shift)&15u);
             chosenSeed=(chosenSeed&~mask)|(uint64_t((digit+(u?1:15))%16)<<shift);}
         if(a){
-            if(!maps.createSeeded(backupSlot,chosenSeed,game)){info("World not created",Slots);return;}
+            if(!maps.createSeeded(backupSlot,chosenSeed,game,chosenGenerator)){info("World not created",Slots);return;}
             loadedWorld=true;game.dirty=false;
             if(hostingSlot)startConnection(0);else page(0);
         }

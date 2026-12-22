@@ -36,7 +36,7 @@ Tile landing(int level,int x,int y,Tile raw,void *ctx,ParentDown parentDown){
 void Atlas::select(const initial::SurfaceSpec &s,Sources source){
     if(valid_&&key_.worldSeed==s.worldSeed&&key_.generator==s.generator&&key_.type==s.type&&
        key_.theme==s.theme&&key_.originChunkX==s.originChunkX&&key_.originChunkY==s.originChunkY&&
-       sources_.context==source.context&&sources_.finite==source.finite)return;
+       sources_.context==source.context&&sources_.finite==source.finite&&sources_.covered==source.covered)return;
     for(auto &f:finite_)f={};
     for(auto &p:patches_)p={};
     valid_=true;error_=false;next_=0;key_=s;sources_=source;
@@ -76,10 +76,14 @@ bool Atlas::rawDown(int level,int x,int y){
     return mask(p);
 }
 bool Atlas::down(int level,int x,int y){
-    return rawDown(level,x,y)&&(level==1||!down(level+1,x,y));
+    if(!rawDown(level,x,y))return false;
+    // In v3 an initial village may straddle coordinate 127. Covered expansion stairs
+    // are not parent entrances; otherwise a cave landing could lead back into a wall.
+    if(sources_.covered&&sources_.covered(key_.worldSeed,level,x,y))return false;
+    return level==1||!down(level+1,x,y);
 }
 bool Atlas::read(const initial::SurfaceSpec &s,Sources source,int level,int x,int y,Tile raw,Tile &out){
-    if(s.generator!=2||level>1||level< -4)return false;
+    if((s.generator!=2&&s.generator!=3)||level>1||level< -4)return false;
     if(level==1){out=raw;return true;}
     select(s,source);
     if(error_)return false;

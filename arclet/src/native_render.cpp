@@ -151,7 +151,7 @@ void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
     const char *title = mode == Home         ? "MINICRAFT+"
-                        : mode == WorldSeed  ? "NEW SEEDED WORLD"
+                        : mode == WorldSeed  ? (chosenGenerator==3 ? "V3: VILLAGES" : "V2: SEEDED WORLD")
                         : mode == Slots      ? "LOCAL WORLDS"
                         : mode == Multi      ? "MULTIPLAYER"
                         : mode == Near       ? "NEARBY"
@@ -200,7 +200,7 @@ void Screen::menuDraw() {
             snprintf(txt, sizeof txt, "%s", label(mode, i));
         ui.button({1, 12 + (i - first) * (mono ? 10 : 17), W - 2, mono ? 10 : 17}, txt, i == selection);
     }
-    if(mode==Slots && (!maps.exists(selection) || !hostingSlot))ui.label({1,H-15,W-1,7},!maps.exists(selection)?"< Seed world":"> Checkpoint");
+    if(mode==Slots && (!maps.exists(selection) || !hostingSlot))ui.label({1,H-15,W-1,7},!maps.exists(selection)?(maps.hasCheckpoint(selection)?"< Seed  > Restore":"< V2   Villages V3 >"):"> Checkpoint");
     if (mode == TestRooms)
         ui.label({1, H - 15, W - 1, 7}, "No online save");
     if (mode == Pause && network.playing && network.wasOnline)

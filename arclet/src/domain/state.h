@@ -9,6 +9,7 @@
 #include "archery.h"
 #include "terrain_deltas.h"
 #include "health.h"
+#include "village_containers.h"
 #include "farming.h"
 #include "../generated/recipes.h"
 #include "interaction.h"
@@ -64,6 +65,7 @@ struct State {
     Edit edits[MAX_EDITS];
     TerrainPatches patches{};
     Chest chests[MAX_CHESTS]{};
+    world::village::VillageLedger villages{};
     Mob mobs[MAX_MOBS];
     ArrowFlight enemyShots[2]{};
     Wizard wizard{};
@@ -73,7 +75,7 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 2696, "small persistent state");
+static_assert(sizeof(State) <= 2696 + sizeof(world::village::VillageLedger), "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);

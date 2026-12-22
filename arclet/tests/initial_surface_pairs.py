@@ -18,33 +18,30 @@ SYMBOL='minicraft.level.LevelGen#generateTopChunk(ChunkManager,int,int)'
 SKY='minicraft.level.LevelGen#generateSkyChunk(ChunkManager,int,int)'
 DUNGEON='minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)'
 CAVES='minicraft.level.LevelGen#generateUndergroundChunk(ChunkManager,int,int,int)'
-def run(stats=None):
-    corpus=[(987654321,0,0,t,h) for t in range(4) for h in range(5)]
-    corpus+= [(s,x,y,0,0) for s,x,y in [(0,0,0),(1,0,0),(-1,-1,-1),(0x7fffffffffffffff,-2,3),(-0x8000000000000000,1,-2),(0x100,0,0)]]
-    with tempfile.TemporaryDirectory() as d:
-        d=Path(d);cls=d/'classes';cls.mkdir()
-        rels=[REL,'util/Simplex.java','gfx/Point.java','level/ChunkManager.java']
-        for f in rels:
-            assert (J/f).read_bytes()==subprocess.check_output(['git','show',PIN+':'+UP+f],cwd=HERE)
-        files=[J/f for f in rels[1:]]
-        def source(p,text):
-            p=d/p;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text);files.append(p)
-        source('minicraft/level/biome/Biome.java','package minicraft.level.biome; public class Biome{}')
-        source('minicraft/level/noise/LevelNoise.java','package minicraft.level.noise; public class LevelNoise{}')
-        source('minicraft/level/tile/Tile.java','package minicraft.level.tile; public class Tile{public final short id;Tile(int n){id=(short)n;}}')
-        reg=''.join('add("%s",%d);'%(s,i) for s,i in TILE_NAMES.items())
-        source('minicraft/level/tile/Tiles.java','''package minicraft.level.tile;import java.util.*;
+def build_pinned_oracle(d):
+    d=Path(d);cls=d/'classes';cls.mkdir()
+    rels=[REL,'util/Simplex.java','gfx/Point.java','level/ChunkManager.java']
+    for f in rels:
+        assert (J/f).read_bytes()==subprocess.check_output(['git','show',PIN+':'+UP+f],cwd=HERE)
+    files=[J/f for f in rels[1:]]
+    def source(p,text):
+        p=d/p;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text);files.append(p)
+    source('minicraft/level/biome/Biome.java','package minicraft.level.biome; public class Biome{}')
+    source('minicraft/level/noise/LevelNoise.java','package minicraft.level.noise; public class LevelNoise{}')
+    source('minicraft/level/tile/Tile.java','package minicraft.level.tile; public class Tile{public final short id;Tile(int n){id=(short)n;}}')
+    reg=''.join('add("%s",%d);'%(s,i) for s,i in TILE_NAMES.items())
+    source('minicraft/level/tile/Tiles.java','''package minicraft.level.tile;import java.util.*;
 public class Tiles{static Map<String,Tile> names=new HashMap<>();static Tile[] ids=new Tile[64];
 static void add(String s,int n){ids[n]=new Tile(n);names.put(s.toLowerCase(Locale.ROOT),ids[n]);}
 static{'''+reg+'''}public static Tile get(String s){return names.get(s.toLowerCase(Locale.ROOT));}public static Tile get(short i){return ids[i];}}''')
-        pool_oracle(source)
-        sky=method(REL,'private static void generateSkyChunk(')
-        dungeon=method(REL,'private static void generateDungeonChunk(')
-        top=method(REL,'private static void generateTopChunk(')
-        caves=method(REL,'private static void generateUndergroundChunk(')
-        ctor=method(REL,'public LevelGen(int xOffset, int yOffset, int w, int h, int featureSize, int layer)')
-        store=method(REL,'private void setSample(')
-        source('minicraft/level/LevelGen.java','''package minicraft.level;import java.util.*;
+    pool_oracle(source)
+    sky=method(REL,'private static void generateSkyChunk(')
+    dungeon=method(REL,'private static void generateDungeonChunk(')
+    top=method(REL,'private static void generateTopChunk(')
+    caves=method(REL,'private static void generateUndergroundChunk(')
+    ctor=method(REL,'public LevelGen(int xOffset, int yOffset, int w, int h, int featureSize, int layer)')
+    store=method(REL,'private void setSample(')
+    source('minicraft/level/LevelGen.java','''package minicraft.level;import java.util.*;
 import minicraft.level.tile.*;import minicraft.gfx.Point;import minicraft.util.Simplex;
 public class LevelGen {
 static final Random random=new Random(); static final Simplex noise=new Simplex(0); static long worldSeed;
@@ -70,7 +67,13 @@ if(type==-4){ChunkManager gem=new ChunkManager();for(int x=ox;x<ox+2;x++)for(int
 for(int x=ox;x<ox+2;x++)for(int y=oy;y<oy+2;y++){if(ends&&type==1)generateSkyChunk(map,x,y);else if(ends&&type==-4)generateDungeonChunk(map,x,y);else if(cave)generateUndergroundChunk(map,x,y,-type);else generateTopChunk(map,x,y);}
 for(int y=64*oy;y<64*oy+128;y++)for(int x=64*ox;x<64*ox+128;x++){out.writeByte(map.getTile(x,y).id);out.writeByte(map.getData(x,y));}
 }out.flush();}}''')
-        subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',cls,*files],check=True)
+    subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',cls,*files],check=True)
+    return cls
+def run(stats=None):
+    corpus=[(987654321,0,0,t,h) for t in range(4) for h in range(5)]
+    corpus+= [(s,x,y,0,0) for s,x,y in [(0,0,0),(1,0,0),(-1,-1,-1),(0x7fffffffffffffff,-2,3),(-0x8000000000000000,1,-2),(0x100,0,0)]]
+    with tempfile.TemporaryDirectory() as d:
+        d=Path(d);cls=build_pinned_oracle(d)
         src=HERE.parent/'src';exe=d/'native'
         subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-O2','-ffp-contract=off','-I',src,src/'domain_initial_surface.cpp',src/'domain_level_random.cpp',HERE/'initial_surface_driver.cpp','-o',exe],check=True)
         args=''.join(' '.join(map(str,row))+'\n' for row in corpus).encode()
