@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/initial_region.h"
 #include "domain/world.h"
 #include "domain/level_features.h"
 #include "generated/biomes.h"
@@ -9,7 +10,10 @@ Tile Game::tile(int x, int y, int d) {
     if(i>=0)return s.edits[i].tile;
     if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}
     if(s.layout==1){auto b=starter.atSeed(s.seed,x,y,d);if(b!=TILE_COUNT)return b;}
-    return cache.read(s.seed,x,y,d);
+    if(s.generator==2 && s.layout==1 && d==Dungeon){
+        auto entry=dungeonGate(s.seed,x,y);if(entry!=TILE_COUNT)return entry;
+    }
+    return cache.readWorld(s.fullSeed(),s.generator,x,y,d);
 }
 
 bool Game::traversable(int x, int y) {
@@ -82,14 +86,27 @@ void Cache::clear() {
 Tile Cache::read(uint32_t seed, int x, int y, int d) {
     // A guest may receive a different world without quitting the app. A terrain result
     // belongs to its world even if its coordinates match a previous cache entry.
-    if (!hasSeed || cachedSeed!=seed) {
+    return readWorld(seed,1,x,y,d);
+}
+
+Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
+    if (!hasSeed || cachedSeed!=seed || cachedGenerator!=generator) {
         clear();
-        cachedSeed=seed;
+        cachedSeed=seed; cachedGenerator=generator;
         hasSeed=true;
     }
     Cell &c = cells[(uint32_t(x) & 15) + 16 * (uint32_t(y) & 7)];
-    if (!c.used || c.x != x || c.y != y || c.d != d)
-        c = {x, y, int8_t(d), natural(seed, x, y, d), true};
+    if (!c.used || c.x != x || c.y != y || c.d != d) {
+        Tile value=TILE_COUNT;
+        if(generator==2 && d!=KnightHall)initial::handheldTile(seed,d,x,y,value);
+        // All six playable Java terrain elevations are handled above. The extra boss arena is
+        // a native play-space, not a seventh upstream terrain layer. Classic saves keep v1.
+        if(value==TILE_COUNT){
+            if(generator==1 || (generator==2 && d==KnightHall))value=natural(uint32_t(seed),x,y,d);
+            else value=rock; // Bad coordinates/IDs never silently switch a seeded map to v1.
+        }
+        c={x,y,int8_t(d),value,true};
+    }
     return c.t;
 }
 } // namespace world

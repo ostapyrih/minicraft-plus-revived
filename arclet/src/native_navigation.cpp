@@ -40,6 +40,24 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(returnTo);
         return;
     }
+    if(mode==Slots && l && !maps.exists(selection)){
+        backupSlot=selection; chosenSeed=0x100u+uint32_t(selection)*0x10001u;
+        codeIndex=15;page(WorldSeed);return;
+    }
+    if(mode==WorldSeed){
+        if(b){page(Slots);selection=backupSlot;return;}
+        if(l||r)codeIndex=(codeIndex+(r?1:15))%16;
+        unsigned shift=(15-unsigned(codeIndex))*4;
+        if(u||d){uint64_t mask=uint64_t(15)<<shift;
+            unsigned digit=unsigned((chosenSeed>>shift)&15u);
+            chosenSeed=(chosenSeed&~mask)|(uint64_t((digit+(u?1:15))%16)<<shift);}
+        if(a){
+            if(!maps.createSeeded(backupSlot,chosenSeed,game)){info("World not created",Slots);return;}
+            loadedWorld=true;game.dirty=false;
+            if(hostingSlot)startConnection(0);else page(0);
+        }
+        return;
+    }
     if(mode==Slots && r && !hostingSlot){
         backupSlot=selection;page(MapBackup);return;
     }

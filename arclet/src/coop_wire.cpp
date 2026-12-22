@@ -19,7 +19,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     Write w{out, limit};
     auto &s = t.g.s;
     w.u8(WIRE);
-    w.u8(GENERATOR);
+    w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
     w.u32(s.turn);
@@ -88,6 +88,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     for(const auto&a:t.players){w.u8(a.home.set);if(a.home.set){w.u16(a.home.x);w.u16(a.home.y);}}
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
+    if(s.generator==2)w.u32(s.seedHigh);
     return w.ok ? w.n : 0;
 }
 
@@ -96,11 +97,13 @@ bool decode(const uint8_t *p, int size, View &out) {
         return false;
     Read r{p, size};
     unsigned schema = r.u8();
-    if ((schema < 1 || schema > WIRE) || r.u8() != GENERATOR)
+    unsigned generator=r.u8();
+    if (schema < 1 || schema > WIRE || !generator || generator>(schema>=21?2u:1u))
         return false;
     View v{};
     auto &s = v.state;
     s.version = 3;
+    s.generator=uint8_t(generator);
     v.rev = r.u32();
     s.seed = r.u32();
     s.turn = r.u32();
@@ -196,6 +199,7 @@ bool decode(const uint8_t *p, int size, View &out) {
     }
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
+    if(generator==2)s.seedHigh=r.u32();
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

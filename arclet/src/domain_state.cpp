@@ -14,7 +14,7 @@ TargetBody Game::body(unsigned index) {
 }
 
 bool valid(const State &s) {
-    if (!validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
+    if (s.generator<1 || s.generator>2 || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
         s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts, s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
@@ -59,6 +59,13 @@ unsigned random(State &s, unsigned bound) {
     a ^= a << 5;
     s.rng = a;
     return a % bound;
+}
+
+void Game::startSeeded(uint64_t seed) {
+    start(uint32_t(seed));
+    s.generator=2;
+    s.seedHigh=uint32_t(seed>>32);
+    s.rng=(s.seed ^ s.seedHigh)|1u;
 }
 
 void Game::start(uint32_t seed) {

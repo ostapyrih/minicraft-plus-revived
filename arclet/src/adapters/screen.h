@@ -17,9 +17,10 @@ struct Screen {
     void chestInput(bool, bool, bool, bool);
     bool mono = true;
     int cell = 8;
-    enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore };
+    enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore, WorldSeed };
     bool hostingSlot = false, loadedWorld = false;
     int backupSlot = 0;
+    uint64_t chosenSeed=0;
     int returnTo = OnlineMenu, codeIndex = 0;
     char code[13] = "000000000000";
     const char *detail = "";

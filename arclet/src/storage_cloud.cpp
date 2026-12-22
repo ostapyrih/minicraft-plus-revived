@@ -49,7 +49,7 @@ bool decode(const Manifest &head, const uint8_t *p, unsigned n, Model &out) {
     m.key.owner = u64(r);
     m.key.world = u64(r);
     m.revision = u64(r);
-    if (!same(m.key, head.key) || m.revision != head.revision || head.generator != coop::GENERATOR)
+    if (!same(m.key, head.key) || m.revision != head.revision || (!head.generator || head.generator>2))
         return false;
     for (int i = 0; i < 4; i++) {
         m.session.ids[i] = u64(r);
@@ -60,7 +60,7 @@ bool decode(const Manifest &head, const uint8_t *p, unsigned n, Model &out) {
                 return false;
     }
     View v;
-    if (!r.ok || !coop::decode(p + r.pos, int(n) - r.pos, v) || v.state.seed != head.seed)
+    if (!r.ok || !coop::decode(p + r.pos, int(n) - r.pos, v) || v.state.fullSeed() != head.seed || v.state.generator!=head.generator)
         return false;
     m.session.rev = v.rev;
     m.session.g.s = v.state;
@@ -80,7 +80,7 @@ Status load(const Services &svc, Key key, Model &out) {
     auto s = svc.db.current(svc.db.ctx, key, m);
     if (s != Status::OK)
         return s;
-    if (!same(key, m.key) || !m.revision || m.generator != coop::GENERATOR)
+    if (!same(key, m.key) || !m.revision || (!m.generator || m.generator>2))
         return Status::Invalid;
     uint8_t data[CAP];
     unsigned n = 0;
@@ -99,7 +99,7 @@ Status publish(const Services &svc, const Model &next, uint64_t expected, uint64
     auto n = encode(next, bytes);
     if (!n)
         return Status::Invalid;
-    Manifest m{next.key, next.revision, next.session.g.s.seed, coop::GENERATOR, {}};
+    Manifest m{next.key, next.revision, next.session.g.s.fullSeed(), next.session.g.s.generator, {}};
     auto st = svc.storage.createImmutable(svc.storage.ctx, next.key, bytes, n, m.blob);
     if (st != Status::OK)
         return st;

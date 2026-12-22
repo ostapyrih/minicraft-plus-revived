@@ -16,7 +16,8 @@ struct BlobId {
 struct Manifest {
     Key key{};
     uint64_t revision = 0;
-    uint32_t seed = 0, generator = 0;
+    uint64_t seed = 0;
+    uint32_t generator = 0;
     BlobId blob{};
 };
 enum class Status { OK, Unavailable, NotFound, Denied, Conflict, Invalid, Replay };

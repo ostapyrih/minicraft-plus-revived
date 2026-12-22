@@ -5,7 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import construction_pairs
+import natural_stairs_pairs,construction_pairs
 import expansion_pairs,initial_surface_pairs
 import potato_pairs,landscape_pairs,sleep_pairs,fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
@@ -113,7 +113,7 @@ def cov(inventory, counts,write=False):
         if not test and symbol.startswith('minicraft.saveload.'):state='unpaired semantic persistence; native format is not parity evidence'
         if not test and symbol.startswith('minicraft.entity.mob.Mob#move'):state='intentional difference: tile-step controls'
         if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
-        if not test and symbol.startswith('minicraft.level.LevelGen#advanceChunk'):state='partial: lazy per-tile calculation; no function pair'
+        if not test and symbol=='minicraft.level.Level#loadChunk(int,int)':native='world::stairs::landing';state='partial: local arrival map compared; reverse edits, full stage lifecycle and boss-room side effects not equivalent'
         records.append((symbol,native or '-',test or '-',state))
     pin=HERE/'parity-inventory.tsv'
     table='upstream_Symbol\tnative\tfixture\tstatus\n'+''.join('\t'.join(r)+'\n' for r in records)
@@ -172,7 +172,7 @@ def main():
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
     with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+potato_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
     with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)
-    extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)
+    extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

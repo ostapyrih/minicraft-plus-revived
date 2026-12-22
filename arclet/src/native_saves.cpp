@@ -62,6 +62,13 @@ bool Maps::select(int n, Game &g) {
     return true;
 }
 
+bool Maps::createSeeded(int n, uint64_t seed, Game &g) {
+    if(n<0 || n>=3 || exists(n))return false;
+    if(!select(n,g))return false; // reset local roster and choose an unused slot
+    g.startSeeded(seed);
+    return save(g);
+}
+
 bool Maps::put(const Session &s) {
     if (slot < 0)
         return false;

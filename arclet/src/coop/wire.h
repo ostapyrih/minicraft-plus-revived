@@ -4,7 +4,7 @@ namespace coop {
 // Wire format is explicit little-endian, not object layout. A snapshot holds one
 // revision of shared edits, entities and four inventories, no account IDs.
 enum {
-    WIRE = 20,
+    WIRE = 21,
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,

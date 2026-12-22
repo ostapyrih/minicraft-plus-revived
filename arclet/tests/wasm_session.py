@@ -9,6 +9,7 @@ check_chest=sys.argv[3:]==["--chest"]
 check_skeleton=sys.argv[3:]==["--skeleton"]
 check_beds=sys.argv[3:]==["--beds"]
 check_potato=sys.argv[3:]==["--potato"]
+WIRE=21  # command, fragment and full snapshot all negotiate this exact protocol.
 host=subprocess.Popen(['node',studio/'arclet_studio/runtime.cjs',wasm],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 assert json.loads(host.stdout.readline())[0]=='ready'
 def call(name,*args,data=b''):
@@ -17,18 +18,18 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,20,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,WIRE,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def raw_snapshot():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==20
+        assert typ==0xc2 and ver==WIRE
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
-    assert b[0:2]==bytes((20,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((WIRE,1)) and struct.unpack_from('<I',b,2)[0]==rev
     return b
 def snap():
     b=raw_snapshot()

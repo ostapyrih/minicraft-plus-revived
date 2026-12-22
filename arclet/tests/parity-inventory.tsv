@@ -592,7 +592,7 @@ minicraft.level.Level#getTile(int,int)	-	-	missing
 minicraft.level.Level#getTreeType(int,int)	-	-	missing
 minicraft.level.Level#isEntityOnTile(int,int)	-	-	missing
 minicraft.level.Level#isLight(int,int)	-	-	missing
-minicraft.level.Level#loadChunk(int,int)	-	-	missing
+minicraft.level.Level#loadChunk(int,int)	world::stairs::landing	-	partial: local arrival map compared; reverse edits, full stage lifecycle and boss-room side effects not equivalent
 minicraft.level.Level#loadChunksAround(int,int)	-	-	missing
 minicraft.level.Level#printEntityLocs(Class<?extendsEntity>)	-	-	missing
 minicraft.level.Level#printEntityStatus(String,Entity,String[])	-	-	missing
@@ -621,7 +621,7 @@ minicraft.level.LevelGen#<init>(int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int,int,int)	-	-	missing
-minicraft.level.LevelGen#advanceChunk(ChunkManager,int,int,int,long)	world::expansion::sample	-	partial: lazy per-tile calculation; no function pair
+minicraft.level.LevelGen#advanceChunk(ChunkManager,int,int,int,long)	world::expansion::sample	-	partial: all raw cell/biome/data and structure emissions paired under controlled time; not the Java staging or resolved map
 minicraft.level.LevelGen#createAndValidateMap(int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateChunk(ChunkManager,int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)	world::initial::ExtremeRegion::dungeonChunk	initialDungeon	paired

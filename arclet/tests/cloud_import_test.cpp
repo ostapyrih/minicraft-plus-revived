@@ -22,6 +22,7 @@ static Status copy(const Services &api, Key dest, const Bytes &src, Model &out, 
 static Session source() {
     Session s;
     s.open(0x4242);
+    s.g.startSeeded(0x1234abcd00004242ULL);
     assert(s.join(0, 777)); // local-only key, must NOT reach new realm
     auto &g = s.g;
     assert(set(g.s, 3, 2, Surface, tree) && placeChest(g, 1, 1));
@@ -40,6 +41,7 @@ static Session source() {
     return s;
 }
 static void checkCopy(const Model &m, Session s) {
+    assert(m.session.g.s.fullSeed()==0x1234abcd00004242ULL && m.session.g.s.generator==2);
     assert(same(m.key, destination) && m.revision == 1 && m.session.ids[0] == destination.owner);
     for (unsigned i = 0; i < 4; i++) {
         assert(m.session.seatMap[i] == 255 && !m.session.players[i].ack && !m.verb[i] && !m.arg[i]);

@@ -21,9 +21,11 @@ struct Cache {
         bool used;
     };
     Cell cells[16 * 8]{};
-    uint32_t cachedSeed=0;
+    uint64_t cachedSeed=0;
+    unsigned cachedGenerator=0;
     bool hasSeed=false;
     void clear();
     Tile read(uint32_t seed, int x, int y, int d);
+    Tile readWorld(uint64_t seed,unsigned generator,int x,int y,int d);
 };
 } // namespace world

@@ -27,7 +27,7 @@ void createDungeonLock(TileRegion region, int entryX, int y) {
             region.put(region.ctx,x+dx,y+dy,pattern(dungeonLockTiles,2,dx,dy),0);
     region.put(region.ctx,x,y,stairsdown,0);
 }
-Tile dungeonTile(uint32_t seed, int x, int y) {
+Tile dungeonGate(uint32_t seed, int x, int y) {
     const int gateX = (seed & 1 ? -2 : 6) + 6, gateY = seed & 1 ? -4 : 4;
     int dx = x - gateX, dy = y - gateY;
     if (dx >= -2 && dx <= 2 && dy >= -2 && dy <= 2) {
@@ -35,6 +35,11 @@ Tile dungeonTile(uint32_t seed, int x, int y) {
             return stairsup;
         return pattern(dungeonGateTiles, 2, dx, dy);
     }
+    return TILE_COUNT;
+}
+Tile dungeonTile(uint32_t seed, int x, int y) {
+    auto entry=dungeonGate(seed,x,y);
+    if(entry!=TILE_COUNT)return entry;
     // Decoration is driven by each source tile's rare first roll. Inspect only candidates;
     // a non-decorated neighbor never runs the noise sampler. Overlaps use a fixed row-major order.
     for (int sy = y - 3; sy <= y + 3; sy++)

@@ -43,6 +43,9 @@ struct Chest {
 };
 struct State {
     uint32_t version, seed, turn, rng;
+    uint32_t seedHigh=0;
+    uint8_t generator=1; // v1 is permanent for pre-v21 saves. Separate from starter-layout version.
+    uint64_t fullSeed() const { return (uint64_t(seedHigh)<<32)|seed; }
     HomeTile home{};
     uint8_t bedVotes=0;
     Armor armor{};

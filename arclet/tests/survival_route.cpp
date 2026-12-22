@@ -10,6 +10,10 @@ using namespace coop;
 Game g;
 unsigned steps = 0;
 int phase = 0;
+unsigned bridges = 0, lavaCrossings = 0;
+bool fillable(Tile t) {
+    return t == lava || t == water || t == hole;
+}
 constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
 const char *const KEY[] = {"LEFT", "RIGHT", "UP", "DOWN"};
 void fail(const char *why) {
@@ -56,8 +60,16 @@ void make(Item i) {
     fail("no recipe");
 }
 void place(Item i) {
-    if (!g.useItem(i))
+    if (i == Iworkbench || i == Ifurnace || i == Ianvil) {
+        while (g.mob(g.s.x + g.s.dx, g.s.y + g.s.dy))
+            press(-1); // clear occupied workstation site through combat
+    }
+    if (!g.useItem(i)) {
+        fprintf(stderr, "Item %u; target tile %d at (%d,%d), stamina %d\n", unsigned(i),
+                int(g.tile(g.s.x + g.s.dx, g.s.y + g.s.dy, g.s.depth)), g.s.x + g.s.dx, g.s.y + g.s.dy,
+                g.s.stamina);
         fail("cannot place");
+    }
     menu(i, ITEM_COUNT, true);
 }
 struct Node {
@@ -120,7 +132,12 @@ int tunnel(Tile desired) {
             auto t = g.tile(x, y, g.s.depth);
             if (t == desired)
                 return n.first < 0 ? d : n.first;
-            int cost = pass(t, false) ? 1 : t == rock || t == lavastone ? 14 : t == lapis ? 18 : 100000;
+            const bool bridge = g.s.generator == 2 && fillable(t) && (g.s.items[Idirt] || g.s.items[Isand]);
+            int cost = pass(t, false)                ? 1
+                       : bridge                      ? 10
+                       : t == rock || t == lavastone ? 14
+                       : t == lapis                  ? 18
+                                                     : 100000;
             if (n.c + cost < dist[x + R][y + R]) {
                 dist[x + R][y + R] = n.c + cost;
                 q.push({n.c + cost, x, y, n.first < 0 ? d : n.first});
@@ -154,22 +171,90 @@ void aligned(int x, int y, int facing) {
     if (g.s.dx != DX[facing] || g.s.dy != DY[facing])
         fail("alignment");
 }
+// Work a quarry outside the fixed stair/workstation area. A shovel is crafted at the bench;
+// every stroke, turn and movement below is an ordinary menu/controller action.
+void quarry(unsigned quantity) {
+    constexpr int R = 34, W = 2 * R + 1;
+    auto stock = []() -> unsigned { return g.s.items[Idirt] + g.s.items[Isand]; };
+    while (stock() < quantity) {
+        if (!g.s.items[Iwoodshovel])
+            fail("quarry shovel worn out");
+        if (g.s.depth != Surface || abs(g.s.x) > R || abs(g.s.y) > R)
+            fail("quarry outside search area");
+        bool seen[W][W]{};
+        std::queue<Node> q;
+        q.push({g.s.x, g.s.y, -1});
+        seen[g.s.x + R][g.s.y + R] = true;
+        bool found = false;
+        int sx = 0, sy = 0, dir = 0;
+        while (!q.empty() && !found) {
+            auto n = q.front();
+            q.pop();
+            for (int d = 0; d < 4; d++) {
+                int x = n.x + DX[d], y = n.y + DY[d], bx = n.x - DX[d], by = n.y - DY[d];
+                if (abs(x) > R || abs(y) > R)
+                    continue;
+                auto t = g.tile(x, y, Surface);
+                if ((abs(x) > 5 || abs(y) > 7) && (t == dirt || t == grass || t == sand) &&
+                    pass(g.tile(bx, by, Surface), false) && !g.mob(x, y)) {
+                    sx = n.x;
+                    sy = n.y;
+                    dir = d;
+                    found = true;
+                    break;
+                }
+                if (!seen[x + R][y + R] && pass(t, false)) {
+                    seen[x + R][y + R] = true;
+                    q.push({x, y, 0});
+                }
+            }
+        }
+        if (!found)
+            fail("no reachable quarry");
+        aligned(sx, sy, dir);
+        while (g.mob(sx + DX[dir], sy + DY[dir]))
+            press(-1);
+        // Turning back into the stance advances ordinary ticks while waiting for stamina.
+        if (!g.s.stamina) {
+            moveOrStrike(dir ^ 1);
+            moveOrStrike(dir);
+            continue;
+        }
+        if (g.useItem(Iwoodshovel))
+            menu(Iwoodshovel, ITEM_COUNT, true);
+        else
+            fail("cannot excavate quarry");
+    }
+}
+// These are the authored progression corridors. Odd seeds mirror both directions;
+// the Dungeon lock itself is always east of its Gem Cave arrival.
+int corridorDirection() {
+    return (g.s.seed & 1) ? -1 : 1;
+}
+int goldArrivalX() {
+    return 2 + 4 * corridorDirection();
+}
+int gemArrivalY() {
+    return 4 * corridorDirection();
+}
 void descent(unsigned target) {
     if (g.s.depth == Surface && target >= IronCave) {
         aligned(2, 1, 2);
-        press(-1);
+        for (unsigned tries = 0; tries < 45 && g.s.depth == Surface; ++tries)
+            press(-1);
         if (g.s.depth != IronCave)
             fail("return to iron");
     }
     if (g.s.depth == IronCave && target >= GoldCave) {
-        aligned(5, 0, 1);
-        press(-1);
+        aligned(goldArrivalX() - corridorDirection(), 0, corridorDirection() > 0 ? 1 : 0);
+        for (unsigned tries = 0; tries < 45 && g.s.depth == IronCave; ++tries)
+            press(-1);
         if (g.s.depth != GoldCave)
             fail("return to gold");
     }
     if (g.s.depth == GoldCave && target >= GemCave) {
-        aligned(6, 3, 3);
-        press(-1);
+        aligned(goldArrivalX(), gemArrivalY() - corridorDirection(), corridorDirection() > 0 ? 3 : 2);
+        for(unsigned tries=0; tries<45 && g.s.depth==GoldCave;++tries)press(-1);
         if (g.s.depth != GemCave)
             fail("return to gems");
     }
@@ -192,8 +277,19 @@ void gather(Item item, unsigned quantity, Tile t) {
                 moveOrStrike(d);
             else if (g.s.dx != DX[d] || g.s.dy != DY[d])
                 press(d);
-            else
-                press(-1);
+            else {
+                auto ahead = g.tile(g.s.x + DX[d], g.s.y + DY[d], z);
+                if (fillable(ahead) && !g.mob(g.s.x + DX[d], g.s.y + DY[d])) {
+                    auto material = g.s.items[Idirt] ? Idirt : Isand;
+                    const unsigned before = g.s.items[material];
+                    place(material);
+                    assert(g.s.items[material] + 1u == before);
+                    ++bridges;
+                    if (ahead == lava && z == GemCave)
+                        ++lavaCrossings;
+                } else
+                    press(-1);
+            }
             continue;
         }
         if (d < 4) {
@@ -219,22 +315,30 @@ void sky() {
     if (g.s.depth != Sky)
         fail("sky entrance");
 }
+// A creature standing on the gate intercepts Use before stairs. Keep the same stance
+// and use real combat inputs until the route opens, or report the actual obstacle.
+void enterGate(Layer from, Layer to) {
+    for (unsigned hits = 0; hits < 60 && g.s.depth == from; ++hits)
+        press(-1);
+    if (g.s.depth != to) {
+        fprintf(stderr, "Gate from %d at (%d,%d) facing (%d,%d), ahead tile %d\n", from, g.s.x, g.s.y, g.s.dx,
+                g.s.dy, int(g.tile(g.s.x + g.s.dx, g.s.y + g.s.dy, g.s.depth)));
+        fail("could not enter gate");
+    }
+}
 void dungeon() {
     descent(GemCave);
-    aligned(9, 4, 1);
-    while (g.tile(10, 4, GemCave) == obsidianwall)
+    const int gateX = goldArrivalX() + 6, gateY = gemArrivalY();
+    aligned(gateX - 3, gateY, 1);
+    while (g.tile(gateX - 2, gateY, GemCave) == obsidianwall)
         press(-1);
-    aligned(11, 4, 1);
-    press(-1);
-    if (g.s.depth != Dungeon)
-        fail("dungeon gate");
-    aligned(12, 3, 2);
-    if (g.tile(12, 2, Dungeon) == obsidiandoor)
+    aligned(gateX - 1, gateY, 1);
+    enterGate(GemCave, Dungeon);
+    aligned(gateX, gateY - 1, 2);
+    if (g.tile(gateX, gateY - 2, Dungeon) == obsidiandoor)
         press(-1);
-    go(12, 2);
-    press(-1);
-    if (g.s.depth != KnightHall)
-        fail("knight hall");
+    go(gateX, gateY - 2);
+    enterGate(Dungeon, KnightHall);
 }
 void fight(int x, int y, int hurt) {
     int dx = x - g.s.x, dy = y - g.s.y;
@@ -260,20 +364,33 @@ void finale() {
         make(Irocksword);
     for (int i = 0; i < 3; i++)
         make(Irockpickaxe);
+    if (g.s.generator == 2) {
+        for (int i = 0; i < 2; ++i)
+            make(Iwoodshovel);
+        quarry(24);
+        fprintf(stderr, "Legit quarry: %d blocks after %u actions.\n", g.s.items[Idirt] + g.s.items[Isand],
+                steps);
+    }
     phase = 9;
     descent(GemCave);
     gather(Igem, 165, gemore);
     fprintf(stderr, "gem tier: %u actions, %u edits, %u gems\n", steps, g.s.count, g.s.items[Igem]);
+    if (g.s.generator == 2) {
+        fprintf(stderr, "Bridges: %u, including %u over Gem Cave lava; unused blocks %d.\n", bridges,
+                lavaCrossings, g.s.items[Idirt] + g.s.items[Isand]);
+        if (g.s.fullSeed() == 256)
+            assert(lavaCrossings > 0);
+    }
     phase = 10;
-    aligned(7, 4, 0);
+    aligned(goldArrivalX() + 1, gemArrivalY(), 0);
     press(-1);
     if (g.s.depth != GoldCave)
         fail("return gold");
-    aligned(6, 1, 2);
+    aligned(goldArrivalX(), corridorDirection(), corridorDirection() > 0 ? 2 : 3);
     press(-1);
     if (g.s.depth != IronCave)
         fail("return iron");
-    aligned(3, 0, 0);
+    aligned(2 + corridorDirection(), 0, corridorDirection() > 0 ? 0 : 1);
     press(-1);
     if (g.s.depth != Surface)
         fail("return surface");
@@ -452,7 +569,10 @@ int main(int argc, char **argv) {
                g.tile(0, -1, 0) == furnacestation && g.tile(-1, 1, 0) == anvilstation);
         return 0;
     }
-    g.start(256);
+    if (getenv("ARCTEST_NEW_WORLD"))
+        g.startSeeded(strtoull(getenv("ARCTEST_NEW_WORLD"), nullptr, 0));
+    else
+        g.start(256);
     phase = 1;
     gather(Iwood, 50, tree);
     aligned(0, 0, 1);
@@ -500,7 +620,7 @@ int main(int argc, char **argv) {
         writeExpected(argv[2]);
     }
     fprintf(stderr,
-            "PASS %u actions, fresh seed 256, natural wood/stone/coal/30 iron ore, workbench, furnace, 10 "
+            "PASS %u actions, fresh seed %llu, natural wood/stone/coal/30 iron ore, workbench, furnace, 10 "
             "smelts, anvil and iron pick; %u edits. No injected state.\n",
-            steps, g.s.count);
+            steps, static_cast<unsigned long long>(g.s.fullSeed()), g.s.count);
 }
