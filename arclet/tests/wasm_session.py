@@ -6,6 +6,7 @@ import json,struct,subprocess,sys
 from pathlib import Path
 studio,wasm=map(Path,sys.argv[1:3])
 check_chest=sys.argv[3:]==["--chest"]
+check_skeleton=sys.argv[3:]==["--skeleton"]
 host=subprocess.Popen(['node',studio/'arclet_studio/runtime.cjs',wasm],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 assert json.loads(host.stdout.readline())[0]=='ready'
 def call(name,*args,data=b''):
@@ -14,18 +15,21 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,15,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
-def snap():
+    data=struct.pack('<BBIBB',0xc1,16,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+def raw_snapshot():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==15
+        assert typ==0xc2 and ver==16
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
-    assert b[0:2]==bytes((15,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((16,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    return b
+def snap():
+    b=raw_snapshot()
     item_count=b[18];pos=23;players=[]
     for i in range(4):
         x,y,dx,dy,depth,hp,steps,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
@@ -41,7 +45,8 @@ def snap():
         for j in range(stacks):
             k,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[k]=items.get(k,0)+n
         chests[anchor]=items
-    assert b[pos:]==bytes([0,0,0])+bytes(8)+bytes([1])+bytes(16) # no player has visited the sky in this scenario
+    from wire_fixture import check_plain_tail
+    check_plain_tail(b,pos)
     return players,tiles,chests
 try:
     call('start');assert call('arc_init',4)[0]==1
@@ -49,7 +54,18 @@ try:
         assert call('arc_accept',100+i,i,data=b'\0')[0]==1
         call('arc_event',1,i,8,data=struct.pack('<Q',100+i))
     assert call('arc_accept',105,4,data=b'\0')[0]==0
-    if check_chest:
+    if check_skeleton:
+        from native_build import source_args
+        import tempfile
+        with tempfile.TemporaryDirectory() as work:
+            exe=Path(work)/'oracle';expected=Path(work)/'expected'
+            subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('skeleton_natural.cpp'),'-o',exe],check=True)
+            rows=[tuple(map(int,l.split())) for l in subprocess.check_output([exe,expected],text=True).splitlines()]
+            for row in rows:command(*row)
+            assert raw_snapshot()==expected.read_bytes()
+            command(*rows[-1]);assert raw_snapshot()==expected.read_bytes(), 'replayed hit twice'
+            print(f'PASS official WASM host: {len(rows)} legal commands from fresh map/empty bags, natural skeleton spawn and arrow hits idle player; full snapshot equals independent native execution, retry unchanged.')
+    elif check_chest:
         from native_build import source_args
         import tempfile
         with tempfile.TemporaryDirectory() as work:

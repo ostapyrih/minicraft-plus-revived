@@ -301,8 +301,8 @@ minicraft.entity.mob.Sheep#die()	-	-	missing
 minicraft.entity.mob.Sheep#interact(Player,Item,Direction)	play::shearWhiteSheep	-	partial: non-dye cases compared to Java; sheep dye colors missing
 minicraft.entity.mob.Sheep#tick()	-	-	missing
 minicraft.entity.mob.Skeleton#<init>(int)	-	-	missing
-minicraft.entity.mob.Skeleton#die()	-	-	missing
-minicraft.entity.mob.Skeleton#tick()	-	-	missing
+minicraft.entity.mob.Skeleton#die()	play::skeletonDrops	-	partial: all difficulty loot rolls paired; inherited death/score not paired
+minicraft.entity.mob.Skeleton#tick()	play::skeletonClock	-	partial: eligible timer and spawn boundary paired; inherited AI not paired
 minicraft.entity.mob.Slime#<init>(int)	-	-	missing
 minicraft.entity.mob.Slime#die()	-	-	missing
 minicraft.entity.mob.Slime#move(int,int)	-	-	missing

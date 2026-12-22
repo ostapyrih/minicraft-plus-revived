@@ -108,6 +108,10 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     p.apply(g.s);
     g.otherHallPlayers=false;
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
+    g.activeActor=seatMap[seat];
+    for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor};
+    }
     switch (key) {
     case Left:
         g.move(-1, 0);
@@ -135,6 +139,8 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
         g.useItem(Item(arg));
         break;
     }
+    for(auto &peer:g.peers)peer={};
+    g.activeActor=0;
     p.read(g.s);
     p.ack = seq;
     ++rev;

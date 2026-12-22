@@ -24,6 +24,7 @@
 #include "../src/domain_knight.cpp"
 #include "../src/domain_landmarks.cpp"
 #include "../src/domain_level_features.cpp"
+#include "../src/domain_skeleton.cpp"
 #include "../src/domain_state.cpp"
 #include "../src/domain_terrain_deltas.cpp"
 #include "../src/domain_tools.cpp"

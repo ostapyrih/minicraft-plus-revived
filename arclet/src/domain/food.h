@@ -1,7 +1,7 @@
 #pragma once
 #include "state.h"
 namespace play {
-enum Creature : uint8_t { Pig = 0, Zombie = 1, Slime = 2, Cow = 3, Sheep=4, ClippedSheep=5 };
+enum Creature : uint8_t { Pig = 0, Zombie = 1, Slime = 2, Cow = 3, Sheep=4, ClippedSheep=5, Skeleton=6 };
 enum class Difficulty { Easy, Normal, Hard };
 struct MeatDrops {
     unsigned minimum, maximum;

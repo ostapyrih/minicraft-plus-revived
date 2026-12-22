@@ -53,7 +53,7 @@ bool migrate(const V2State &o, State &n) {
     for (int i = 0; i < o.count; i++)
         n.edits[i] = o.edits[i];
     for (int i = 0; i < MAX_MOBS; i++)
-        n.mobs[i] = o.mobs[i];
+        {const auto&m=o.mobs[i];n.mobs[i]={m.x,m.y,m.depth,m.kind,m.hp,m.hurtTime,m.kx,m.ky};}
     n.hitX = o.hitX;
     n.hitY = o.hitY;
     n.hitD = o.hitD;
