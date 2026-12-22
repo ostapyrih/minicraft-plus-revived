@@ -1,5 +1,5 @@
 """Reproduce the two unmodified Java seed/coordinate/loot goldens used in village_controller_studio."""
-import struct, subprocess, sys, tempfile
+import struct, subprocess, tempfile
 from pathlib import Path
 from initial_surface_pairs import build_pinned_oracle
 from village_oracle import build, DATA
@@ -26,7 +26,7 @@ def main():
                 x,y,k=raw[i:i+3];i+=3;loot={}
                 for z in range(k):
                     item,amt=raw[i:i+2];i+=2;loot[NAMES[item]]=amt
-                if (x-64,y-64)==where:match.append(loot)
-            assert len(raw)==i+8 and match==[expected],(where,match)
+                if (x-64,y-64)==where:match.append(list(loot.items()))
+            assert len(raw)==i+8 and match==[list(expected.items())],(where,match)
             print(f'PASS Java seed {seed:016x}: chest {where}, {expected}')
 if __name__=='__main__':main()

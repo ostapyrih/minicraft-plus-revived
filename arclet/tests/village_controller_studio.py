@@ -49,17 +49,21 @@ def solo_routes(sim,exe,t,ids):
         d=t/('village-'+mode);d.mkdir()
         stages=[new_world(SOLO)+SOLO_WALK,
                 OPEN+['A','DOWN','UP','A'], # Torch x2, String x1; select back to row 0, take ONE
-                OPEN+['A','A'],             # remaining torch; String moves to row 0
-                OPEN+['A','A'],             # sole string; chest disappears
+                OPEN+['A','DOWN','A'],      # take the only string while on the LAST row; cursor clamps
+                OPEN+['A','A'],             # remaining torch; chest disappears
                 OPEN+['LEFT','B','RIGHT']+wheel(0,torch,count)+['A','B']] # place one looted torch
         trace=[]
         for i,keys in enumerate(stages):
-            solo(sim,d,mode,keys)
+            live=solo(sim,d,mode,keys,d/'after-last-row-taken' if i==2 else None)
             subprocess.run([exe,'solo',d/SLOT,str(i)],check=True)
             if i<3:
                 shots=d/('stock-'+str(i))
                 pic=solo(sim,d,mode,OPEN+['A'],shots)
                 visible_rows(pic,mode,2 if i<2 else 1)
+                if i==2:
+                    # Removing selected row 1 makes row 0 the only valid choice in the STILL-OPEN
+                    # panel. Immediately rendered pixels must equal a cold-open, row-0 selection.
+                    assert visible_rows(live,mode,1).tobytes()==visible_rows(pic,mode,1).tobytes()
                 if i==0:
                     nextpic=solo(sim,d,mode,OPEN+['A','DOWN'],d/'second-row-selected')
                     second=visible_rows(nextpic,mode,2)

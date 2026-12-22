@@ -42,9 +42,9 @@ int main(int argc,char **argv){
         assert(argc==4 && s.generator==3 && s.fullSeed()==Solo);
         unsigned stage=atoi(argv[3]); assert(stage<5);
         assert(p.x==(stage==4?1:2) && p.y==-2 && p.depth==Surface && p.dx==(stage==4?-1:1) && p.dy==0);
-        int expectedTorches[]={0,1,2,2,1},expectedStrings[]={0,0,0,1,1};
+        int expectedTorches[]={0,1,1,2,1},expectedStrings[]={0,0,1,1,1};
         assert(p.items[Itorch]==expectedTorches[stage] && p.items[Istring]==expectedStrings[stage]);
-        stock(v,-2,stage>1?0:2-stage,stage<3,0);
+        stock(v,-2,stage==0?2:stage<3?1:0,stage<2,0);
         if(stage==4){Game g;g.s=s;assert(g.tile(0,-2,Surface)==torch);}
         return 0;
     }
