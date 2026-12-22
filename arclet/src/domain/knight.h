@@ -19,6 +19,7 @@ bool validKnight(const Knight &);
 bool knightPassage(Game &);
 bool knightAt(const Game &, int, int);
 bool useKnight(Game &);
+bool summonKnightStatue(Game &);
 enum class StatueNotice : uint8_t { None, Tapped, Touched, BossLimit };
 struct StatueEffect {
     bool handled, remove;

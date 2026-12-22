@@ -5,7 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
+import summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
@@ -40,7 +40,7 @@ def pairs():
 def read_recs():
     s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',s):
-        if shelf not in ('craft','workbench','anvil','furnace','oven','loom'):continue
+        if shelf not in ('craft','workbench','anvil','furnace','oven','loom','enchant'):continue
         kv=re.findall(r'"([^"_]+)_(\d+)"',token)
         if not kv or not all(ident(k) in ITEMS for k,_ in kv) or ident(kv[0][0]) in seen:continue
         seen.add(ident(kv[0][0]));ret.append(kv)
@@ -83,6 +83,7 @@ def cov(inventory, counts,write=False):
     for symbol in inventory:
         native,test=mappings.get(symbol,('',''))
         state='paired' if test else 'missing'
+        if not test and symbol==summon_pairs.SYMBOL:native='play::summonKnightStatue';state='partial: normal-mode obsidian poppet paired; air totem missing'
         if not test and symbol==sheep_pairs.SYMBOL:native='play::shearWhiteSheep';state='partial: non-dye cases compared to Java; sheep dye colors missing'
         if not test and symbol=='minicraft.entity.mob.Player#doHurt(int,Direction)':state='partial: armor damage/breakage; desktop mode, knockback and presentation not paired'
         if not test and symbol.startswith('minicraft.saveload.'):state='unpaired semantic persistence; native format is not parity evidence'
@@ -115,6 +116,12 @@ def main():
         for v in [0,-1,1,2]:  # no stock, one short, exact budget and surplus
             stock={k:(0 if v==0 else max(0,n-1) if v==-1 else n*v) for k,n in cost.items()}
             inputs.append('C '+str(idx)+' '+' '.join(str(stock.get(k,0)) for k in ITEMS));info.append(('C',idx))
+        # Independently remove each input: the cheaper two-input recipes must not accidentally
+        # accept or charge part of a three-/four-input workstation recipe.
+        if len(cost)>2:
+            for missing in cost:
+                stock=dict(cost);stock[missing]-=1
+                inputs.append('C '+str(idx)+' '+' '.join(str(stock.get(k,0)) for k in ITEMS));info.append(('C',idx))
     with tempfile.TemporaryDirectory() as tmp:
         t=Path(tmp);classes=build_oracle(t);exe=t/'native'
         check(['c++','-std=c++17',*source_args(),'-O2','-ffp-contract=off',str(HERE/'parity_driver.cpp'),'-o',str(exe)])
@@ -139,7 +146,7 @@ def main():
             eq('tile'+k,a[5:]==b[5:],i)
             if k=='Dungeon':dungeon_events.add((a[5],a[7]))
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
-    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

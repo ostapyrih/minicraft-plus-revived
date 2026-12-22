@@ -11,7 +11,7 @@ def run(root,profile,name,keys):
                     '--saves',root,'--input',pad],check=True)
     raw=(root/('map_a'.encode().hex()+'.named')).read_bytes()
     # Read the first actor directly from the actual checked-in little-endian v3 save schema.
-    n=int.from_bytes(raw[:2],'little');wire=raw[2:2+n];assert wire[0:2]==bytes((13,1)) and len(wire)==n
+    n=int.from_bytes(raw[:2],'little');wire=raw[2:2+n];assert wire[0:2]==bytes((14,1)) and len(wire)==n
     return (int.from_bytes(wire[23:25],'little',signed=True),int.from_bytes(wire[25:27],'little',signed=True),wire[29])
 with tempfile.TemporaryDirectory() as work:
     for profile in ('mono','color'):

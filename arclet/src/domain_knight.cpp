@@ -87,6 +87,27 @@ StatueEffect touchStatue(unsigned &touches, bool active, unsigned health) {
     }
     return {true, true, health, StatueNotice::None};
 }
+// Pinned SummonItem.interactOn: the inner 7×7 tiles of the dungeon boss room.
+bool summonKnightStatue(Game &g) {
+    auto &s=g.s;
+    if(!s.items[Iobsidianpoppet])return false;
+    if(s.depth!=KnightHall || !insideK(s.x) || !insideK(s.y)) {
+        g.notice=Notice::SummonAtCenter;
+        return false;
+    }
+    if(s.knight.phase!=KnightPhase::Beaten){
+        g.notice=Notice::ExistingKnight;
+        return false;
+    }
+    int stamina=s.stamina;
+    if(!rules::payStamina(stamina,2,false)){
+        g.notice=Notice::RecoveringStamina;
+        return false;
+    }
+    --s.items[Iobsidianpoppet]; s.stamina=stamina;
+    s.knight=Knight{}; // shared, at room center, full HP, three fresh statue touches.
+    g.notice=Notice::StatueSummoned; g.tick();return true;
+}
 bool useKnight(Game &g) {
     auto &s = g.s;
     auto &k = s.knight;

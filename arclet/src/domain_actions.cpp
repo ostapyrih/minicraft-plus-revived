@@ -67,7 +67,7 @@ bool Game::action() {
         tick();
         return true;
     }
-    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation) {
+    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation || t==enchanterstation) {
         notice = Notice::BCrafting;
         return false;
     }

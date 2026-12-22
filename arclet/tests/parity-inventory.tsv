@@ -485,7 +485,7 @@ minicraft.item.SummonItem#<init>(String,LinkedSprite,String)	-	-	missing
 minicraft.item.SummonItem#<init>(String,LinkedSprite,int,String)	-	-	missing
 minicraft.item.SummonItem#copy()	-	-	missing
 minicraft.item.SummonItem#getAllInstances()	-	-	missing
-minicraft.item.SummonItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
+minicraft.item.SummonItem#interactOn(Tile,Level,int,int,Player,Direction)	play::summonKnightStatue	-	partial: normal-mode obsidian poppet paired; air totem missing
 minicraft.item.SummonItem#interactsWithWorld()	-	-	missing
 minicraft.item.TileItem#<init>(String,LinkedSprite,TileModel,String[])	-	-	missing
 minicraft.item.TileItem#<init>(String,LinkedSprite,int,TileModel,List<String>)	-	-	missing

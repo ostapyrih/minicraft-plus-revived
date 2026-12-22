@@ -15,9 +15,9 @@ def shared(raw):
 with tempfile.TemporaryDirectory() as work:
     for profile in ('mono','color'):
         d=Path(work)/profile;d.mkdir();pad=d/'input'
-        old=run(before,d,profile,H/'mono.input',48);ver,inv,tiles=shared(old);assert ver in (2,3,4,5,6,7,8,9,10,11,12) and inv[0][9]==2
+        old=run(before,d,profile,H/'mono.input',48);ver,inv,tiles=shared(old);assert ver in (2,3,4,5,6,7,8,9,10,11,12,13) and inv[0][9]==2
         pad.write_text('2 A\n3 -\n6 A\n7 -\n');assert run(after,d,profile,pad,12)==old
         with pad.open('a') as f:f.write('10 UP\n11 -\n')
         new=run(after,d,profile,pad,20);v3,newInv,newTiles=shared(new)
-        assert v3==13 and tiles==newTiles and all(a==b[:len(a)] and not any(b[len(a):]) for a,b in zip(inv,newInv))
-        print(f'PASS {profile}: real v{ver} slot opens unchanged; after playing, v13 saves the same existing terrain+items.')
+        assert v3==14 and tiles==newTiles and all(a==b[:len(a)] and not any(b[len(a):]) for a,b in zip(inv,newInv))
+        print(f'PASS {profile}: real v{ver} slot opens unchanged; after playing, v14 saves the same existing terrain+items.')

@@ -48,7 +48,7 @@ Gear gear(Item i) {
 }
 
 bool craftable(const State &s, const Recipe &r) {
-    return s.items[r.a] >= r.qa && s.items[r.b] >= r.qb;
+    return s.items[r.a] >= r.qa && s.items[r.b] >= r.qb && s.items[r.c] >= r.qc && s.items[r.d] >= r.qd;
 }
 
 bool craft(State &s, const Recipe &r) {
@@ -60,6 +60,10 @@ bool craft(State &s, const Recipe &r) {
         s.wear[r.a] = 0;
     if (r.qb)
         s.wear[r.b] = 0;
+    s.items[r.c] -= r.qc;
+    s.items[r.d] -= r.qd;
+    if(r.qc) s.wear[r.c]=0;
+    if(r.qd) s.wear[r.d]=0;
     s.items[r.out] += r.qty;
     return true;
 }
@@ -69,7 +73,7 @@ void give(State &s, Item i, int n) {
 }
 
 bool Game::station(unsigned type) {
-    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : type==5 ? loomstation : ovenstation;
+    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : type==5 ? loomstation : type==6 ? enchanterstation : ovenstation;
     return !type || tile(s.x + 1, s.y, s.depth) == target || tile(s.x - 1, s.y, s.depth) == target ||
            tile(s.x, s.y + 1, s.depth) == target || tile(s.x, s.y - 1, s.depth) == target;
 }
@@ -102,6 +106,7 @@ bool Game::make(unsigned i) {
         notice = i >= unsigned(NR)         ? Notice::NoRecipe
                  : recipes[i].station == 2 ? Notice::NeedFurnace
                  : recipes[i].station == 3 ? Notice::NeedAnvil
+                 : recipes[i].station == 6 ? Notice::NeedEnchanter
                  : recipes[i].station == 5 ? Notice::NeedLoom
                  : recipes[i].station == 4 ? Notice::NeedOven
                                            : Notice::NeedWorkbench;
@@ -120,6 +125,7 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (item==Iobsidianpoppet)return summonKnightStatue(*this);
     if (item==Ishears)return shearInFront(*this);
     if (item == Iobsidianheart) {
         auto used = useHeart(s.hearts, s.hp, s.items[item], false);
@@ -151,6 +157,7 @@ bool Game::useItem(Item item) {
     } else {
         Tile t = item == Ichest       ? chesttile
                  : item == Iworkbench ? workbench
+                 : item == Ienchanter ? enchanterstation
                  : item == Iloom ? loomstation
                  : item == Ifurnace   ? furnacestation
                  : item == Ioven      ? ovenstation

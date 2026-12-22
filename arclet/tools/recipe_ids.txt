@@ -39,3 +39,5 @@ loom
 string
 whitewool
 shears
+enchanter
+obsidianpoppet
