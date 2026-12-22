@@ -400,7 +400,7 @@ minicraft.item.HeartItem#<init>(String,SpriteLinker.LinkedSprite,int)	-	-	missin
 minicraft.item.HeartItem#<init>(String,SpriteLinker.LinkedSprite,int,int)	-	-	missing
 minicraft.item.HeartItem#copy()	-	-	missing
 minicraft.item.HeartItem#getAllInstances()	-	-	missing
-minicraft.item.HeartItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
+minicraft.item.HeartItem#interactOn(Tile,Level,int,int,Player,Direction)	play::useHeart	heartUse	paired
 minicraft.item.HeartItem#interactsWithWorld()	-	-	missing
 minicraft.item.Inventory#add(Item)	-	-	missing
 minicraft.item.Inventory#add(Item,int)	-	-	missing

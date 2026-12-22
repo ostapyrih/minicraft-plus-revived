@@ -21,7 +21,7 @@ void fail(const char *why) {
     exit(3);
 }
 void press(int d) {
-    if (++steps > 9000)
+    if (++steps > (phase == 99 ? 40000u : 9000u))
         fail("too many commands");
     if (d == -1) {
         puts("A");
@@ -326,8 +326,76 @@ void finale() {
             "Both bosses beaten after %u ordinary actions and %d returns during Knight; %u player edits, %u "
             "shards and one heart.\n",
             steps, returns, g.s.count, g.s.items[Ishard]);
+    place(Iobsidianheart);
+    assert(g.s.hearts == 1 && !g.s.items[Iobsidianheart]);
+}
+void writeExpected(const char *path) {
+    Session reference;
+    reference.open(g.s.seed);
+    reference.g.s = g.s;
+    reference.players[0].read(g.s);
+    uint8_t bytes[2 + MAX_IMAGE]{};
+    int n = encode(reference, bytes + 2, MAX_IMAGE);
+    assert(n);
+    bytes[0] = n & 255;
+    bytes[1] = n >> 8;
+    auto *f = fopen(path, "wb");
+    assert(f && fwrite(bytes, sizeof bytes, 1, f));
+    fclose(f);
+}
+// Mine naturally occurring cave walls with bare hands. Do not fast-forward or
+// edit the state: respawns have to find and descend the stairs again.
+void fillCapacity(unsigned seed, const char *path) {
+    g.start(seed);
+    phase = 99;
+    bool marker = false;
+    for (;;) {
+        if (g.s.depth == Surface) {
+            aligned(2, 1, 2);
+            press(-1); // An enemy on the stairs gets hit first. Walk/try again if needed.
+            continue;
+        }
+        if (!marker && g.s.count >= 140) {
+            puts("#partial");
+            marker = true;
+        }
+        int d = route(true, rock, 0, 0);
+        if (d < 0)
+            fail("no naturally exposed stone");
+        if (d < 4) {
+            moveOrStrike(d);
+            continue;
+        }
+        d -= 4;
+        if (g.s.dx != DX[d] || g.s.dy != DY[d]) {
+            press(d);
+            continue;
+        }
+        if (g.s.count == MAX_EDITS && !g.mob(g.s.x + DX[d], g.s.y + DY[d])) {
+            assert(findEdit(g.s, g.s.x + DX[d], g.s.y + DY[d], g.s.depth) < 0);
+            auto count = g.s.items[Istone];
+            auto turn = g.s.turn;
+            puts("#before-refusal");
+            press(-1);
+            assert(g.notice == Notice::WorldEditLimit && count == g.s.items[Istone] && turn == g.s.turn);
+            break;
+        }
+        press(-1);
+    }
+    assert(marker && g.s.count == MAX_EDITS);
+    writeExpected(path);
+    fprintf(
+        stderr,
+        "seed %u: %u natural excavations, %u presses, %u stone; next block refused without loot or tick.\n",
+        seed, g.s.count, steps, g.s.items[Istone]);
 }
 int main(int argc, char **argv) {
+    if (argc == 3 && !strncmp(argv[1], "cap", 3)) {
+        int slot = argv[1][3] - 'A';
+        assert(slot >= 0 && slot < 3);
+        fillCapacity(256 + unsigned(slot) * 65537, argv[2]);
+        return 0;
+    }
     bool full = argc >= 2 && std::strstr(argv[1], "End");
     if (argc == 3 && (!strcmp(argv[1], "#wizard") || !strcmp(argv[1], "#knight"))) {
         uint8_t bytes[2 + MAX_IMAGE];
@@ -355,7 +423,7 @@ int main(int argc, char **argv) {
         v.players[0].apply(g.s);
         if (full)
             assert(g.s.knight.phase == KnightPhase::Beaten && g.s.wizard.phase == WizardPhase::Beaten &&
-                   g.s.items[Iobsidianheart] == 1);
+                   g.s.hearts == 1 && g.s.items[Iobsidianheart] == 0);
         assert((full || g.s.items[Iironpickaxe]) && g.tile(1, 0, 0) == workbench &&
                g.tile(0, -1, 0) == furnacestation && g.tile(-1, 1, 0) == anvilstation);
         return 0;
@@ -405,18 +473,7 @@ int main(int argc, char **argv) {
     if (full)
         finale();
     if (argc == 3 && (!strcmp(argv[1], "expected") || !strcmp(argv[1], "expectedEnd"))) {
-        Session reference;
-        reference.open(g.s.seed);
-        reference.g.s = g.s;
-        reference.players[0].read(g.s);
-        uint8_t bytes[2 + MAX_IMAGE]{};
-        int n = encode(reference, bytes + 2, MAX_IMAGE);
-        assert(n);
-        bytes[0] = n & 255;
-        bytes[1] = n >> 8;
-        auto *f = fopen(argv[2], "wb");
-        assert(f && fwrite(bytes, sizeof bytes, 1, f));
-        fclose(f);
+        writeExpected(argv[2]);
     }
     fprintf(stderr,
             "PASS %u actions, fresh seed 256, natural wood/stone/coal/30 iron ore, workbench, furnace, 10 "

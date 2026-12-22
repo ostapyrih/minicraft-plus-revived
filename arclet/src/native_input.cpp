@@ -46,7 +46,7 @@ void Screen::input() {
             else if (mode == 1)
                 game.make(selection);
             else if (!game.useItem(Item(selection)))
-                hint = "Cannot use here";
+                hint = selection==Iobsidianheart && game.notice==Notice::HealthLimit ? nullptr : "Cannot use here";
         }
     } else {
         if (l || r || u || d) {

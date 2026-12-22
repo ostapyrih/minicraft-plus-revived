@@ -13,6 +13,7 @@
 #include "../src/domain_farming.cpp"
 #include "../src/domain_food.cpp"
 #include "../src/domain_harvest.cpp"
+#include "../src/domain_health.cpp"
 #include "../src/domain_interactions.cpp"
 #include "../src/domain_items.cpp"
 #include "../src/domain_knight.cpp"

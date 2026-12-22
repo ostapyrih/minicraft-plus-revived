@@ -31,7 +31,8 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(p.dx);
         w.u8(p.dy);
         w.u8(p.depth);
-        w.u8(p.hp);
+        // Upper three bits store the earned five-HP upgrades. No larger snapshot.
+        w.u8(p.hp | (p.hearts << 5));
         w.u8(p.steps);
         w.u8(p.hunger);
         w.u8(p.stamina);
@@ -112,7 +113,9 @@ bool decode(const uint8_t *p, int size, View &out) {
         a.dx = int8_t(r.u8());
         a.dy = int8_t(r.u8());
         a.depth = r.u8();
-        a.hp = r.u8();
+        unsigned health = r.u8();
+        a.hp = schema < 11 ? health : health & 31;
+        a.hearts = schema < 11 ? 0 : health >> 5;
         a.steps = r.u8();
         a.hunger = r.u8();
         a.stamina = r.u8();

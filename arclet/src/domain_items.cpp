@@ -117,6 +117,16 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (item == Iobsidianheart) {
+        auto used = useHeart(s.hearts, s.hp, s.items[item], false);
+        if (used != HeartUse::Used) {
+            notice = Notice::HealthLimit;
+            return false;
+        }
+        notice = Notice::Used;
+        tick();
+        return true;
+    }
     unsigned rank=item==Ileatherarmor?1:item==Iironarmor?3:item==Igoldarmor?4:item==Igemarmor?5:0;
     if(rank){
         int count=s.items[item],st=s.stamina;

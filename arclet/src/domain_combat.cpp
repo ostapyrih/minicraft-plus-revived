@@ -17,9 +17,9 @@ void Game::tick() {
         ++s.stamina;
     if (s.turn % 32 == 0 && s.hunger)
         --s.hunger;
-    if (s.turn % 16 == 0 && s.hunger > 5 && s.hp < 10) {
+    if (s.turn % 16 == 0 && s.hunger > 5 && s.hp < healthCeiling(s.hearts)) {
         rules::Combat v{int(s.hp), 0, 0, 0, false};
-        rules::heal(v, 1, 10);
+        rules::heal(v, 1, healthCeiling(s.hearts));
         s.hp = v.hp;
     }
     for (auto &m : s.mobs)

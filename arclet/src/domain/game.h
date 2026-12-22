@@ -4,7 +4,7 @@
 namespace play {
 enum class Notice {
     KnightHallEntry,StatueTapped,StatueTouched,KnightAwake,KnightHit,KnightBeaten,
-    AteApple,
+    HealthLimit, AteApple,
     BCrafting,
     Chopping,
     Ready,

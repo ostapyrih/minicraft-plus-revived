@@ -8,6 +8,7 @@ const char *Screen::message() const {
     if (hint)
         return hint;
     switch (game.notice) {
+    case Notice::HealthLimit: return "HP already at max";
     case Notice::KnightHallEntry:return "Obsidian Hall";
     case Notice::StatueTapped:return "The statue stirs";
     case Notice::StatueTouched:return "The statue shakes";
@@ -287,6 +288,7 @@ void Screen::draw() {
         char hud[36];
         snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),
                  unsigned(s.items[Iwood]));
+        if(s.hearts)snprintf(hud,sizeof hud,"HP:%u/%u L:%d",unsigned(s.hp),healthCeiling(s.hearts),elevation(s.depth));
         if(s.armor.rank)snprintf(hud,sizeof hud,"HP:%u AR:%u L:%d",unsigned(s.hp),unsigned(s.armor.points),elevation(s.depth));
         if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
             snprintf(hud,sizeof hud,"Face north; A: hall");

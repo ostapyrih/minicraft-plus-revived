@@ -35,5 +35,5 @@ with tempfile.TemporaryDirectory() as work:
         assert actual[:n]==planned[:n], 'serialized simulation differs from plan'
         assert actual[n:]==planned[n:], 'stale unused bytes in fixed SDK save slot'
         subprocess.run([exe,'verifyEnd' if full else 'verify',path],check=True)
-        end=' -> natural gems -> Air Wizard -> Obsidian Knight + one heart' if full else ''
+        end=' -> natural gems -> Air Wizard -> Obsidian Knight + earned permanent 15 HP ceiling' if full else ''
         print(f'PASS {profile}: empty slot -> natural ore -> 10 smelts and iron pick{end}; {presses} controller presses, no fixtures. Whole save matches.',flush=True)

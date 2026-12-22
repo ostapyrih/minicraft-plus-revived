@@ -11,6 +11,7 @@ struct Actor {
     uint8_t depth = 0, hp = 10, steps = 0, hunger = 10, stamina = 10;
     uint16_t items[ITEM_COUNT]{}, wear[ITEM_COUNT]{};
     Armor armor{};
+    uint8_t hearts=0;
     uint32_t ack = 0;
     void read(const State &s);
     void apply(State &s) const;

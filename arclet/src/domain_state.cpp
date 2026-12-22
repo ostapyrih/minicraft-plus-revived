@@ -5,7 +5,7 @@
 
 namespace play {
 bool valid(const State &s) {
-    if (s.version != 3 || s.layout>1 || !validArmor(s.armor) || s.count > MAX_EDITS || !validLayer(s.depth) || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
+    if (s.version != 3 || s.layout>1 || !validArmor(s.armor) || s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts,s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
     for (unsigned i = 0; i < s.count; i++)

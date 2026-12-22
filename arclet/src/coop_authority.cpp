@@ -4,6 +4,7 @@
 namespace coop {
 void Actor::read(const State &s) {
     armor=s.armor;
+    hearts=s.hearts;
     x = s.x;
     y = s.y;
     dx = s.dx;
@@ -21,6 +22,7 @@ void Actor::read(const State &s) {
 
 void Actor::apply(State &s) const {
     s.armor=armor;
+    s.hearts=hearts;
     s.x = x;
     s.y = y;
     s.dx = dx;
@@ -38,7 +40,7 @@ void Actor::apply(State &s) const {
 
 bool Actor::valid() const {
     return validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 && dx * dx + dy * dy == 1 && validLayer(depth) &&
-           hp && hp <= 10 && stamina <= 10 && hunger <= 10;
+           validVitality(hearts,hp) && stamina <= 10 && hunger <= 10;
 }
 
 void Session::open(uint32_t seed) {
