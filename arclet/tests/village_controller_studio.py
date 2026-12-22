@@ -28,8 +28,19 @@ def wheel(start,target,count):
     d=(target-start)%count
     return ['DOWN']*d if d<=count-d else ['UP']*(count-d)
 
+def visible_rows(path,mode,expected):
+    # Inspect the four list bands, not the HUD/footer. Empty bands must be blank; a
+    # zero-quantity row still has label glyphs so cannot pass as a missing item.
+    image=Image.open(path).convert('RGB')
+    w,h,dy=(128,64,9) if mode=='mono' else (160,120,17)
+    assert image.width%w==0 and image.height%h==0
+    im=image.resize((w,h),Image.Resampling.NEAREST)
+    visible=[len(im.crop((1,10+k*dy,w-1,10+(k+1)*dy)).getcolors(w*dy))>1 for k in range(4)]
+    assert visible==[k<expected for k in range(4)],(mode,'visible item rows',visible,expected)
+    return im
+
 def solo_routes(sim,exe,t,ids):
-    torch,string,_,count=ids
+    torch,_,_,count=ids
     traces=[]
     for mode in MODES:
         control=t/('same-seed-v2-'+mode);control.mkdir()
@@ -37,14 +48,22 @@ def solo_routes(sim,exe,t,ids):
         subprocess.run([exe,'v2',control/SLOT],check=True)
         d=t/('village-'+mode);d.mkdir()
         stages=[new_world(SOLO)+SOLO_WALK,
-                OPEN+['A']+wheel(0,torch,count)+['A'],
-                OPEN+['A']+wheel(0,torch,count)+['A','A'], # only one torch remains
-                OPEN+['A']+wheel(0,string,count)+['A'],    # depletes this chest
+                OPEN+['A','DOWN','UP','A'], # Torch x2, String x1; select back to row 0, take ONE
+                OPEN+['A','A'],             # remaining torch; String moves to row 0
+                OPEN+['A','A'],             # sole string; chest disappears
                 OPEN+['LEFT','B','RIGHT']+wheel(0,torch,count)+['A','B']] # place one looted torch
         trace=[]
         for i,keys in enumerate(stages):
             solo(sim,d,mode,keys)
             subprocess.run([exe,'solo',d/SLOT,str(i)],check=True)
+            if i<3:
+                shots=d/('stock-'+str(i))
+                pic=solo(sim,d,mode,OPEN+['A'],shots)
+                visible_rows(pic,mode,2 if i<2 else 1)
+                if i==0:
+                    nextpic=solo(sim,d,mode,OPEN+['A','DOWN'],d/'second-row-selected')
+                    second=visible_rows(nextpic,mode,2)
+                    assert second.tobytes()!=visible_rows(pic,mode,2).tobytes(),'second row not selectable'
             data=(d/SLOT).read_bytes();trace.append(data)
             solo(sim,d,mode,OPEN)
             assert (d/SLOT).read_bytes()==data,('non-mutating cold open changed save',mode,i)
@@ -76,16 +95,17 @@ def observe_guests(port):
         finally:done.set();thread.join()
 
 def nearby(sim,exe,t,ids,port):
-    book,count=ids[2:];choose=wheel(0,book,count)
+    book=ids[2]
     open_frame=540  # Four peers share loopback: allow fragmented movement ACKs to reach every screen.
-    ready=open_frame+14+len(choose)*3
+    ready=open_frame+14
     claim=ready+22;end=claim+60
     # Compare each client's pre-claim panel to a real clean solo route to the very same
     # chest on the same display. No hand-painted expected glyphs or injected guest state.
     refs={}
     for mode in MODES:
         d=t/('room-reference-'+mode);d.mkdir()
-        shot=solo(sim,d,mode,new_world(ROOM)+ROOM_WALK+['A']+choose,d/'out')
+        shot=solo(sim,d,mode,new_world(ROOM)+ROOM_WALK+['A'],d/'out')
+        visible_rows(shot,mode,1)  # Book is selected immediately, with no empty rows to scroll.
         refs[mode]=Image.open(shot).convert('RGB').tobytes()
     clients=[]
     for i in range(4):
@@ -95,7 +115,7 @@ def nearby(sim,exe,t,ids,port):
         keys+=([(15,'A'),(18,'A'),(76,'A')] if not i else
                [(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
         keys+=[(115+i*10+55*k,key) for k,key in enumerate(ROOM_WALK)]+[(open_frame,'A')]
-        keys+=[(open_frame+8+3*k,key) for k,key in enumerate(choose)]+[(claim,'A')]
+        keys.append((claim,'A'))
         pad(d/'buttons',keys);clients.append(d)
     procs=[]
     with observe_guests(port) as observed:
