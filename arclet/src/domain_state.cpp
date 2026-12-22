@@ -14,7 +14,7 @@ bool valid(const State &s) {
         if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
             return false;
     for (auto &m : s.mobs)
-        if (m.depth > 3 || m.kind > 2 || m.hp > 20)
+        if (m.depth > 3 || m.kind > 3 || m.hp > 20)
             return false;
     return true;
 }

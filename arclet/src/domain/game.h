@@ -14,6 +14,8 @@ enum class Notice {
     MinedOre,
     Mining,
     NeedAnvil,
+    NeedOven,
+    AteFood,
     NeedFurnace,
     NeedMaterials,
     NeedPickaxe,

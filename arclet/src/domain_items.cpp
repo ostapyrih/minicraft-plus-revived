@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/food.h"
 #include "domain/state.h"
 
 namespace play {
@@ -64,7 +65,7 @@ void give(State &s, Item i, int n) {
 }
 
 bool Game::station(unsigned type) {
-    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : anvilstation;
+    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : ovenstation;
     return !type || tile(s.x + 1, s.y, s.depth) == target || tile(s.x - 1, s.y, s.depth) == target ||
            tile(s.x, s.y + 1, s.depth) == target || tile(s.x, s.y - 1, s.depth) == target;
 }
@@ -97,6 +98,7 @@ bool Game::make(unsigned i) {
         notice = i >= unsigned(NR)         ? Notice::NoRecipe
                  : recipes[i].station == 2 ? Notice::NeedFurnace
                  : recipes[i].station == 3 ? Notice::NeedAnvil
+                 : recipes[i].station == 4 ? Notice::NeedOven
                                            : Notice::NeedWorkbench;
         return false;
     }
@@ -111,21 +113,22 @@ bool Game::make(unsigned i) {
 }
 
 bool Game::useItem(Item item) {
-    if (!s.items[item])
+    if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
-    if (item == Iapple) {
+    if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
-        if (!rules::eat(count, h, st, 1, false, false))
+        if (!rules::eat(count, h, st, feed, false, false))
             return false;
         s.hunger = h;
         s.stamina = st;
         s.items[item] = count;
-        notice = Notice::AteApple;
+        notice = item == Iapple ? Notice::AteApple : Notice::AteFood;
         tick();
         return true;
     } else {
         Tile t = item == Iworkbench   ? workbench
                  : item == Ifurnace   ? furnacestation
+                 : item == Ioven      ? ovenstation
                  : item == Ianvil     ? anvilstation
                  : item == Iplank     ? floorplank
                  : item == Iplankwall ? wallplank

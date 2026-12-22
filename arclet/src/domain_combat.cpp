@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/food.h"
 
 namespace play {
 Mob *Game::mob(int x, int y) {
@@ -36,8 +37,8 @@ void Game::tick() {
             if (!m.hp) {
                 int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
                 if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
-                    uint8_t k = s.depth || s.turn % 160 > 80 ? 1 + random(s, 2) : 0;
-                    m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == 0 ? 3 : 6)};
+                    uint8_t k = s.depth || s.turn % 160 > 80 ? 1 + random(s, 2) : (random(s, 2) ? Pig : Cow);
+                    m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == Cow ? 5 : k == Pig ? 3 : 6)};
                 }
                 break;
             }
@@ -49,7 +50,7 @@ void Game::tick() {
         if (!m.hp || m.depth != s.depth)
             continue;
         int dx = 0, dy = 0;
-        if (!m.kind) {
+        if (m.kind == Pig || m.kind == Cow) {
             const int r = random(s, 5);
             dx = (r == 1) - (r == 2);
             dy = (r == 3) - (r == 4);
@@ -79,6 +80,8 @@ void Game::tick() {
 }
 
 bool Game::strike(Mob &target) {
+    if (!target.hp)
+        return false;
     Mob *m = &target;
     int baseRoll = random(s, 2), bonus = 0;
     Item weapon = best(rules::Sword);
@@ -105,7 +108,9 @@ bool Game::strike(Mob &target) {
             m->y = my;
         }
     }
-    if (!m->hp && m->kind == 2)
+    if (!m->hp && (m->kind == Pig || m->kind == Cow))
+        collectAnimalLoot(s, *m, Difficulty::Normal);
+    if (!m->hp && m->kind == Slime)
         give(s, Islime, 1);
     notice = m->hp ? Notice::Hit : Notice::Defeated;
     tick();

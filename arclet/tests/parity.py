@@ -5,7 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import mechanics,ore_tools,level_pairs
+import mechanics,ore_tools,level_pairs,food_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
@@ -27,15 +27,17 @@ def pairs():
         simple['minicraft.'+symbol]=(native,'mech'+op)
     for key,(sym,native,*_) in ore_tools.pairs.items():simple[sym]=(native,"tool"+key)
     for key,(sym,native,*_) in level_pairs.pairs.items():simple[sym]=(native,"level"+key)
+    simple[food_pairs.SYMBOL]=("play::rollMobDrops","foodDrops")
     return simple
 def read_recs():
     s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',s):
-        if shelf not in ('craft','workbench','anvil','furnace'):continue
+        if shelf not in ('craft','workbench','anvil','furnace','oven'):continue
         kv=re.findall(r'"([^"_]+)_(\d+)"',token)
         if not kv or not all(ident(k) in ITEMS for k,_ in kv) or ident(kv[0][0]) in seen:continue
         seen.add(ident(kv[0][0]));ret.append(kv)
-    return ret
+    order=(HERE.parent/"tools/recipe_ids.txt").read_text().split()
+    return sorted(ret,key=lambda r:order.index(ident(r[0][0])))
 def build_oracle(t):
     pkg=t/'src';classes=t/'classes';classes.mkdir();files=[]
     def src(path,s):
@@ -119,7 +121,7 @@ def main():
             for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
             eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
             eq('tile'+k,a[5:]==b[5:],i)
-    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

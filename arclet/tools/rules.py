@@ -42,7 +42,7 @@ def world_types():
     h='''#pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     return h+'}\n'
 def biomes():
@@ -82,17 +82,20 @@ inline Climate climate(Field& f){'''
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',src):
-        if shelf not in ('craft','workbench','anvil','furnace'):continue
+        if shelf not in ('craft','workbench','anvil','furnace','oven'):continue
         parsed=[(ident(k),int(q)) for k,q in re.findall(r'"([^"_]+)_(\d+)"',token)]
         if not parsed or any(k not in ITEMS for k,q in parsed) or parsed[0][0] in seen:continue
         seen.add(parsed[0][0]);needs=parsed[1:];assert 0<len(needs)<=2
         if len(needs)==1:needs.append(('wood',0))
-        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s}'%(parsed[0]+needs[0]+needs[1]+(str({'craft':0,'workbench':1,'furnace':2,'anvil':3}[shelf]),)))
+        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s}'%(parsed[0]+needs[0]+needs[1]+(str({'craft':0,'workbench':1,'furnace':2,'anvil':3,'oven':4}[shelf]),)))
+    ids=(Path(__file__).with_name('recipe_ids.txt')).read_text().split()
+    if seen!=set(ids) or len(ids)!=len(set(ids)):raise ValueError("append new supported recipe IDs explicitly")
+    rows.sort(key=lambda row:ids.index(row.split(",",1)[0][2:]))
     h='enum Item:uint8_t{'+','.join('I'+k for k in ITEMS)+',ITEM_COUNT};\n'
     h+='struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;uint8_t station;};\n'
     h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'

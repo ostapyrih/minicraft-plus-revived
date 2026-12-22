@@ -3,6 +3,7 @@
 #include "../src/coop_wire.cpp"
 #include "../src/domain_actions.cpp"
 #include "../src/domain_combat.cpp"
+#include "../src/domain_food.cpp"
 #include "../src/domain_harvest.cpp"
 #include "../src/domain_interactions.cpp"
 #include "../src/domain_items.cpp"

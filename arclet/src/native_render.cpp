@@ -8,6 +8,10 @@ const char *Screen::message() const {
     if (hint)
         return hint;
     switch (game.notice) {
+    case Notice::NeedOven:
+        return "Need oven";
+    case Notice::AteFood:
+        return "Ate food";
     case Notice::AteApple:
         return "Ate apple";
     case Notice::BCrafting:
@@ -145,7 +149,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -155,7 +159,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil};
+        &colorart::anvil,     &colorart::oven};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -196,9 +200,11 @@ void Screen::draw() {
                 if (x >= 0 && x < W && y >= 0 && y < rows * cell)
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
+                                      : m.kind == 3 ? art::cow
                                                     : art::slime)
                                    : (m.kind == 0   ? colorart::pig
                                       : m.kind == 1 ? colorart::zombie
+                                      : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
                               0, x, y);
             }

@@ -225,7 +225,7 @@ minicraft.entity.mob.MobAi#checkStartPos(Level,int,int,int,int)	-	-	missing
 minicraft.entity.mob.MobAi#die(int)	-	-	missing
 minicraft.entity.mob.MobAi#die(int,int)	-	-	missing
 minicraft.entity.mob.MobAi#doHurt(int,Direction)	-	-	missing
-minicraft.entity.mob.MobAi#dropItem(int,int,Item[])	-	-	missing
+minicraft.entity.mob.MobAi#dropItem(int,int,Item[])	play::rollMobDrops	foodDrops	paired
 minicraft.entity.mob.MobAi#getMaxLevel()	-	-	missing
 minicraft.entity.mob.MobAi#handleDespawn()	-	-	missing
 minicraft.entity.mob.MobAi#isWithinLight()	-	-	missing
