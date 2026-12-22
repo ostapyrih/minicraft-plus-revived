@@ -265,7 +265,7 @@ minicraft.entity.mob.Player#findNearestLand()	-	-	missing
 minicraft.entity.mob.Player#findStartPos(Level)	-	-	missing
 minicraft.entity.mob.Player#findStartPos(Level,boolean)	-	-	missing
 minicraft.entity.mob.Player#findStartPos(Level,long)	-	-	missing
-minicraft.entity.mob.Player#getAttackDamage(Entity)	-	-	missing
+minicraft.entity.mob.Player#getAttackDamage(Entity)	rules::playerDamage	toolA	paired
 minicraft.entity.mob.Player#getDebugHunger()	-	-	missing
 minicraft.entity.mob.Player#getInteractionBox(int)	-	-	missing
 minicraft.entity.mob.Player#getInteractionTile()	-	-	missing
@@ -506,13 +506,13 @@ minicraft.item.ToolItem#canAttack()	-	-	missing
 minicraft.item.ToolItem#copy()	-	-	missing
 minicraft.item.ToolItem#equals(Item)	-	-	missing
 minicraft.item.ToolItem#getAllInstances()	-	-	missing
-minicraft.item.ToolItem#getAttackDamageBonus(Entity)	-	-	missing
-minicraft.item.ToolItem#getDamage()	-	-	missing
+minicraft.item.ToolItem#getAttackDamageBonus(Entity)	rules::attackBonus	toolT	paired
+minicraft.item.ToolItem#getDamage()	rules::damage	toolG	paired
 minicraft.item.ToolItem#getData()	-	-	missing
 minicraft.item.ToolItem#getDisplayName()	-	-	missing
 minicraft.item.ToolItem#hashCode()	-	-	missing
-minicraft.item.ToolItem#isDepleted()	-	-	missing
-minicraft.item.ToolItem#payDurability()	-	-	missing
+minicraft.item.ToolItem#isDepleted()	rules::depleted	toolD	paired
+minicraft.item.ToolItem#payDurability()	rules::spend	toolP	paired
 minicraft.item.ToolType#<init>(int,int)	-	-	missing
 minicraft.item.ToolType#<init>(int,int,boolean)	-	-	missing
 minicraft.item.UnknownItem#<init>(String)	-	-	missing
@@ -802,7 +802,7 @@ minicraft.level.tile.OreTile#<init>(OreType)	-	-	missing
 minicraft.level.tile.OreTile#bumpedInto(Level,int,int,Entity)	-	-	missing
 minicraft.level.tile.OreTile#getOre()	-	-	missing
 minicraft.level.tile.OreTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
-minicraft.level.tile.OreTile#hurt(Level,int,int,int)	-	-	missing
+minicraft.level.tile.OreTile#hurt(Level,int,int,int)	rules::oreHurt	toolO	paired
 minicraft.level.tile.OreTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.OreTile#mayPass(Level,int,int,Entity)	-	-	missing
 minicraft.level.tile.OreTile.OreType#<init>(Item,SpriteAnimation)	-	-	missing

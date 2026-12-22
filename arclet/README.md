@@ -23,13 +23,13 @@ With a saved checkout but no Python imaging package, the pinned generated header
 
 ## Displays / assets
 
-The shared core is `game.h`; the sole presentation adapter is `main.cpp`. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. The current gameplay subset uses 59 upstream frames, 72 RGB565 colors. These are not counts of all desktop game artwork.
+The shared core is `game.h`; the sole presentation adapter is `main.cpp`. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. The current gameplay subset uses 61 upstream frames, 72 RGB565 colors. These are not counts of all desktop game artwork.
 
 ## What matches, and what does not
 
 The runtime calculates pinned upstream's 3D OpenSimplex noise on demand instead of retaining the desktop heap's full noise planes. It uses surface, river/bank, forest, desert, rock and multiple cave biome formulas. To ensure safe, reproducible spawning, this port adds a landing/stair link and substitutes a seeded coordinate roll for upstream's wall-clock stair roll. **Same Java seed does not guarantee the same world or save.** Flowers retain their subtype in the generation result but currently share artwork. Tile view is cached; crossing a cache boundary does not change the terrain.
 
-Currently playable: exploration, harvesting, 13 recipes, adjacency-gated workbench crafting, resource placement, doors, three cave depths, basic hostile/passive mobs, combat, and persistent terrain edits. Cheats, tool durability, full hunger/stamina timing, complete inventory stacks/overflow, entity/stat variants, all crops, furniture, quests, bosses, dungeon/sky, complete multiplayer and desktop-equivalent win progression are **not** complete. Current limits: 5 active mobs, 192 changed tiles including spawn edits, tile-coordinate range ±32,000; a full edit list refuses new edits rather than overwriting old ones. Attacks/movement advance simplified world time, not the desktop 60Hz simulation. Color/Mono FPS on physical hardware is not measured.
+Currently playable: exploration, harvesting, 27 recipes, workbench/furnace/anvil gates, iron/gold smelting, crafting and wearing wood/rock/iron/gold/gem tools, resource placement, doors, three cave depths, basic hostile/passive mobs, combat, and persistent terrain edits. Cheats, individually selectable partially worn tools of the same type, full hunger/stamina timing, complete inventory stacks/overflow, entity/stat variants, all crops, furniture, quests, bosses, dungeon/sky, complete multiplayer and desktop-equivalent win progression are **not** complete. Current limits: 5 active mobs, 192 changed tiles including spawn edits, tile-coordinate range ±32,000; a full edit list refuses new edits rather than overwriting old ones. Attacks/movement advance simplified world time, not the desktop 60Hz simulation. Color/Mono FPS on physical hardware is not measured.
 
 ## Verify
 
@@ -64,3 +64,9 @@ c++ -std=c++17 arclet/tests/cloud_worlds_test.cpp -o /tmp/mc-cloud && /tmp/mc-cl
 python arclet/tests/wasm_session.py PATH/TO/ARCLET-STUDIO PATH/TO/server.wasm
 python arclet/tests/nearby_studio.py PATH/TO/SIMULATOR --players 4
 ~~~
+
+## Progression checkpoint
+
+The survival loop now supports tree → workbench → wood pick → rock and coal → furnace → iron ingots → anvil → iron tools → deeper gold/gem progression. Tool tier and remaining durability affect the running game; each type has one active tool plus fresh spares. Auto-selection is a deliberate port/UI difference. Ore hardness and drops, tool durability, damage and attack bonus are checked against the pinned Java methods. Current function coverage: **37 / 1169**, 3139 same-input rows, 800 SDK replacements and 80 non-client declarations separate. Full source-game parity, named saved hotbar slots, all recipes, farms, final bosses, live cloud worlds and physical timing are not established.
+
+`tests/progression_test.cpp` uses real game rules from zero inventory on controlled deposits (not a natural-seed journey); `python arclet/tests/smelt_studio.py <simulator>` demonstrates actual controller selection, costs and saved outcome in both profiles from a declared mid-game fixture. Wire schema 2 persists tool wear; old 22-item, pre-metal saves are accepted and seed/owned resources are retained.

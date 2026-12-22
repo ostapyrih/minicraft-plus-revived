@@ -13,8 +13,8 @@ struct Maps {
  bool exists(int n)const{return contains(name(n))||(n==0&&(contains("world2")||contains("world1")));}
  bool select(int n,Game&g){
   if(n<0||n>=3)return false;damaged=false;g.start(0x100u+uint32_t(n)*0x10001u);
-  if(contains(name(n))){if(!arc::saveRead(name(n),file)||!decode(file.bytes,file.size,view)){damaged=true;slot=-1;return false;}g.s=view.state;view.players[0].apply(g.s);g.dirty=false;}
-  else if(n==0&&contains("world2")){State prev;if(!arc::saveRead("world2",prev)||!valid(prev)){damaged=true;slot=-1;return false;}g.s=prev;}
+  if(contains(name(n))){if(arc::sys().saves->read(name(n),0,&file.size,2)!=2||file.size>MAX_IMAGE||arc::sys().saves->read(name(n),2,file.bytes,file.size)!=file.size||!decode(file.bytes,file.size,view)){damaged=true;slot=-1;return false;}g.s=view.state;view.players[0].apply(g.s);g.dirty=false;}
+  else if(n==0&&contains("world2")){V2State old;State prev;if(!arc::saveRead("world2",old)||!migrate(old,prev)){damaged=true;slot=-1;return false;}g.s=prev;}
   else if(n==0&&contains("world1")){V1State old;State prev;if(!arc::saveRead("world1",old)||!migrate(old,prev)){damaged=true;slot=-1;return false;}g.s=prev;}
   slot=n;g.cache.clear();return true;
  }

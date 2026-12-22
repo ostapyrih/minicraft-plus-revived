@@ -42,7 +42,7 @@ def biomes():
     h='''#pragma once
 #include "noise.h"
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     h+='''struct Field{
 Noise noise; int x,y;
@@ -79,19 +79,19 @@ inline Climate climate(Field& f){'''
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',src):
-        if shelf not in ('craft','workbench'):continue
+        if shelf not in ('craft','workbench','anvil','furnace'):continue
         parsed=[(ident(k),int(q)) for k,q in re.findall(r'"([^"_]+)_(\d+)"',token)]
         if not parsed or any(k not in ITEMS for k,q in parsed) or parsed[0][0] in seen:continue
         seen.add(parsed[0][0]);needs=parsed[1:];assert 0<len(needs)<=2
         if len(needs)==1:needs.append(('wood',0))
-        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s}'%(parsed[0]+needs[0]+needs[1]+(str(shelf=='workbench').lower(),)))
+        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s}'%(parsed[0]+needs[0]+needs[1]+(str({'craft':0,'workbench':1,'furnace':2,'anvil':3}[shelf]),)))
     h='enum Item:uint8_t{'+','.join('I'+k for k in ITEMS)+',ITEM_COUNT};\n'
-    h+='struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;bool station;};\n'
+    h+='struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;uint8_t station;};\n'
     h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'
     h+='inline constexpr const char* names[]={'+','.join('"'+s+'"' for s in ITEMS)+'};\n'
     return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'

@@ -4,7 +4,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
-import mechanics
+import mechanics,ore_tools
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
@@ -24,11 +24,12 @@ def pairs():
         ('S','entity.mob.Player#payStamina(int)','rules::payStamina'),
         ('E','item.FoodItem#interactOn(Tile,Level,int,int,Player,Direction)','rules::eat')]:
         simple['minicraft.'+symbol]=(native,'mech'+op)
+    for key,(sym,native,*_) in ore_tools.pairs.items():simple[sym]=(native,"tool"+key)
     return simple
 def read_recs():
     s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',s):
-        if shelf not in ('craft','workbench'):continue
+        if shelf not in ('craft','workbench','anvil','furnace'):continue
         kv=re.findall(r'"([^"_]+)_(\d+)"',token)
         if not kv or not all(ident(k) in ITEMS for k,_ in kv) or ident(kv[0][0]) in seen:continue
         seen.add(ident(kv[0][0]));ret.append(kv)
@@ -116,7 +117,7 @@ def main():
             for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
             eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
             eq('tile'+k,a[5:]==b[5:],i)
-    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

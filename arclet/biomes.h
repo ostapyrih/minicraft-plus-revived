@@ -2,7 +2,7 @@
 #pragma once
 #include "noise.h"
 namespace world{
-enum Tile:uint8_t{grass,dirt,water,rock,tree,sand,stairsdown,ironore,goldore,gemore,lava,asheddirt,lapis,lavastone,hardrock,flower,cactus,cloud,cloudcactus,infinitefall,obsidian,obsidianwall,rawobsidian,stairsup,workbench,floorplank,wallplank,door,fence,torch,opendoor,TILE_COUNT};
+enum Tile:uint8_t{grass,dirt,water,rock,tree,sand,stairsdown,ironore,goldore,gemore,lava,asheddirt,lapis,lavastone,hardrock,flower,cactus,cloud,cloudcactus,infinitefall,obsidian,obsidianwall,rawobsidian,stairsup,workbench,floorplank,wallplank,door,fence,torch,opendoor,furnacestation,anvilstation,TILE_COUNT};
 enum Biome:uint8_t{BSurface,BDesert,BForest,BOcean,BRiver,BRiverBank,BRock,BIronCave,BGoldCave,BGemCave,BLavaStoneCave,BSky};
 struct Field{
 Noise noise; int x,y;
