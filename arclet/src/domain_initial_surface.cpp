@@ -59,13 +59,16 @@ void surface(SurfaceChunk &out,uint64_t seed,int cx,int cy,Type type,Theme theme
             return noise.sample(double(x+originX)/size,double(y+originY)/size,double(layer*100));
         };
         const double val=absd(sample(32,3)-sample(32,4))*3-1;
-        const double mval=absd(absd(sample(16,0)-sample(16,1))-sample(16,2))*3-2;
-        const bool mountain=val>0.5&&mval< -1.5;
+        // Pure noise, not the Java decoration RNG. Mountain relief is relevant only above
+        // the hill threshold (or below the disjoint sea threshold on irregular maps).
+        // Keep the original operation order/precision; never sample unused relief.
+        auto relief=[&](){return absd(absd(sample(16,0)-sample(16,1))-sample(16,2))*3-2;};
+        const bool mountain=val>0.5&&relief()< -1.5;
         Material t;
         if(type==Type::Mountain) t=val< -0.4?Grass:mountain?wet:Rock;
         else {
             const bool sea=type==Type::Box ? val< -1.5 :
-                           type==Type::Irregular ? val< -0.5&&mval< -0.5 : val< -0.5;
+                           type==Type::Irregular ? val< -0.5&&relief()< -0.5 : val< -0.5;
             t=sea?wet:mountain?Rock:Grass;
         }
         const int i=y*S+x;
