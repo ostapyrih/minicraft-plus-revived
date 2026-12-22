@@ -24,6 +24,7 @@
 #include "../src/domain_harvest.cpp"
 #include "../src/domain_health.cpp"
 #include "../src/domain_husbandry.cpp"
+#include "../src/domain_initial_caves.cpp"
 #include "../src/domain_initial_surface.cpp"
 #include "../src/domain_interactions.cpp"
 #include "../src/domain_items.cpp"
