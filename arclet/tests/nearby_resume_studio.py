@@ -1,0 +1,86 @@
+"""Fresh real mixed-profile Studio processes: leave, solo, checkpoint, cold rehost and host consent.
+No physical radio, credentials or board identity are simulated. The host chooses who gets an old character.
+"""
+import argparse, gzip, struct, subprocess, tempfile
+from pathlib import Path
+from native_build import source_args
+P=argparse.ArgumentParser();P.add_argument('simulator',type=Path);P.add_argument('--work',type=Path);a=P.parse_args()
+sim=a.simulator.resolve()
+def write_pad(path,actions):
+    rows=['1 -']
+    for f,k in sorted(actions):rows += [f'{f} {k}',f'{f+1} -']
+    path.write_text('\n'.join(rows)+'\n')
+def slot(d):return d/(b'map_a'.hex()+'.named')
+def actors(raw):
+    n=int.from_bytes(raw[:2],'little');b=raw[2:2+n]
+    assert len(b)==n and b[1]==1; pos=23;num=b[18];actors=[]
+    for i in range(4):
+        fields=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
+        items=struct.unpack_from(f'<{num}H',b,pos);pos+=2*num
+        wear=b[pos];pos+=1+3*wear
+        actors.append((fields,items))
+    return list(b[19:23]),actors
+def leave(frame):
+    return [(frame+i*4,k) for i,k in enumerate(('B','LEFT','DOWN','A'))]
+menu=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+def host(start):return menu+[(15,'A'),(18,'A'),(start,'A')]
+def guest(join,ready):return menu+[(15,'DOWN'),(18,'A'),(join,'A'),(ready,'A')]
+def phase(root,number,controllers,last):
+    directory=root/f'room{number}';directory.mkdir();procs=[]
+    try:
+        for i,(name,profile,keys) in enumerate(controllers):
+            ui=directory/name;ui.mkdir();write_pad(ui/'pad',keys)
+            log=(ui/'log').open('w'); saves=root/name
+            cmds=[sim,'--realtime','--frames',str(last),'--display',profile,'--input',ui/'pad','--saves',saves,
+                  '--snap',('92,235,345' if number==1 else '116,149,171,182,193,245'),'--out',ui]
+            procs.append((subprocess.Popen(cmds,stdout=log,stderr=subprocess.STDOUT),log))
+        for p,_ in procs: assert p.wait(timeout=45)==0
+    finally:
+        for p,log in procs:
+            if p.poll() is None:p.kill();p.wait()
+            log.close()
+def solo(path,profile,keys):
+    pad=path/'solo.pad'; write_pad(pad,[(4*i,k) for i,k in enumerate(keys,1)])
+    subprocess.run([sim,'--display',profile,'--input',pad,'--saves',path,'--frames',str(4*len(keys)+8)],check=True,stdout=subprocess.DEVNULL)
+def run(root):
+    root.mkdir(exist_ok=True,parents=True)
+    for who in ('owner','friend','newcomer'):(root/who).mkdir()
+    legacy=root/'migrated';legacy.mkdir()
+    previous=gzip.decompress(Path(__file__).with_name('fixtures').joinpath('nearby-guest-v17.save.gz').read_bytes())
+    # Historical v17 image from the same Studio earning route, with the old guest no longer assigned a seat.
+    slot(legacy).write_bytes(previous)
+    solo(legacy,'color',['A','A','UP','B','LEFT','DOWN','A'])
+    routes,upgraded=actors(slot(legacy).read_bytes());_,v17=actors(previous)
+    assert routes[1]==1 and upgraded[1][0]==v17[1][0] and upgraded[1][1][:len(v17[1][1])]==v17[1][1]
+    primary=slot(root/'owner');fixture=root/'fixture'
+    subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('local_roster_test.cpp'),'-o',fixture],check=True)
+    subprocess.run([fixture,primary],check=True)
+    def check(txt):
+        m,ps=actors(primary.read_bytes());print(txt,m,[(p[0][0:2],p[0][-1],p[1][0],p[1][9]) for p in ps],flush=True);return m,ps
+    assert all(not any(items) for _,items in actors(primary.read_bytes())[1])
+    phase(root,1,[('owner','mono',host(76)+[(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+leave(383)),
+        ('friend','color',guest(35,59)+[(98,'DOWN')]+[(t,'A') for t in (117,136,155,174,193)]+
+            [(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')]+leave(351))],411)
+    m,earned=check('both left');saved=primary.read_bytes()
+    assert earned[0][1][0]>=1 and earned[1][1][9]==2 and earned[0][1][9]==0
+    assert not slot(root/'friend').exists()
+    solo(root/'owner','color',['A','RIGHT','A'])
+    solo(root/'owner','mono',['A','A','UP','B','LEFT','DOWN','A'])
+    _,paused=check('solo');assert primary.read_bytes()!=saved and paused[1:]==earned[1:] and paused[0][1]==earned[0][1]
+    solo(root/'owner','color',['A','RIGHT','DOWN','A','A'])
+    assert primary.read_bytes()==saved,'explicit restore must include all actor data'
+    solo(root/'owner','mono',['A','A','LEFT','B','LEFT','DOWN','A'])
+    _,prior=check('restored then solo');assert prior[1:]==earned[1:] and prior[0][1]==earned[0][1]
+    phase(root,2,[('owner','color',host(99)+[(136,'A'),(151,'DOWN'),(166,'A'),(180,'B'),(196,'A'),(211,'A')]+leave(272)),
+      ('newcomer','mono',guest(31,74)+[(113,'RIGHT'),(250,'LEFT')]+leave(310)),
+      ('friend','color',guest(54,79)+[(142,'LEFT'),(174,'RIGHT'),(190,'DOWN'),(248,'RIGHT')]+leave(315))],335)
+    m,returned=check('rehost')
+    assert m[:3]==[0,2,1],('cold room did not use deliberately changed transient seats',m)
+    assert returned[1][1]==earned[1][1] and returned[1][0][-1]==earned[1][0][-1]+1
+    assert returned[2][0][-1]==1 and not any(returned[2][1])
+    assert returned[0][1]==prior[0][1] and returned[0][0]==prior[0][0]
+    assert not slot(root/'friend').exists() and not slot(root/'newcomer').exists()
+    print('PASS: host and guest earn different loot, both leave via UI; solo and manual restore preserve guest. Cold Studio host admits new P2 empty, cancels then explicitly gives saved A to P3; premature actions ignored.')
+if a.work:run(a.work)
+else:
+    with tempfile.TemporaryDirectory() as d:run(Path(d))

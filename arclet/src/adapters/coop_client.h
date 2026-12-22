@@ -46,7 +46,13 @@ struct Client {
     Intent queue[InputCapacity]{};
     unsigned qHead = 0, qSize = 0;
     uint8_t priorMask = 0;
-    uint16_t nextGuest = 10;
+    unsigned assignment=0, choice=0;
+    uint8_t declined=0;
+    bool confirmProfile=false;
+    void guestSelection(int direction);
+    void guestDecision(bool accept);
+    void syncRoster();
+    const char *guestDetail(char (&out)[48]) const;
     int pick = 0;
     char note[40] = "", room[13]{};
     void set(const char *s);

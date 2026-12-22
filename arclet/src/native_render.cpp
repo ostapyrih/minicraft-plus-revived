@@ -227,7 +227,15 @@ void Screen::draw() {
     arc::clear(0);
     int W = arc::width(), H = arc::height(), cols = W / cell, rows = (H - 8) / cell, cx = cols / 2,
         cy = rows / 2;
-    if (mode == ChestPage) {
+    if(network.assignment && network.host && network.step==coop::Client::Nearby){
+        arc::game_ui::Painter ui(arc::sys());char line[48],detail[48];int peer=int(network.assignment+1);
+        if(network.confirmProfile)snprintf(line,sizeof line,"Give %c to P%d?",int('A'+network.choice-1),peer);
+        else snprintf(line,sizeof line,"Assign seat P%d",peer);
+        ui.label({1,1,W-2,7},line);ui.label({1,15,W-2,7},network.guestDetail(detail));
+        ui.label({1,29,W-2,7},network.confirmProfile?"Gives saved progress":"Ask guest their seat");
+        ui.label({1,41,W-2,7},network.confirmProfile?"Check who has P#":"Up/down: choose");
+        ui.softkeys({0,H-8,W,8},network.confirmProfile?"A:give":"A:select",network.confirmProfile?"B:back":"B:deny");
+    } else if (mode == ChestPage) {
         chestDraw();
     } else if (mode >= Home) {
         menuDraw();
@@ -242,6 +250,10 @@ void Screen::draw() {
                                                                      : network.link.room),
                      network.link.players, network.link.ready);
             ui.label({1, 29, W - 1, 7}, line);
+            if(!network.host && (network.link.state==ARC_LOCAL_LOBBY || network.link.state==ARC_LOCAL_PLAYING) && network.link.slot<4){
+                snprintf(line,sizeof line,"Your seat: P%u",unsigned(network.link.slot+1));
+                ui.label({1,42,W-1,7},line);
+            }
         } else
             ui.label({1, 29, W - 1, 7}, network.room);
         ui.softkeys({0, H - 8, W, 8}, "A:select", "B:back");

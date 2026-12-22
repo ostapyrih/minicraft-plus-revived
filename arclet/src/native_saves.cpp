@@ -1,4 +1,5 @@
 #include "adapters/local_maps.h"
+#include "storage/local_roster.h"
 
 namespace localmaps {
 const char *name(int n) {
@@ -23,6 +24,7 @@ bool Maps::select(int n, Game &g) {
         return false;
     damaged = false;
     g.start(0x100u + uint32_t(n) * 0x10001u);
+    stage.open(g.s.seed);
     if (contains(name(n))) {
         if (arc::sys().saves->read(name(n), 0, &file.size, 2) != 2 || file.size > MAX_IMAGE ||
             arc::sys().saves->read(name(n), 2, file.bytes, file.size) != file.size ||
@@ -31,6 +33,7 @@ bool Maps::select(int n, Game &g) {
             slot = -1;
             return false;
         }
+        localroster::loadDiskRoster(view, stage);
         g.s = view.state;
         g.s.bedVotes=0; // Ephemeral party consent never carries into a local/host restart.
         view.players[0].apply(g.s);
@@ -62,7 +65,11 @@ bool Maps::select(int n, Game &g) {
 bool Maps::put(const Session &s) {
     if (slot < 0)
         return false;
-    int n = encode(s, file.bytes, MAX_IMAGE);
+    if (&s != &stage)
+        stage = s;
+    stage.g.s.bedVotes = 0; // A saved party never carries consent into another room.
+    localroster::markDiskRoster(stage);
+    int n = encode(stage, file.bytes, MAX_IMAGE);
     if (!n)
         return false;
     // The SDK writes the complete fixed-size slot. Drop bytes from an older, longer
@@ -76,7 +83,7 @@ bool Maps::put(const Session &s) {
 bool Maps::save(const Game &g) {
     if (slot < 0)
         return false;
-    stage.open(g.s.seed);
+    // Update the owner and shared world only; guests are not solo-session scratch data.
     stage.g.s = g.s;
     stage.players[0].read(g.s);
     return put(stage);

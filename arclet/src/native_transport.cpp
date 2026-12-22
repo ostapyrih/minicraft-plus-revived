@@ -5,7 +5,8 @@ void Client::resetView() {
     sub = {};
     pub = {};
     link = {};
-    priorMask = 0;
+    priorMask = declined = 0;
+    assignment=choice=0; confirmProfile=false;
     frame = 0;
     playing = waiting = false;
     seq = sendAt = 0;
@@ -102,26 +103,8 @@ void Client::poll(Game &g) {
         return;
     }
     if (host) {
-        for (unsigned i = 0; i < 4; i++) {
-            unsigned bit = 1u << i;
-            if ((priorMask & bit) && !(link.players & bit)) {
-                authority.leave(i);
-                if (i)
-                    for (unsigned j = 1; j < 4; j++) {
-                        bool mapped = false;
-                        for (auto ix : authority.seatMap)
-                            if (ix == j)
-                                mapped = true;
-                        if (!mapped) {
-                            authority.ids[j] = 0;
-                            authority.players[j] = Actor{};
-                        }
-                    }
-            }
-            if ((link.players & bit) && !(priorMask & bit))
-                authority.join(i, i ? ++nextGuest : 1);
-        }
-        priorMask = link.players;
+        syncRoster();
+        if (step!=Nearby)return;
         if (link.size && link.sender > 0 && link.sender < 4)
             hostCommand(link.sender, link.data, link.size);
         if (step != Nearby)

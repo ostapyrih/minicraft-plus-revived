@@ -5,6 +5,12 @@ namespace handheld {
 void Screen::input() {
     bool u = arc::repeat(ARC_BTN_UP), d = arc::repeat(ARC_BTN_DOWN), l = arc::repeat(ARC_BTN_LEFT),
          r = arc::repeat(ARC_BTN_RIGHT);
+    if(network.assignment && network.host && network.step==coop::Client::Nearby){
+        if(u||d)network.guestSelection(d?1:-1);
+        if(arc::pressed(ARC_BTN_B))network.guestDecision(false);
+        else if(arc::pressed(ARC_BTN_A))network.guestDecision(true);
+        return;
+    }
     if (mode == ChestPage) {
         chestInput(u, d, l, r);
         return;

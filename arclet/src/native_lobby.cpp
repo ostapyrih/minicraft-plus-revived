@@ -1,4 +1,5 @@
 #include "adapters/coop_client.h"
+#include "storage/local_roster.h"
 
 namespace coop {
 void Client::inviteCode(const char *s) {
@@ -26,13 +27,9 @@ bool Client::begin(Game &g, int option) {
         }
         step = Nearby;
         if (host) {
-            authority.open(g.s.seed);
-            diskRev = 0;
-            nextGuest = 10;
-            authority.g.s = g.s;
-            authority.g.cache.clear();
-            authority.players[0].read(g.s);
-            authority.ids[0] = 1;
+            if(!maps || maps->slot<0){step=Failed;set("No host world");return false;}
+            diskRev=0;
+            localroster::startHost(maps->stage,g.s,authority);
         }
         return true;
     }
@@ -118,6 +115,8 @@ const char *Client::status() const {
     case ARC_LOCAL_LOBBY:
         return host ? "A: start when ready" : "A: mark ready";
     case ARC_LOCAL_PLAYING:
+        if(!host && sub.view.rev && link.slot<4 && sub.view.map[link.slot]>=4)
+            return "Host assigns profile";
         return "Sync nearby game";
     default:
         return "Joining nearby...";
