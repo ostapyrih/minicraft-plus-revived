@@ -35,3 +35,4 @@
 #include "../src/domain_tools.cpp"
 #include "../src/domain_wizard.cpp"
 #include "../src/domain_world.cpp"
+#include "../src/domain_zombie.cpp"

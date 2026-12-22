@@ -162,7 +162,7 @@ bool Game::useItem(Item item) {
         if(!equipArmor(s.armor,count,st,rank,false,false))return false;
         s.items[item]=count;s.stamina=st;notice=Notice::Used;tick();return true;
     }
-    if(item==Iwoodhoe || item==Iwheatseeds)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
+    if(item==Iwoodhoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
         if (!rules::eat(count, h, st, feed, false, false))

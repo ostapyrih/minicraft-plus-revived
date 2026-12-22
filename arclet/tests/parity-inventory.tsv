@@ -312,7 +312,7 @@ minicraft.entity.mob.Snake#<init>(int)	-	-	missing
 minicraft.entity.mob.Snake#die()	-	-	missing
 minicraft.entity.mob.Snake#touchedBy(Entity)	-	-	missing
 minicraft.entity.mob.Zombie#<init>(int)	-	-	missing
-minicraft.entity.mob.Zombie#die()	-	-	missing
+minicraft.entity.mob.Zombie#die()	play::zombieDrops	-	partial: all difficulty drops and RNG paired; pickup entities, inherited score/death not paired
 minicraft.entity.vehicle.Boat#<init>(Direction)	-	-	missing
 minicraft.entity.vehicle.Boat#canSwim()	-	-	missing
 minicraft.entity.vehicle.Boat#die()	-	-	missing
@@ -903,7 +903,7 @@ minicraft.level.tile.farming.CarrotTile#<init>(String)	-	-	missing
 minicraft.level.tile.farming.CropTile#<init>(String,String)	-	-	missing
 minicraft.level.tile.farming.CropTile#fertilize(Level,int,int,int)	-	-	missing
 minicraft.level.tile.farming.CropTile#getFertilization(int)	play::fertilization	farmN	paired
-minicraft.level.tile.farming.CropTile#harvest(Level,int,int,Entity)	-	-	missing
+minicraft.level.tile.farming.CropTile#harvest(Level,int,int,Entity)	play::cropYield	-	partial: drops, score request and soil moisture paired; score mode, pickup entities and sound not ported
 minicraft.level.tile.farming.CropTile#hurt(Level,int,int,Mob,int,Direction)	-	-	missing
 minicraft.level.tile.farming.CropTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.farming.CropTile#tick(Level,int,int)	play::cropTick	farmC	paired

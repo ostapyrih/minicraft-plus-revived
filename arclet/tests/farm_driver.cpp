@@ -16,7 +16,7 @@ int main() {
     while (std::cin >> op >> data >> wet >> fields >> moist >> same >> a >> b) {
         Rng r{a, b};
         FarmChange g{data};
-        FarmRandom f{&r, draw};
+        RandomDraw f{&r, draw};
         if (op == 'F')
             g = plainFieldTick(data, wet, f);
         else if (op == 'C')

@@ -61,3 +61,4 @@ whitebed
 emptybucket
 glass
 glassbottle
+bakedpotato

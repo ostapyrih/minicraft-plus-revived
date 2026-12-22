@@ -1,5 +1,7 @@
 #pragma once
+#include "random_draw.h"
 #include <stdint.h>
+#include "../generated/world_types.h"
 namespace play {
 struct State;
 struct Game;
@@ -18,13 +20,14 @@ struct FarmChange {
     int data;
     bool dirt = false, changed = false;
 };
-struct FarmRandom {
-    void *ctx;
-    unsigned (*next)(void *, unsigned);
-};
+
 int fertilization(int data);
-FarmChange plainFieldTick(int data, bool wet, FarmRandom);
-FarmChange cropTick(int data, const GrowingConditions &, FarmRandom);
+FarmChange plainFieldTick(int data, bool wet, RandomDraw);
+FarmChange cropTick(int data, const GrowingConditions &, RandomDraw);
+constexpr bool isCrop(world::Tile t) { return t == world::wheatcrop || t == world::potatocrop; }
+// Raw drops/score event of CropTile.harvest, before collection or game mode modifiers.
+struct CropYield { unsigned seeds, produce, baseScore, soil; };
+CropYield cropYield(bool seeded, unsigned data, bool player, RandomDraw rng);
 bool validPlots(const State &);
 bool useFarmItem(Game &, Item, int x, int y);
 bool harvestCrop(Game &, int x, int y);

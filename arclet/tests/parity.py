@@ -4,16 +4,16 @@ from pathlib import Path
 import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
-import initial_surface_pairs
 from rules import ITEMS,BIOMES,J,ident
-import landscape_pairs,sleep_pairs,fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
+import initial_surface_pairs
+import potato_pairs,landscape_pairs,sleep_pairs,fishing_pairs,skeleton_pairs,daylight_pairs,ranged_pairs,summon_pairs,sheep_pairs,heart_pairs,armor_pairs,knight_pairs,farm_pairs,wizard_pairs,mechanics,ore_tools,level_pairs,food_pairs,chest_pairs
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
     simple={'minicraft.util.Simplex#noise3(double,double,double)':('world::Noise::sample','noise'),
           'minicraft.item.Recipe#checkCanCraft(Player)':('play::craftable','can'),
           'minicraft.item.Recipe#craft(Player)':('play::craft','craft')}
-    simple[initial_surface_pairs.SYMBOL]=("world::initial::surface","initialSurface")
+    simple[initial_surface_pairs.SYMBOL]=('world::initial::surface','initialSurface')
     for k,i in [('Temperature',0),('Height',1),('Humidity',2)]:
         simple[f'minicraft.level.noise.LevelNoise#get{k}(int,int)']=('world::climate',f'cl{i}')
     for b in BIOMES:
@@ -95,6 +95,8 @@ def cov(inventory, counts,write=False):
     for symbol in inventory:
         native,test=mappings.get(symbol,('',''))
         state='paired' if test else 'missing'
+        if not test and symbol==potato_pairs.ZOMBIE:native='play::zombieDrops';state='partial: all difficulty drops and RNG paired; pickup entities, inherited score/death not paired'
+        if not test and symbol==potato_pairs.CROP:native='play::cropYield';state='partial: drops, score request and soil moisture paired; score mode, pickup entities and sound not ported'
         if not test and symbol==fishing_pairs.BITE:native='play::fishing::reel';state='partial: loot, line, notice and fish event compared; SDK achievement delivery not ported'
         if not test and symbol==summon_pairs.SYMBOL:native='play::summonKnightStatue';state='partial: normal-mode obsidian poppet paired; air totem missing'
         if not test and symbol=='minicraft.entity.mob.Skeleton#tick()':native='play::skeletonClock';state='partial: eligible timer and spawn boundary paired; inherited AI not paired'
@@ -161,7 +163,7 @@ def main():
             eq('tile'+k,a[5:]==b[5:],i)
             if k=='Dungeon':dungeon_events.add((a[5],a[7]))
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
-    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+potato_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
     extra+=initial_surface_pairs.run(counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)

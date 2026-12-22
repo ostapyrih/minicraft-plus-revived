@@ -28,7 +28,7 @@ const Plot *plotAt(const State &s, int x, int y, int d) {
 int fertilization(int data) {
     return data >> 7;
 }
-FarmChange plainFieldTick(int data, bool wet, FarmRandom rng) {
+FarmChange plainFieldTick(int data, bool wet, RandomDraw rng) {
     int m = data & 7;
     if (wet) {
         if (m < 7 && rng.next(rng.ctx, 10) == 0)
@@ -39,7 +39,7 @@ FarmChange plainFieldTick(int data, bool wet, FarmRandom rng) {
         return {0, true, true};
     return {data};
 }
-FarmChange cropTick(int data, const GrowingConditions &c, FarmRandom rng) {
+FarmChange cropTick(int data, const GrowingConditions &c, RandomDraw rng) {
     int m = data & 7;
     bool changed = false;
     // Pinned Java uses post-increment on the right hand side. Keep the unmodified
@@ -90,14 +90,14 @@ bool validPlots(const State &s) {
     for (const auto &p : s.plots)
         if (p.anchor) {
             unsigned i = p.anchor - 1;
-            if (i >= s.count || used[i] || (s.edits[i].tile != farmland && s.edits[i].tile != wheatcrop))
+            if (i >= s.count || used[i] || (s.edits[i].tile != farmland && !isCrop(s.edits[i].tile)))
                 return false;
             if ((s.edits[i].tile == farmland && p.data > 7) || (p.data & 64))
                 return false;
             used[i] = true;
         }
     for (unsigned i = 0; i < s.count; i++)
-        if ((s.edits[i].tile == farmland || s.edits[i].tile == wheatcrop) && !used[i])
+        if ((s.edits[i].tile == farmland || isCrop(s.edits[i].tile)) && !used[i])
             return false;
     return true;
 }
@@ -106,11 +106,11 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
     if (!s.items[item] || g.mob(x, y) || wizardAt(g, x, y))
         return false;
     Tile t = g.tile(x, y, s.depth);
-    if (item == Iwheatseeds) {
+    if (item == Iwheatseeds || item == Ipotato) {
         auto *p = findPlot(s, x, y, s.depth);
         if (t != farmland || !p)
             return false;
-        s.edits[p->anchor - 1].tile = wheatcrop;
+        s.edits[p->anchor - 1].tile = item == Ipotato ? potatocrop : wheatcrop;
         --s.items[item];
         g.notice = Notice::Planted;
         g.tick();
@@ -143,17 +143,27 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
     g.tick();
     return true;
 }
+CropYield cropYield(bool seeded, unsigned data, bool player, RandomDraw rng) {
+    const bool mature = ((data >> 3) & 7) == 7;
+    const unsigned produce = mature ? 2 + rng.next(rng.ctx, 3) : (seeded ? 0u : 1u);
+    return {seeded ? 1u : 0u, produce, mature && player ? 1 + rng.next(rng.ctx, 5) : 0u, data & 7u};
+}
 bool harvestCrop(Game &g, int x, int y) {
     auto &s = g.s;
     auto *p = findPlot(s, x, y, s.depth);
-    if (!p || s.edits[p->anchor - 1].tile != wheatcrop)
+    if (!p)
         return false;
-    int age = (p->data >> 3) & 7;
-    give(s, Iwheatseeds, 1);
-    if (age == 7)
-        give(s, Iwheat, 2 + random(s, 3));
+    const auto crop = s.edits[p->anchor - 1].tile;
+    if (!isCrop(crop))
+        return false;
+    const auto yield = cropYield(crop == wheatcrop, p->data, true, {&s, gameRoll});
+    if (yield.seeds)
+        give(s, Iwheatseeds, yield.seeds);
+    if (yield.produce)
+        give(s, crop == wheatcrop ? Iwheat : Ipotato, yield.produce);
+    // No score-mode ledger yet; the gameplay RNG still consumes the original award roll.
     s.edits[p->anchor - 1].tile = farmland;
-    p->data &= 7;
+    p->data = yield.soil;
     g.notice = Notice::Harvested;
     g.tick();
     return true;
@@ -177,7 +187,7 @@ void tickPlots(Game &g) {
                         c.wet = true;
                         break;
                     }
-            if (e.tile == wheatcrop) {
+            if (isCrop(e.tile)) {
                 unsigned b = 0;
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++) {
@@ -187,14 +197,14 @@ void tickPlots(Game &g) {
                             c.fields |= 1u << b;
                             if (n->data & 7)
                                 c.moist |= 1u << b;
-                            if (s.edits[n->anchor - 1].tile == wheatcrop)
+                            if (s.edits[n->anchor - 1].tile == e.tile)
                                 c.sameCrop |= 1u << b;
                         }
                         ++b;
                     }
             }
-            FarmRandom rng{&s, gameRoll};
-            auto z = e.tile == wheatcrop ? cropTick(p.data, c, rng) : plainFieldTick(p.data, c.wet, rng);
+            RandomDraw rng{&s, gameRoll};
+            auto z = isCrop(e.tile) ? cropTick(p.data, c, rng) : plainFieldTick(p.data, c.wet, rng);
             p.data = z.data;
             if (z.dirt) {
                 e.tile = dirt;

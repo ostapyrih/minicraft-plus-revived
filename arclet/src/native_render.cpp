@@ -206,7 +206,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed,&art::hole,&art::potato0};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -216,7 +216,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -263,14 +263,17 @@ void Screen::draw() {
                 int x = s.x + col - cx, y = s.y + row - cy;
                 auto t = game.tile(x, y, s.depth);
                 auto &sp = sprite(t);
-                if(t==wheatcrop || t==farmland) {
+                if(isCrop(t) || t==farmland) {
                     const auto *plot=plotAt(s,x,y,s.depth);
                     const int data=plot?plot->data:0;
                     arc::draw((data&7) ? (mono?art::moistsoil:colorart::moistsoil) : (mono?art::farmland:colorart::farmland),0,col*cell,row*cell);
-                    if(t==wheatcrop){
+                    if(isCrop(t)){
                         static const ArcSprite* const a[]={&art::wheat0,&art::wheat1,&art::wheat2,&art::wheat3,&art::wheat4,&art::wheat5};
                         static const ArcSprite* const c[]={&colorart::wheat0,&colorart::wheat1,&colorart::wheat2,&colorart::wheat3,&colorart::wheat4,&colorart::wheat5};
-                        arc::draw(*(mono?a:c)[((data>>3)&7)*5/7],0,col*cell,row*cell);
+                        static const ArcSprite* const pa[]={&art::potato0,&art::potato1,&art::potato2,&art::potato3,&art::potato4,&art::potato5};
+                        static const ArcSprite* const pc[]={&colorart::potato0,&colorart::potato1,&colorart::potato2,&colorart::potato3,&colorart::potato4,&colorart::potato5};
+                        auto stages=t==potatocrop?(mono?pa:pc):(mono?a:c);
+                        arc::draw(*stages[((data>>3)&7)*5/7],0,col*cell,row*cell);
                     }
                     continue;
                 }

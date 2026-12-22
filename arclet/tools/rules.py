@@ -42,7 +42,7 @@ def world_types():
     h='''#pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','potatocrop','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     return h+'}\n'
 def biomes():
@@ -88,7 +88,7 @@ inline Climate climate(Field& f){'''
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick woodhoe wheatseeds wheat bread shard obsidianheart leatherarmor ironarmor goldarmor gemarmor whitewool string loom shears enchanter obsidianpoppet woodbow rockbow ironbow goldbow gembow arrow bone antidious woodfishingrod ironfishingrod goldfishingrod gemfishingrod rawfish cookedfish cloth rockshovel ironshovel goldshovel gemshovel gunpowder book goldapple whitebed dirt sand grassseeds emptybucket waterbucket lavabucket glass glassbottle'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick woodhoe wheatseeds wheat bread shard obsidianheart leatherarmor ironarmor goldarmor gemarmor whitewool string loom shears enchanter obsidianpoppet woodbow rockbow ironbow goldbow gembow arrow bone antidious woodfishingrod ironfishingrod goldfishingrod gemfishingrod rawfish cookedfish cloth rockshovel ironshovel goldshovel gemshovel gunpowder book goldapple whitebed dirt sand grassseeds emptybucket waterbucket lavabucket glass glassbottle potato bakedpotato greenclothes redclothes blueclothes'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()

@@ -4,6 +4,7 @@
 #include "domain/food.h"
 #include "domain/daylight.h"
 #include "domain/skeleton.h"
+#include "domain/zombie.h"
 
 namespace play {
 Mob *Game::mob(int x, int y) {
@@ -135,6 +136,7 @@ void Game::damageMob(Mob &target, int hit, int dx, int dy) {
         collectAnimalLoot(s, *m, Difficulty::Normal);
     if (!m->hp && (m->kind==Sheep || m->kind==ClippedSheep))collectSheepLoot(s,*m);
     if (!m->hp && m->kind == Skeleton) collectSkeletonLoot(s);
+    if (!m->hp && m->kind == Zombie) collectZombieLoot(s);
     if (!m->hp && m->kind == Slime)
         give(s, Islime, 1);
     notice = m->hp ? Notice::Hit : Notice::Defeated;

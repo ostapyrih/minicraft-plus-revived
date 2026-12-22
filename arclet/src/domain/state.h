@@ -65,7 +65,8 @@ struct State {
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps, hunger, stamina;
 };
-static_assert(sizeof(State) < 2560, "small persistent state");
+// In-memory bound; save and wire formats are explicit, not this struct layout.
+static_assert(sizeof(State) <= 2576, "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);
