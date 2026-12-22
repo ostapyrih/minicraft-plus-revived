@@ -4,7 +4,7 @@
 
 namespace world::initial {
 namespace {
-enum CaveTile:uint8_t {Blank,Stone,Earth,Water,Lava,Ore,Lapis,Down};
+enum CaveTile:uint8_t {Blank,Stone,Earth,CaveWater,CaveLava,Ore,Lapis,Down};
 double magnitude(double n){return n<0?-n:n;}
 int max0(int n){return n>0?n:0;}
 int min63(int n){return n<63?n:63;}
@@ -43,7 +43,7 @@ void CaveRegion::generateChunk(int cx,int cy){
         auto tri=[&](int i){return magnitude(magnitude(sample(16,i)-sample(16,i+1))-sample(16,i+2))*3-2;};
         const double val=magnitude(sample(32,9)-sample(32,10))*3-2;
         uint8_t t=Stone;
-        if(val> -1&&tri(6)< -1+d/2.0*3)t=d==1?Earth:d==2?Water:Lava;
+        if(val> -1&&tri(6)< -1+d/2.0*3)t=d==1?Earth:d==2?CaveWater:CaveLava;
         else if(val> -2&&(tri(0)< -1.7||tri(3)< -1.4))t=Earth;
         put(x,y,t);
     }
