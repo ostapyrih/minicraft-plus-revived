@@ -5,7 +5,7 @@
 
 namespace play {
 bool valid(const State &s) {
-    if (s.version != 3 || s.count > MAX_EDITS || !validLayer(s.depth) || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
+    if (s.version != 3 || s.layout>1 || s.count > MAX_EDITS || !validLayer(s.depth) || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
     for (unsigned i = 0; i < s.count; i++)
@@ -60,14 +60,7 @@ void Game::start(uint32_t seed) {
     s.stamina = s.hunger = 10;
     s.dy = 1;
     cache.clear();
-    // Deterministic landing and stair link keep unlucky generation from stranding a new game.
-    for (int y = -2; y <= 2; y++)
-        for (int x = -2; x <= 2; x++)
-            set(s, x, y, 0, grass);
-    for (int x = -1; x <= 1; x++)
-        set(s, x, 2, 0, tree);
-    set(s, 2, 0, 0, stairsdown);
-    world::createStarterLandings(*this);
+    s.layout=1; // keep all changed-tile capacity for the player
     s.mobs[0] = {-2, 0, 0, 0, 3};
     dirty = true;
 }

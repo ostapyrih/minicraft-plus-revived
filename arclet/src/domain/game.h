@@ -1,5 +1,6 @@
 #pragma once
 #include "state.h"
+#include "landmarks.h"
 namespace play {
 enum class Notice {
     KnightHallEntry,StatueTapped,StatueTouched,KnightAwake,KnightHit,KnightBeaten,
@@ -40,6 +41,7 @@ enum class Notice {
 struct Game {
     State s{};
     Cache cache{};
+    StarterLayout starter{};
     Notice notice = Notice::Ready;
     Item resultItem = Iwood;
     bool dirty = false;

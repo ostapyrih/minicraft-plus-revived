@@ -35,6 +35,7 @@ struct Chest {
 };
 struct State {
     uint32_t version, seed, turn, rng;
+    uint8_t layout=0; // 0 = existing explicit landmark edits, 1 = immutable seed-derived starter tiles
     int16_t x, y;
     int8_t dx, dy;
     uint8_t depth, hp;

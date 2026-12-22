@@ -33,7 +33,7 @@ int main() {
     int n = encode(t, bytes, MAX_IMAGE);
     assert(n && decode(bytes, n, v) && v.state.knight.fire[0].life == k.fire[0].life &&
            v.state.knight.burst == k.burst);
-    bytes[n - 1] = 0;
+    bytes[n - 2] = 0;
     assert(!decode(bytes, n, v));
     n = encode(t, bytes, MAX_IMAGE);
     assert(!decode(bytes, n - 1, v));

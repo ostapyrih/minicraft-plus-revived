@@ -17,15 +17,15 @@ Tile knightHallTile(int x,int y){
     if(x < -4||x>4||y < -4||y>4)return obsidianwall;
     return pattern(dungeonBossRoomTiles,4,x,y);
 }
-void createDungeonLock(play::Game &g, int entryX, int y) {
+void createDungeonLock(TileRegion region, int entryX, int y) {
     // Represent the gate in the gem cave as ordinary edits at world creation, never add one to saved terrain.
     int x = entryX + 6;
     for (int q = 1; q <= 3; q++)
-        play::set(g.s, entryX + q, y, GemCave, dirt);
+        region.put(region.ctx,entryX+q,y,dirt,0);
     for (int dx = -2; dx <= 2; dx++)
         for (int dy = -2; dy <= 2; dy++)
-            play::set(g.s, x + dx, y + dy, GemCave, pattern(dungeonLockTiles, 2, dx, dy));
-    play::set(g.s, x, y, GemCave, stairsdown);
+            region.put(region.ctx,x+dx,y+dy,pattern(dungeonLockTiles,2,dx,dy),0);
+    region.put(region.ctx,x,y,stairsdown,0);
 }
 Tile dungeonTile(uint32_t seed, int x, int y) {
     const int gateX = (seed & 1 ? -2 : 6) + 6, gateY = seed & 1 ? -4 : 4;

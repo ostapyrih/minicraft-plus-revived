@@ -24,7 +24,8 @@ bool Game::takeStairs(Tile t, int x, int y) {
     }
     if (d < 0)
         return false;
-    if (!set(s, x, y, d, t == stairsdown ? stairsup : stairsdown)) {
+    Tile opposite=t==stairsdown?stairsup:stairsdown;
+    if (tile(x,y,d)!=opposite && !set(s,x,y,d,opposite)) {
         notice = Notice::WorldEditLimit;
         return false;
     }

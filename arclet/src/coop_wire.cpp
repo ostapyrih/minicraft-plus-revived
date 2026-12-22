@@ -75,6 +75,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     writeWizard(w, s.wizard);
     writePlots(w,s);
     writeKnight(w,s.knight);
+    w.u8(s.layout);
     return w.ok ? w.n : 0;
 }
 
@@ -162,6 +163,7 @@ bool decode(const uint8_t *p, int size, View &out) {
     if (schema >= 5 && !readWizard(r,s.wizard)) return false;
     if(schema>=7 && !readPlots(r,s))return false;
     if(schema>=8 && !readKnight(r,s.knight))return false;
+    s.layout=schema>=9?r.u8():0;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

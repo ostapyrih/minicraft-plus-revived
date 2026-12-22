@@ -10,7 +10,7 @@ def write_input(path,actions):
     for frame,key in sorted(actions):rows.extend([f'{frame} {key}',f'{frame+1} -'])
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
-    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((8,1))
+    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((9,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -24,7 +24,7 @@ def profile_data(raw):
         for j in range(stacks):
             kind,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[kind]=items.get(kind,0)+n
         chests[anchor]=items
-    assert b[pos:]==bytes([0,0,0]) # no player has visited the sky in this scenario
+    assert b[pos:]==bytes([0,0,0,1]) # no player has visited the sky in this scenario
     return players,tiles,b[19:23],chests
 def run(root):
     root.mkdir(exist_ok=True,parents=True);procs=[]
