@@ -1,0 +1,881 @@
+upstream_Symbol	classification	reason
+minicraft.core.Action#act()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Condition#check()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#crashHandle(Thread,Throwable)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#crashHandle(Throwable)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#crashHandle(Throwable,ErrorInfo)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#errorHandle(Throwable)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#errorHandle(Throwable,ErrorInfo)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#errorHandle(Throwable,ErrorInfo,Action)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#getCrashPanel(ErrorInfo,JScrollPane,JDialog,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#getErrorPanel(ErrorInfo,JScrollPane,JDialog,String,Action)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler#getErrorScrollPane(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(String,ErrorType)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(String,ErrorType,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(String,ErrorType,boolean)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(String,ErrorType,boolean,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo#<init>(boolean)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.CrashHandler.ErrorInfo.ErrorType#<init>(int,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#exitDisplay()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#exitDisplay(int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#getDisplay()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#isMode(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#main(String[])	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#quit()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Game#setDisplay(Display)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#createAndDisplayFrame()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#getCurFps()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#getExceptionTrace(Throwable)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#getFrame()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#launchWindow()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#parseArgs(String[])	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Initializer#run()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.MonoCondition#check(T)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.Renderer#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#getWindowSize()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#initScreen()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#loadDefaultSkinSheet()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#render()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#renderBossbar(int,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#renderDebugInfo()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#renderFocusNagger()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#renderGui()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Renderer#renderQuestsDisplay()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.Updater#updateFullscreen()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.core.VersionInfo#<init>(JSONObject)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.VersionInfo#<init>(Version,String,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.core.io.ClipboardHandler#getClipboardContents()	sdk	input/audio/system file/text adapters
+minicraft.core.io.ClipboardHandler#lostOwnership(Clipboard,Transferable)	sdk	input/audio/system file/text adapters
+minicraft.core.io.ClipboardHandler#setClipboardContents(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#<init>()	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#copyFolderContents(Path,Path,int,boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#deleteFolder(File)	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#determineGameDir(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#getJarResourcesPath()	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#getLocalGameDir()	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#getSystemGameDir()	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#listAssets()	sdk	input/audio/system file/text adapters
+minicraft.core.io.FileHandler#listResourcesUsingIDE()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#<init>()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#<init>(Component)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#addKeyBinding(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#addKeyTyped(String,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#anyControllerConnected()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#buttonDown(ControllerButton)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#buttonPressed(ControllerButton)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#changeKeyBinding(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#controllerVibration(float,float,int)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getAllPressedButtons()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getAllPressedKeys()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getChangedKey()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getCurModifiers()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getKey(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getKeyPrefs()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getKeysTyped(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getKeysTyped(String,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getKeysTyped(String,String,boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getLastInputType()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getMappedKey(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getMapping(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#getPhysKey(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#handleBackspaceChars(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#handleBackspaceChars(String,boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#initButtonMap()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#initKeyMap()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#inputDown(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#inputPressed(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#isMod(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#keyPressed(KeyEvent)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#keyReleased(KeyEvent)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#keyTyped(KeyEvent)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#leftTriggerPressed()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#maskInput(Predicate<String>)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#releaseAll()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#resetKeyBindings()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#rightTriggerPressed()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#selectMapping(String,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#setKey(String,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#tick()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler#toggle(int,boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.<anonymous>#isClicked()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.<anonymous>#isDown()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.CompoundedKey#<init>(Collection<Key>)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.CompoundedKey#isClicked()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.CompoundedKey#isDown()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.Key#isClicked()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.Key#isDown()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.Key#toString()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.LastInputActivityListener#tick()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.ORKey#<init>(Collection<Key>)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.ORKey#isClicked()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.ORKey#isDown()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#<init>()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#<init>(boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#isClicked()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#isDown()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#release()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#tick()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#toString()	sdk	input/audio/system file/text adapters
+minicraft.core.io.InputHandler.PhysicalKey#toggle(boolean)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#addLocale(Locale,LocaleInformation)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#addLocalization(Locale,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#changeLanguage(Locale)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#changeLanguage(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#getLocales()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#getLocalized(String,Object[])	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#getSelectedLanguage()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#getSelectedLocale()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#loadLanguage()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization#resetLocalizations()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization.LocaleInformation#<init>(Locale,String,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization.LocaleInformation#equals(Object)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Localization.LocaleInformation#toString()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#<init>(short[])	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#getSound(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#loadSound(String,InputStream,String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#loop(String,int)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#loop(int)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#play()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#play(String)	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#resetSounds()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound#tick()	sdk	input/audio/system file/text adapters
+minicraft.core.io.Sound.AudioPointer#getData()	sdk	input/audio/system file/text adapters
+minicraft.entity.Arrow#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.Entity#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.ExplosionTileTicker#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.FireSpark#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.ItemEntity#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.Spark#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.furniture.DeathChest#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.furniture.Furniture#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.furniture.Tnt#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.AirWizard#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Creeper#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.EnemyMob#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Mob#compileMobSpriteAnimations(int,int,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Mob#compileSpriteList(int,int,int,int,int,int,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.MobAi#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.ObsidianKnight#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.PassiveMob#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Player#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Sheep#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.mob.Slime#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.BurnParticle#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.FireParticle#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.Particle#<init>(int,int,int,LinkedSprite)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.Particle#<init>(int,int,int,int,LinkedSprite)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.Particle#isSolid()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.Particle#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.Particle#tick()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.SandParticle#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.SmashParticle#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.TextParticle#<init>(String,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.TextParticle#getData()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.TextParticle#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.TextParticle#tick()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.WaterParticle#<init>(int,int,int,SpriteLinker.LinkedSprite,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.particle.WaterParticle#tick()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.entity.vehicle.Boat#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#decodeRGB(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#decodeRGBColor(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#get(String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#get(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#get(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#getLightnessFromRGB(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#limit(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#main(String[])	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#rgb(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#separateEncodedSprite(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#separateEncodedSprite(int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#tint(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#tint(int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#tintColor(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#toString(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#toStringCode(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#unGet(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Color#upgrade(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Dimension#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Dimension#<init>(Dimension)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Dimension#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Dimension#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#<init>(DotUpdater,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#get()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#getInterval()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#getIntervalCount()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#nextInterval(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis#updateAndGet()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#getInterval()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#getIntervalCount()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#incCounter(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#incInterval(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#setEllipsis(Ellipsis)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#setIntervalCount(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#start()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater#update()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.CallUpdater#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.CallUpdater#update()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TickUpdater#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TickUpdater#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TickUpdater#start()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TickUpdater#update()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TimeUpdater#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TimeUpdater#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TimeUpdater#start()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.DotUpdater.TimeUpdater#update()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SequentialEllipsis#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SequentialEllipsis#<init>(DotUpdater)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SequentialEllipsis#get()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SmoothEllipsis#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SmoothEllipsis#<init>(DotUpdater)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SmoothEllipsis#get()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Ellipsis.SmoothEllipsis#nextInterval(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#countMatches(CharSequence,char)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#draw(String,Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#draw(String,Screen,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawBackground(String,Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawBackground(String,Screen,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawCentered(String,Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawColor(String,Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawParagraph(List<String>,Screen,FontStyle,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawParagraph(Screen,FontStyle,int,String[])	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawParagraph(String,Screen,FontStyle,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#drawParagraph(String,Screen,int,int,FontStyle,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#getLine(String,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#getLines(String,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#getLines(String,int,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#textHeight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#textWidth(String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Font#textWidth(String[])	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#configureForParagraph(String[],int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#draw(String,Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#drawParagraphLine(String[],int,int,Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#getColor()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setAnchor(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setColor(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setRelLinePos(RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setRelTextPos(RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setRelTextPos(RelPos,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setShadowType(int,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setShadowType(int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setXPos(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setXPos(int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setYPos(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setYPos(int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.FontStyle#setupParagraphLine(String[],int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#<init>(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#addInsets(Insets)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#addTo(Dimension)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#addTo(Rectangle)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#subtractFrom(Dimension)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#subtractFrom(Rectangle)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#subtractInsets(Insets)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Insets#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#<init>(BufferedImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#<init>(BufferedImage,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#createDefaultCompatible(BufferedImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#validateImageDimension(BufferedImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage#validateImageDimension(BufferedImage,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageDimensionIncompatibleException#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageDimensionIncompatibleException#getHeight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageDimensionIncompatibleException#getWidth()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageRequestOutOfBoundsException#<init>(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageRequestOutOfBoundsException#getRequestedHeight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageRequestOutOfBoundsException#getRequestedWidth()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageRequestOutOfBoundsException#getSourceHeight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.MinicraftImage.MinicraftImageRequestOutOfBoundsException#getSourceWidth()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#<init>(Point)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#equals(Object)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#hashCode()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Point#translate(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#<init>(Point,Dimension)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#<init>(Rectangle)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#<init>(boolean,Point,Dimension)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#<init>(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getBottom()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getCenter()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getHeight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getLeft()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getPosition(RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getRight()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getSize()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getTop()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#getWidth()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#intersects(Rectangle)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#setPosition(Point,RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#setPosition(int,int,RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#setSize(Dimension,RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#setSize(int,int,RelPos)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Rectangle#translate(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#<init>(BufferedImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#clear(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#drawAxisLine(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#drawLine(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#drawLineSpecial(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#drawRect(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#fillRect(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#flush()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#overlay(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#queue(Rendering)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#queueClearRendering(ClearRendering)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,LinkedSprite)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite,int,boolean,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite.Px)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite.Px,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite.Px,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite.Px,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,Sprite.Px,int,int,boolean,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,MinicraftImage,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,MinicraftImage,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,MinicraftImage,int,boolean,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,int,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,int,MinicraftImage,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,int,MinicraftImage,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,int,MinicraftImage,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#render(int,int,int,int,int,int,MinicraftImage,int,int,boolean,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#renderLight(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen#setOffset(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawLineRendering#<init>(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawLineRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawLineSpecialRendering#<init>(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawLineSpecialRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawRectRendering#<init>(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.DrawRectRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.FillRectRendering#<init>(int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.FillRectRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.LightOverlay#<init>()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.LightOverlay#getOverlayOpacity(int,double)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.LightOverlay#render(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.LightOverlay#renderLight(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.OverlayRendering#<init>(int,int,int,double)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.OverlayRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.PlainClearRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.Rendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.SolidClearRendering#<init>(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.SolidClearRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.SpriteRendering#<init>(int,int,int,int,int,int,int,int,boolean,int,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Screen.SpriteRendering#render(Graphics2D)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Sprite#<init>(Px[][])	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Sprite#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Sprite.Px#<init>(int,int,int,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.Sprite.Px#toString()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#<init>(SpriteMeta,SpriteType,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#<init>(SpriteType,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#destroy()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#getMetadata(String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#isDestroyed()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#resetMetadata()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setColor(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setColor(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setConnectionChecker(TileConnectionChecker)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setMetadata(String,SpriteMeta)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setMirror(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setMirror(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setSingletonWithConnective(boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation#setSpriteMirror(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteAnimation.TileConnectionChecker#check(Level,int,int,Tile,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#clearSkins()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#getSheet(SpriteType,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#linkSpriteSheet(LinkedSprite,SpriteType)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#missingSheet(SpriteType)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#missingTexture(SpriteType)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#resetSprites()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#setSkin(String,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#setSprite(SpriteType,String,MinicraftImage)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker#updateLinkedSheets()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#<init>(SpriteType,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#destroy()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#getSheet()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#getSprite()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#isDestroyed()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#reload()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#reloadSprite()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setColor(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setFlip(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setMirror(int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setSpriteDim(int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setSpritePos(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.gfx.SpriteLinker.LinkedSprite#setSpriteSize(int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.item.Item#renderHUD(Screen,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.item.ToolItem#getSpriteName(String,String)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.item.WateringCanItem#updateSprite()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.Level#renderBackground(Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.Level#renderLight(Screen,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.Level#renderSprites(Screen,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.CactusTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.DecorTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.DirtTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.DoorTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.FenceTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.FlowerTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.GrassTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.HardRockTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.HoleTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.InfiniteFallTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.LavaTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.OreTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.RockTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.SandTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.SaplingTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.SignTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.StairsTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.Tile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.TorchTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.TreeTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.WaterTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.entity.SignTileEntity#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.CarrotTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.FarmTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.HeavenlyBerriesTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.HellishBerriesTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.PotatoTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.TomatoTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.level.tile.farming.WheatTile#render(Screen,Level,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.network.Network#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.network.Network#findLatestVersion(Action)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.network.Network#generateUniqueEntityId()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.network.Network#getEntity(int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.network.Network#getLatestVersion()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.network.Network#idIsAvailable(int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.saveload.LegacyLoad#loadFromFile(String)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Load#loadFile(String)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Load#loadFromFile(String)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Load#loadFromFile(String,List<String>)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Load#loadFromFile(String,boolean)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Save#writeFile(String,String[])	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Save#writeJSONToFile(String,String)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Save#writeToFile(String,List<String>)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.saveload.Save#writeToFile(String,String[],boolean)	sdk	raw byte transport; semantic world/player/inventory persistence remains in
+minicraft.screen.AchievementsDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.BookDisplay#<init>(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.BookDisplay#<init>(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.BookDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.BookDisplay#turnPage(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ContainerDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.ContainerDisplay#renderCounterNumber(Screen,int,int,int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.ControlsDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ControlsDisplay#initControllerControls()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ControlsDisplay#initKeyControls()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ControlsDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.ControlsDisplay#switchingControls()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ControlsDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.CraftingDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.Display#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#<init>(Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#<init>(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#<init>(boolean,Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#<init>(boolean,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#<init>(boolean,boolean,Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#getParent()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#onSelectionChange(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Display#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.Display#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.EndGameDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.EndGameDisplay#addBonus(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.EndGameDisplay#getAndWriteUnlocks()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.EndGameDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.EndGameDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InfoDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InfoDisplay#getTimeString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InfoDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#<init>(Entity,Inventory,String,RelPos,Action)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#<init>(Entity,Inventory,String,RelPos,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#<init>(Entity,Inventory,String,RelPos,boolean,Action)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#<init>(InventoryMenu)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#removeSelectedEntry()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.InventoryMenu#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ItemListMenu#<init>(Builder,ItemEntry[],String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ItemListMenu#<init>(ItemEntry[],String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ItemListMenu#getBuilder()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ItemListMenu#getBuilder(RelPos)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.KeyInputDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.KeyInputDisplay#getDuplicatedMappings()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.KeyInputDisplay#getEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.KeyInputDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.KeyInputDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LanguageSettingsDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LanguageSettingsDisplay#getEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LanguageSettingsDisplay#languageSelected(Localization.LocaleInformation)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LevelTransitionDisplay#<init>(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LevelTransitionDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.LevelTransitionDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#getPercentage()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#progress(float)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.LoadingDisplay#setMessage(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#setMessage(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.LoadingDisplay#setPercentage(float)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#<init>(Menu)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#doScroll()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getBounds()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getCurEntry()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getDispSelection()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getNumOptions()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getSelection()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#getTitle()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#init()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#isSearcherBarActive()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#isSelectable()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#removeSelectedEntry()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.Menu#renderFrame(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.Menu#setColors(Menu)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#setEntries(List<ListEntry>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#setEntries(ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#setSelection(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#shouldRender()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#translate(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#updateEntry(int,ListEntry)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu#updateSelectedEntry(ListEntry)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#<init>(boolean,int,RelPos,List<ListEntry>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#<init>(boolean,int,RelPos,ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#copy()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#createMenu()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#createMenu(Builder)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setBounds(Rectangle)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setDisplayLength(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setEntries(List<ListEntry>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setEntries(ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setFrame(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setMenuSize(Dimension)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setPositioning(Point,RelPos)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setScrollPolicies(float,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setSearcherBar(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setSelectable(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setSelection(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setSelection(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setShouldRender(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setSize(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setTitle(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setTitle(String,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setTitle(String,int,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.Menu.Builder#setTitlePos(RelPos)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#<init>(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#contactAccountServer(Action)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#fetchName(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.MultiplayerDisplay#setError(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#setError(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#setLoadingMessage(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#setWaitMessage(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.MultiplayerDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#checkAndCreateMenu()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#getBuilder()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#initKeyboard()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#isVisible()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.OnScreenKeyboardMenu#setShiftPressed(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#setVisible(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu.StickyVirtualKey#<init>(Consumer<Boolean>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu.StickyVirtualKey#press()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu.VirtualKey#<init>(char)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OnScreenKeyboardMenu.VirtualKey#press()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsMainMenuDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsMainMenuDisplay#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsMainMenuDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsWorldDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsWorldDisplay#getEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsWorldDisplay#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.OptionsWorldDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PauseDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PauseDisplay#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PauseDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerDeathDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#<init>(Player)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#calculateHeaviness(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#colorByHeaviness(float,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#constrainDecimal(float)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#fadeColor(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#getDescription()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#getOtherIdx()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#onSelectionChange(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.PlayerInvDisplay#renderCounterNumber(Screen,int,int,int,int,int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.PlayerInvDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PlayerInvDisplay#update()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,boolean,ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,boolean,String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,boolean,boolean,ListEntry[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#<init>(PopupConfig,boolean,boolean,String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.PopupDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay#tickCallbacks(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay.PopupActionCallback#<init>(String,ActionCallback)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay.PopupActionCallback.ActionCallback#acts(Menu)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.PopupDisplay.PopupConfig#<init>(String,ArrayList<PopupActionCallback>,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#renderRaster()	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#renderRasterPixel(int,int,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay.<anonymous>#render(int,int,int,int,int,MinicraftImage,int,boolean,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.RecipeMenu#<init>(List<Recipe>,String,Player)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RecipeMenu#getAndSortRecipes(List<Recipe>,Player)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#getOpposite()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#getPos(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#positionRect(Dimension,Point)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#positionRect(Dimension,Point,Rectangle)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#positionRect(Dimension,Rectangle)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.RelPos#positionRect(Dimension,Rectangle,Rectangle)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#findPackByURL(URL)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#getLoadedPacks()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#initPacks()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadBooks(ResourcePack)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadLocalization(ResourcePack)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadPackFromStream(URL,InputStream,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadPackMetadata(URL)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadResourcePacks(String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadSounds(ResourcePack)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadTextures(ResourcePack)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#loadTextures(ResourcePack,SpriteType)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#onSelectionChange(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#readStringFromInputStream(InputStream)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#refreshEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#refreshResourcePacks(List<URL>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#releaseUnloadedPacks()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#reloadEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#reloadResources()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.ResourcePackDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#validateImageAsset(ResourcePack,String,BufferedImage)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay#validateImageAsset(ResourcePack,String,BufferedImage,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#<init>(URL,int,String,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#close()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#enable()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#getFiles(String,FilesFilter)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#getResourceAsStream(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#isEnabled()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#lock()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#openStream()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#refreshPack()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack#toggle()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.ResourcePack.FilesFilter#check(Path,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.WatcherThread#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.WatcherThread#close()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.ResourcePackDisplay.WatcherThread#run()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#<init>(Level,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#getSign(int,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#getSignTexts()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#loadSignTexts(Map<Map.Entry<Integer,Point>,List<String>>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#removeSign(int,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.SignDisplay#resetSignTexts()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay#updateSign(int,int,int,List<String>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#<init>(List<String>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#getLines()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#insertChar(char)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#insertChars(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.SignDisplay.SignEditor#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplay.SignEditor#updateCaretAnimation()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplayMenu#<init>(Level,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplayMenu#differsFrom(int,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplayMenu#matches(int,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SignDisplayMenu#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#confirmExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#getSelectedSkin()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#getSkinAsMobSprite()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#onExit()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#refreshEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#refreshSkinFiles(List<File>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#refreshSkins()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#releaseSkins()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.SkinDisplay#setSelectedSkin(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay.WatcherThread#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay.WatcherThread#close()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.SkinDisplay.WatcherThread#run()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int,Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int,boolean,Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int,boolean,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#<init>(int,boolean,boolean,Menu[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TempDisplay#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TitleDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TitleDisplay#checkVersion()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TitleDisplay#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TitleDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.TitleDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.TutorialDisplayHandler#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.WorldGenDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldGenDisplay#getSeed()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldGenDisplay#makeWorldNameInput(String,List<String>,String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldGenDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.WorldGenDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#getWorldName()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#getWorldNames()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#hasLoadedWorld()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#init(Display)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.WorldSelectDisplay#setWorldName(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#updateEntries()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.WorldSelectDisplay#updateWorlds()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#<init>(String,T[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#<init>(String,boolean,T[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#<init>(String,boolean,boolean,T[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getIndex(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getLabel()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getLocalizationOption(T)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getSelection()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getValue()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getValueVisibility(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#getWidth()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#moveSelection(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#setChangeAction(ChangeListener)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#setSelection(int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#setValue(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#setValueVisibility(Object,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ArrayEntry#valueIs(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BlankEntry#<init>()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BlankEntry#getWidth()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BlankEntry#render(Screen,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.BlankEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BlankEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BooleanEntry#<init>(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BooleanEntry#getLocalizationOption(Boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.BooleanEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ChangeListener#onChange(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#<init>(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#<init>(String,String,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#<init>(String,String,int,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#getUserInput()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#isValid()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#render(Screen,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.InputEntry#setChangeListener(ChangeListener)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.InputEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemEntry#<init>(Item)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemEntry#getItem()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemEntry#render(Screen,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.ItemEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemEntry#useItems(List<Item>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemListing#<init>(Item,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemListing#setText(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ItemListing#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.KeyInputEntry#<init>(String,Set<String>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.KeyInputEntry#getWidth()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.KeyInputEntry#setMapping(String,Set<String>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.KeyInputEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.KeyInputEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#<init>(int,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#<init>(int,String,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#<init>(int,String,String,String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#<init>(int,String,String,String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#<init>(int,String,String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.LinkEntry#getColor(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#getColor(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#getHeight()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#getWidth()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#isSelectable()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#isVisible()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#render(Screen,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.ListEntry#render(Screen,int,int,boolean,String,int)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.ListEntry#setSelectable(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#setVisible(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.ListEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RangeEntry#<init>(String,int,int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RangeEntry#getIntegerArray(int,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RangeEntry#setValue(Object)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RecipeEntry#<init>(Recipe)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RecipeEntry#render(Screen,int,int,boolean)	sdk	graphics/particles/window backend or artwork adapter
+minicraft.screen.entry.RecipeEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RecipeEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.RecipeEntry#useRecipes(List<Recipe>)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#<init>(String,Action)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#<init>(String,Action,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#getText()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#getWidth()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#setText(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.SelectEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#<init>(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#<init>(String,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#<init>(String,int)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#<init>(String,int,boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#getColor(boolean)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#setText(String)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#tick(InputHandler)	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#toString()	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#useLines(String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#useLines(int,String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.screen.entry.StringEntry#useLines(int,boolean,String[])	sdk	desktop menu layout/input replaced by game_ui
+minicraft.util.BookData#loadBook(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.BookData#resetBooks()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.BookData#saveBook(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#capitalize(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#capitalizeFully(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#clamp(int,int,int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#fromNetworkStatus(T,T,T)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#plural(int,String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#randInt(int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#randInt(int,int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.MyUtils#sleep(int)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration#computeLevelsFromMinimum(Level)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration#createConsoleWriter(boolean,boolean,boolean)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration#createLogEntry(StackTraceElement,String,Level,Throwable,MessageFormatter,Object,Object[],Collection<LogEntryValue>,TinylogContextProvider)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration#createWriters()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration#generateConsoleWriters()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration.WriterConfig#<init>(String,Set<Level>,TagList)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration.WriterConfig.TagList#<init>(Set<String>)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration.WriterConfig.TagList#<init>(boolean)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingConfiguration.WriterConfig.TagList#contains(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#<init>()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#getContextProvider()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#getMinimumLevel()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#getMinimumLevel(String)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#getWriters()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#init()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#isEnabled(int,String,Level)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#log(String,String,Level,Throwable,MessageFormatter,Object,Object[])	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#log(int,String,Level,Throwable,MessageFormatter,Object,Object[])	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#output(StackTraceElement,String,Level,Throwable,MessageFormatter,Object,Object[])	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.TinylogLoggingProvider#shutdown()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.Vector2#<init>(double,double)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.Vector2#distance(double,double)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.Vector2#normalize(Vector2)	outside	desktop entry point, network/multiplayer, logging or ancillary client utility
+minicraft.util.Vector2#normalized()	outside	desktop entry point, network/multiplayer, logging or ancillary client utility

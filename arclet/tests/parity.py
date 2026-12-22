@@ -4,6 +4,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
+import mechanics
 def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
 def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
 def pairs():
@@ -16,6 +17,13 @@ def pairs():
         simple[f'minicraft.level.biome.{b}Biome#generate(ChunkManager,int,int)']=('world::biomeCell','tile'+b)
         weight=b+'Biome' if b in ('Ocean','Rock','River','RiverBank') else 'Biome'
         simple[f'minicraft.level.biome.{weight}#getGenerationWeight(LevelNoise,int,int)']=('world::weight','w'+weight)
+    for op,symbol,native in [
+        ('T','level.tile.TreeTile#hurt(Level,int,int,int)','rules::treeHurt'),('R','level.tile.RockTile#hurt(Level,int,int,int)','rules::rockHurt'),
+        ('t','level.tile.TreeTile#tick(Level,int,int)','rules::recover'),('r','level.tile.RockTile#tick(Level,int,int)','rules::recover'),
+        ('H','entity.mob.Mob#doHurt(int,Direction)','rules::doHurt'),('L','entity.mob.Mob#heal(int)','rules::heal'),
+        ('S','entity.mob.Player#payStamina(int)','rules::payStamina'),
+        ('E','item.FoodItem#interactOn(Tile,Level,int,int,Player,Direction)','rules::eat')]:
+        simple['minicraft.'+symbol]=(native,'mech'+op)
     return simple
 def read_recs():
     s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
@@ -45,10 +53,15 @@ public static class Bag{public Map<String,Integer> values=new HashMap<>();public
     compile_java(files+[HERE/'Oracle.java'],classes);return classes
 def inventory():
     symbols=check(['java',str(HERE/'Inventory.java'),str(J)]).splitlines()
-    def gameplay(s):
-        return s.startswith(('minicraft.level.','minicraft.entity.','minicraft.item.','minicraft.saveload.','minicraft.core.World#','minicraft.core.Updater#','minicraft.util.Simplex#')) and not s.startswith('minicraft.entity.particle.') and not re.search(r'#(render|renderHUD|renderLight|renderBody|renderText|compileMobSpriteAnimations|compileSpriteList)\(',s)
-    return [s for s in symbols if gameplay(s)]
+    from scope import classify
+    return [(s,*classify(s)) for s in symbols]
 def cov(inventory, counts,write=False):
+    excluded=[(s,k,r) for s,k,r in inventory if k!="game"]
+    excl=HERE/"parity-excluded.tsv"
+    txt="upstream_Symbol\tclassification\treason\n"+"".join("\t".join(v)+"\n" for v in excluded)
+    if write:excl.write_text(txt)
+    elif excl.read_text()!=txt:raise AssertionError("Exclusion inventory drift; explicitly review new, removed or reclassified entries.")
+    inventory=[s for s,k,_ in inventory if k=="game"]
     mappings=pairs();source=set(inventory)
     if set(mappings)-source:raise ValueError(f'No such pinned Java symbol: {set(mappings)-source}')
     # Maintain useful distinctions inside a deliberately conservative denominator.
@@ -56,7 +69,7 @@ def cov(inventory, counts,write=False):
     for symbol in inventory:
         native,test=mappings.get(symbol,('',''))
         state='paired' if test else 'missing'
-        if not test and symbol.startswith('minicraft.saveload.'):state='intentional difference: native save format'
+        if not test and symbol.startswith('minicraft.saveload.'):state='unpaired semantic persistence; native format is not parity evidence'
         if not test and symbol.startswith('minicraft.entity.mob.Mob#move'):state='intentional difference: tile-step controls'
         if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
         if not test and symbol.startswith('minicraft.level.LevelGen#advanceChunk'):state='partial: lazy per-tile calculation; no function pair'
@@ -67,6 +80,7 @@ def cov(inventory, counts,write=False):
     if pin.read_text()!=table:raise AssertionError('Inventory drift: inspect then explicitly regenerate --inventory.')
     missing=[test for _,test in mappings.values() if not counts.get(test)]
     if missing:raise AssertionError(f'Expected pairs not executed: {missing}')
+    print(f"{sum(k=='sdk' for _,k,_ in excluded)} SDK-replaced; {sum(k=='outside' for _,k,_ in excluded)} outside single-player/client scope. Neither counts toward parity.")
     print(f'{len(mappings)}/{len(inventory)} upstream gameplay declarations have a passing differential pair. {len(inventory)-len(mappings)} not verified. See parity-inventory.tsv.')
 def main():
     inv=inventory()
@@ -102,6 +116,7 @@ def main():
             for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
             eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
             eq('tile'+k,a[5:]==b[5:],i)
-    print(f'{len(inputs)} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
+    with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)
+    print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

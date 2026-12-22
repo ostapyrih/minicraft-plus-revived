@@ -4,12 +4,13 @@
 #include <stdio.h>
 #include "art.h"
 #include "colorart.h"
-#include "game.h"
+#include "legacy_save.h"
 namespace {
 using namespace play;
 using namespace world;
 Game game;
-State loaded;
+union LoadBuffer { State current; V1State old; };
+LoadBuffer loaded;
 struct Screen {
  int mode=0,selection=0;
  bool mono=true;int cell=8;
@@ -58,10 +59,11 @@ extern "C" int game_main(const ArcSys*sys){
  if(arc::openCanvas(mono?128:160,mono?64:120,mono?128:160,mono?64:120,1u<<(mono?ARC_CANVAS_INDEX4:ARC_CANVAS_INDEX8))!=0)return -1;
  if(!mono)sys->gfx->palette(16,sizeof(colorart::palette)/sizeof(*colorart::palette),colorart::palette);
  arc::frameRate(20);Screen screen;screen.mono=mono;screen.cell=mono?8:16;game.start();
- if(arc::saveRead("world1",loaded)&&valid(loaded)){game.s=loaded;game.cache.clear();game.dirty=false;}
+ if(arc::saveRead("world2",loaded.current)&&valid(loaded.current)){game.s=loaded.current;game.cache.clear();game.dirty=false;}
+ else if(arc::saveRead("world1",loaded.old)){State candidate{};if(migrate(loaded.old,candidate)){game.s=candidate;game.cache.clear();game.dirty=true;}}
  unsigned idle=0;
  while(arc::running()){arc::nextFrame();screen.input();screen.draw();
- if(game.dirty&&++idle>=20){if(arc::saveWrite("world1",game.s))game.dirty=false;else game.msg="Save failed";idle=0;}}
- if(game.dirty&&!arc::saveWrite("world1",game.s))return -2;
+ if(game.dirty&&++idle>=20){if(arc::saveWrite("world2",game.s))game.dirty=false;else game.msg="Save failed";idle=0;}}
+ if(game.dirty&&!arc::saveWrite("world2",game.s))return -2;
  return 0;
 }

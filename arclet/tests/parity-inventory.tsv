@@ -1,4 +1,5 @@
 upstream_Symbol	native	fixture	status
+minicraft.core.Renderer#renderLevel()	-	-	missing
 minicraft.core.Updater#<init>()	-	-	missing
 minicraft.core.Updater#changeTimeOfDay(Time)	-	-	missing
 minicraft.core.Updater#changeTimeOfDay(int)	-	-	missing
@@ -7,7 +8,7 @@ minicraft.core.Updater#notifyAll(String)	-	-	missing
 minicraft.core.Updater#notifyAll(String,int)	-	-	missing
 minicraft.core.Updater#setTime(int)	-	-	missing
 minicraft.core.Updater#tick()	-	-	missing
-minicraft.core.Updater#updateFullscreen()	-	-	missing
+minicraft.core.Updater.Time#<init>(int)	-	-	missing
 minicraft.core.World#<init>()	-	-	missing
 minicraft.core.World#changeLevel(int)	-	-	missing
 minicraft.core.World#getLastWorldEnterTime()	-	-	missing
@@ -21,6 +22,12 @@ minicraft.core.World#resetGame(boolean)	-	-	missing
 minicraft.core.World#scheduleLevelChange(int)	-	-	missing
 minicraft.core.World#scheduleLevelChange(int,Action)	-	-	missing
 minicraft.core.World#setWorldSeed(long)	-	-	missing
+minicraft.core.io.Settings#get(String)	-	-	missing
+minicraft.core.io.Settings#getDefaultRefreshRate()	-	-	missing
+minicraft.core.io.Settings#getEntry(String)	-	-	missing
+minicraft.core.io.Settings#getIdx(String)	-	-	missing
+minicraft.core.io.Settings#set(String,Object)	-	-	missing
+minicraft.core.io.Settings#setIdx(String,int)	-	-	missing
 minicraft.entity.Arrow#<init>(Mob,Direction,int)	-	-	missing
 minicraft.entity.Arrow#<init>(Mob,int,int,Direction,int)	-	-	missing
 minicraft.entity.Arrow#getData()	-	-	missing
@@ -196,11 +203,11 @@ minicraft.entity.mob.Knight#die()	-	-	missing
 minicraft.entity.mob.Mob#<init>(LinkedSprite[][],int)	-	-	missing
 minicraft.entity.mob.Mob#burn(int)	-	-	missing
 minicraft.entity.mob.Mob#calculateEntityDamage(Entity,int)	-	-	missing
-minicraft.entity.mob.Mob#doHurt(int,Direction)	-	-	missing
+minicraft.entity.mob.Mob#doHurt(int,Direction)	rules::doHurt	mechH	paired
 minicraft.entity.mob.Mob#getAttackDir(Entity,Entity)	-	-	missing
 minicraft.entity.mob.Mob#getDespawnDistance()	-	-	missing
 minicraft.entity.mob.Mob#getNoDespawnDistance()	-	-	missing
-minicraft.entity.mob.Mob#heal(int)	-	-	missing
+minicraft.entity.mob.Mob#heal(int)	rules::heal	mechL	paired
 minicraft.entity.mob.Mob#hurt(Mob,int)	-	-	missing
 minicraft.entity.mob.Mob#hurt(Mob,int,Direction)	-	-	missing
 minicraft.entity.mob.Mob#hurt(Tile,int,int,int)	-	-	missing
@@ -274,7 +281,7 @@ minicraft.entity.mob.Player#hurt(int,Direction)	-	-	missing
 minicraft.entity.mob.Player#interact(Rectangle)	-	-	missing
 minicraft.entity.mob.Player#isTileForLand(Level,int,int)	-	-	missing
 minicraft.entity.mob.Player#onExploded(Tnt,int)	-	-	missing
-minicraft.entity.mob.Player#payStamina(int)	-	-	missing
+minicraft.entity.mob.Player#payStamina(int)	rules::payStamina	mechS	paired
 minicraft.entity.mob.Player#pickupItem(ItemEntity)	-	-	missing
 minicraft.entity.mob.Player#remove()	-	-	missing
 minicraft.entity.mob.Player#resetMultiplier()	-	-	missing
@@ -321,6 +328,10 @@ minicraft.entity.vehicle.Boat#stopRiding(Player)	-	-	missing
 minicraft.entity.vehicle.Boat#syncPassengerState(Entity)	-	-	missing
 minicraft.entity.vehicle.Boat#tick()	-	-	missing
 minicraft.entity.vehicle.Boat#touchedBy(Entity)	-	-	missing
+minicraft.gfx.SpriteAnimation#getCurrentFrame()	-	-	missing
+minicraft.gfx.SpriteAnimation#getFrame(int)	-	-	missing
+minicraft.gfx.SpriteAnimation#refreshAnimation(SpriteMeta)	-	-	missing
+minicraft.gfx.SpriteAnimation#refreshAnimations()	-	-	missing
 minicraft.item.ArmorItem#<init>(String,LinkedSprite,float,int)	-	-	missing
 minicraft.item.ArmorItem#<init>(String,LinkedSprite,int,float,int)	-	-	missing
 minicraft.item.ArmorItem#copy()	-	-	missing
@@ -377,7 +388,7 @@ minicraft.item.FoodItem#<init>(String,LinkedSprite,int)	-	-	missing
 minicraft.item.FoodItem#<init>(String,LinkedSprite,int,int)	-	-	missing
 minicraft.item.FoodItem#copy()	-	-	missing
 minicraft.item.FoodItem#getAllInstances()	-	-	missing
-minicraft.item.FoodItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
+minicraft.item.FoodItem#interactOn(Tile,Level,int,int,Player,Direction)	rules::eat	mechE	paired
 minicraft.item.FoodItem#interactsWithWorld()	-	-	missing
 minicraft.item.FurnitureItem#<init>(Furniture)	-	-	missing
 minicraft.item.FurnitureItem#canAttack()	-	-	missing
@@ -499,7 +510,6 @@ minicraft.item.ToolItem#getAttackDamageBonus(Entity)	-	-	missing
 minicraft.item.ToolItem#getDamage()	-	-	missing
 minicraft.item.ToolItem#getData()	-	-	missing
 minicraft.item.ToolItem#getDisplayName()	-	-	missing
-minicraft.item.ToolItem#getSpriteName(String,String)	-	-	missing
 minicraft.item.ToolItem#hashCode()	-	-	missing
 minicraft.item.ToolItem#isDepleted()	-	-	missing
 minicraft.item.ToolItem#payDurability()	-	-	missing
@@ -512,7 +522,6 @@ minicraft.item.WateringCanItem#copy()	-	-	missing
 minicraft.item.WateringCanItem#getAllInstances()	-	-	missing
 minicraft.item.WateringCanItem#getData()	-	-	missing
 minicraft.item.WateringCanItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
-minicraft.item.WateringCanItem#updateSprite()	-	-	missing
 minicraft.item.WoolItem#<init>(String,SpriteLinker.LinkedSprite,DyeItem.DyeColor)	-	-	missing
 minicraft.item.WoolItem#copy()	-	-	missing
 minicraft.item.WoolItem#getAllInstances()	-	-	missing
@@ -593,8 +602,6 @@ minicraft.level.Level#printTileLocs(Tile)	-	-	missing
 minicraft.level.Level#regenerateBossRoom()	-	-	missing
 minicraft.level.Level#remove(Entity)	-	-	missing
 minicraft.level.Level#removeAllEnemies()	-	-	missing
-minicraft.level.Level#renderBackground(Screen,int,int)	-	-	missing
-minicraft.level.Level#renderSprites(Screen,int,int)	-	-	missing
 minicraft.level.Level#setAreaTiles(int,int,int,Tile,int)	-	-	missing
 minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,TileCheck)	-	-	missing
 minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,boolean)	-	-	missing
@@ -805,10 +812,10 @@ minicraft.level.tile.PathTile#connectsToGrass(Level,int,int)	-	-	missing
 minicraft.level.tile.PathTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.RockTile#<init>(String)	-	-	missing
 minicraft.level.tile.RockTile#hurt(Level,int,int,Mob,int,Direction)	-	-	partial: harvest and drops; no function pair
-minicraft.level.tile.RockTile#hurt(Level,int,int,int)	-	-	partial: harvest and drops; no function pair
+minicraft.level.tile.RockTile#hurt(Level,int,int,int)	rules::rockHurt	mechR	paired
 minicraft.level.tile.RockTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.RockTile#mayPass(Level,int,int,Entity)	-	-	missing
-minicraft.level.tile.RockTile#tick(Level,int,int)	-	-	missing
+minicraft.level.tile.RockTile#tick(Level,int,int)	rules::recover	mechr	paired
 minicraft.level.tile.SandTile#<init>(String)	-	-	missing
 minicraft.level.tile.SandTile#connectsToSand(Level,int,int)	-	-	missing
 minicraft.level.tile.SandTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
@@ -869,10 +876,10 @@ minicraft.level.tile.TorchTile#interact(Level,int,int,Player,Item,Direction)	-	-
 minicraft.level.tile.TreeTile#<init>(String)	-	-	missing
 minicraft.level.tile.TreeTile#connectsToGrass(Level,int,int)	-	-	missing
 minicraft.level.tile.TreeTile#hurt(Level,int,int,Mob,int,Direction)	-	-	partial: harvest and drops; no function pair
-minicraft.level.tile.TreeTile#hurt(Level,int,int,int)	-	-	partial: harvest and drops; no function pair
+minicraft.level.tile.TreeTile#hurt(Level,int,int,int)	rules::treeHurt	mechT	paired
 minicraft.level.tile.TreeTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
 minicraft.level.tile.TreeTile#mayPass(Level,int,int,Entity)	-	-	missing
-minicraft.level.tile.TreeTile#tick(Level,int,int)	-	-	missing
+minicraft.level.tile.TreeTile#tick(Level,int,int)	rules::recover	mecht	paired
 minicraft.level.tile.TreeTile.TreeType#<init>(LinkedSprite,LinkedSprite)	-	-	missing
 minicraft.level.tile.WallTile#<init>(Material)	-	-	missing
 minicraft.level.tile.WallTile#<init>(Material,String)	-	-	missing
@@ -909,76 +916,234 @@ minicraft.level.tile.farming.HellishBerriesTile#<init>(String)	-	-	missing
 minicraft.level.tile.farming.PotatoTile#<init>(String)	-	-	missing
 minicraft.level.tile.farming.TomatoTile#<init>(String)	-	-	missing
 minicraft.level.tile.farming.WheatTile#<init>(String)	-	-	missing
-minicraft.saveload.LegacyLoad#<init>(File)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#<init>(String)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#getEntity(String,Player,int)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadEntities(String,Player)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadFromFile(String)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadGame(String)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadInventory(String,Inventory)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadItem(Inventory,Item)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadItemToInventory(String,Inventory)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadPlayer(String,Player)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#loadWorld(String)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#subOldName(String)	-	-	intentional difference: native save format
-minicraft.saveload.LegacyLoad#updateUnlocks(File)	-	-	intentional difference: native save format
-minicraft.saveload.Load#<init>()	-	-	intentional difference: native save format
-minicraft.saveload.Load#<init>(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#<init>(String,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#<init>(Version)	-	-	intentional difference: native save format
-minicraft.saveload.Load#<init>(boolean,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#getEntity(String,int)	-	-	intentional difference: native save format
-minicraft.saveload.Load#getWorldVersion()	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadEntities(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadEntity(String,Version,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadFile(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadFromFile(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadFromFile(String,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadFromFile(String,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadGame(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadInventory(Inventory,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadInventory(String,Inventory)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadItem(Inventory,Item)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadMode(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadPlayer(Player,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadPlayer(String,Player)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadPrefs(String,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadPrefsOld(String,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadTile(Version,ChunkManager,int,int,String,String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadUnlocks(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadUnlocksOld(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadWorld(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#loadWorldInf(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#splitUnwrappedCommas(String)	-	-	intentional difference: native save format
-minicraft.saveload.Load#subOldName(String,Version)	-	-	intentional difference: native save format
-minicraft.saveload.Save#<init>()	-	-	intentional difference: native save format
-minicraft.saveload.Save#<init>(File)	-	-	intentional difference: native save format
-minicraft.saveload.Save#<init>(Player,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Save#<init>(String)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeEntities(String)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeEntity(Entity,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeFile(String,String[])	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeGame(String)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeInventory(Player,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeInventory(String,Player)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeJSONToFile(String,String)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writePlayer(Player,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writePlayer(String,Player)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writePrefs()	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeToFile(String,List<String>)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeToFile(String,String[],boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeUnlocks()	-	-	intentional difference: native save format
-minicraft.saveload.Save#writeWorld(String)	-	-	intentional difference: native save format
-minicraft.saveload.Version#<init>(String)	-	-	intentional difference: native save format
-minicraft.saveload.Version#<init>(String,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Version#compareTo(Version)	-	-	intentional difference: native save format
-minicraft.saveload.Version#compareTo(Version,boolean)	-	-	intentional difference: native save format
-minicraft.saveload.Version#isDev()	-	-	intentional difference: native save format
-minicraft.saveload.Version#isSpecial()	-	-	intentional difference: native save format
-minicraft.saveload.Version#isValid()	-	-	intentional difference: native save format
-minicraft.saveload.Version#isValid(String)	-	-	intentional difference: native save format
-minicraft.saveload.Version#toArray()	-	-	intentional difference: native save format
-minicraft.saveload.Version#toString()	-	-	intentional difference: native save format
+minicraft.saveload.LegacyLoad#<init>(File)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#<init>(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#getEntity(String,Player,int)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadEntities(String,Player)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadGame(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadInventory(String,Inventory)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadItem(Inventory,Item)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadItemToInventory(String,Inventory)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadPlayer(String,Player)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#loadWorld(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#subOldName(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.LegacyLoad#updateUnlocks(File)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#<init>()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#<init>(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#<init>(String,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#<init>(Version)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#<init>(boolean,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#getEntity(String,int)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#getWorldVersion()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadEntities(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadEntity(String,Version,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadGame(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadInventory(Inventory,List<String>)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadInventory(String,Inventory)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadItem(Inventory,Item)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadMode(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadPlayer(Player,List<String>)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadPlayer(String,Player)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadPrefs(String,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadPrefsOld(String,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadTile(Version,ChunkManager,int,int,String,String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadUnlocks(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadUnlocksOld(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadWorld(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#loadWorldInf(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#splitUnwrappedCommas(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Load#subOldName(String,Version)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#<init>()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#<init>(File)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#<init>(Player,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#<init>(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeEntities(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeEntity(Entity,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeGame(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeInventory(Player,List<String>)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeInventory(String,Player)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writePlayer(Player,List<String>)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writePlayer(String,Player)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writePrefs()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeUnlocks()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Save#writeWorld(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#<init>(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#<init>(String,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#compareTo(Version)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#compareTo(Version,boolean)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#isDev()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#isSpecial()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#isValid()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#isValid(String)	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#toArray()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.saveload.Version#toString()	-	-	unpaired semantic persistence; native format is not parity evidence
+minicraft.screen.AchievementsDisplay#<init>()	-	-	missing
+minicraft.screen.AchievementsDisplay#getAchievemensAsEntries()	-	-	missing
+minicraft.screen.AchievementsDisplay#getUnlockedAchievements()	-	-	missing
+minicraft.screen.AchievementsDisplay#init(Display)	-	-	missing
+minicraft.screen.AchievementsDisplay#onExit()	-	-	missing
+minicraft.screen.AchievementsDisplay#setAchievement(String,boolean)	-	-	missing
+minicraft.screen.AchievementsDisplay#setAchievement(String,boolean,boolean,boolean)	-	-	missing
+minicraft.screen.AchievementsDisplay#setAchievement(boolean,String,boolean)	-	-	missing
+minicraft.screen.AchievementsDisplay#tick(InputHandler)	-	-	missing
+minicraft.screen.AchievementsDisplay#unlockAchievements(JSONArray)	-	-	missing
+minicraft.screen.ContainerDisplay#<init>(Player,Chest)	-	-	missing
+minicraft.screen.ContainerDisplay#calculateHeaviness(int,int)	-	-	missing
+minicraft.screen.ContainerDisplay#colorByHeaviness(float,boolean)	-	-	missing
+minicraft.screen.ContainerDisplay#constrainDecimal(float)	-	-	missing
+minicraft.screen.ContainerDisplay#fadeColor(int)	-	-	missing
+minicraft.screen.ContainerDisplay#getOtherIdx()	-	-	missing
+minicraft.screen.ContainerDisplay#onInvUpdate(ItemHolder)	-	-	missing
+minicraft.screen.ContainerDisplay#onSelectionChange(int,int)	-	-	missing
+minicraft.screen.ContainerDisplay#tick(InputHandler)	-	-	missing
+minicraft.screen.ContainerDisplay#update()	-	-	missing
+minicraft.screen.CraftingDisplay#<init>(List<Recipe>,String,Player)	-	-	missing
+minicraft.screen.CraftingDisplay#<init>(List<Recipe>,String,Player,boolean)	-	-	missing
+minicraft.screen.CraftingDisplay#getCurItemCosts()	-	-	missing
+minicraft.screen.CraftingDisplay#getCurItemCount()	-	-	missing
+minicraft.screen.CraftingDisplay#getUnlockedRecipes()	-	-	missing
+minicraft.screen.CraftingDisplay#loadUnlockedRecipes(Collection<Recipe>)	-	-	missing
+minicraft.screen.CraftingDisplay#refreshData()	-	-	missing
+minicraft.screen.CraftingDisplay#refreshDisplayRecipes()	-	-	missing
+minicraft.screen.CraftingDisplay#refreshInstanceIfNeeded()	-	-	missing
+minicraft.screen.CraftingDisplay#resetRecipeUnlocks()	-	-	missing
+minicraft.screen.CraftingDisplay#tick(InputHandler)	-	-	missing
+minicraft.screen.CraftingDisplay#unlockRecipe(Recipe)	-	-	missing
+minicraft.screen.QuestsDisplay#<init>()	-	-	missing
+minicraft.screen.QuestsDisplay#getDisplayableQuests()	-	-	missing
+minicraft.screen.QuestsDisplay#load(JSONObject)	-	-	missing
+minicraft.screen.QuestsDisplay#loadQuest(String,JSONObject)	-	-	missing
+minicraft.screen.QuestsDisplay#loadQuestFile(String)	-	-	missing
+minicraft.screen.QuestsDisplay#loadSeries(String,JSONObject)	-	-	missing
+minicraft.screen.QuestsDisplay#refreshDisplayableQuests()	-	-	missing
+minicraft.screen.QuestsDisplay#reloadEntries()	-	-	missing
+minicraft.screen.QuestsDisplay#resetGameQuests()	-	-	missing
+minicraft.screen.QuestsDisplay#resetGameQuests(boolean)	-	-	missing
+minicraft.screen.QuestsDisplay#save(JSONObject)	-	-	missing
+minicraft.screen.QuestsDisplay#tick(InputHandler)	-	-	missing
+minicraft.screen.QuestsDisplay#updateEntries()	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay#<init>(QuestSeries)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#<init>(QuestSeries)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#plotLine(int,int,int,int,IntPredicate,int)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#plotLineHigh(int,int,int,int,IntPredicate,int)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#plotLineLow(int,int,int,int,IntPredicate,int)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#scrollIfNeeded()	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay#tick(InputHandler)	-	-	missing
+minicraft.screen.QuestsDisplay.SeriesInformationDisplay.SeriesQuestViewerDisplay.QuestInformationDisplay#<init>(Quest)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#getNextTutorial()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#inQuests()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#inTutorial()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#load(JSONObject)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#loadTutorialElement(String,JSONObject)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#loadTutorialFile(String)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#refreshAll()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#reset(boolean)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#save(JSONObject)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#skipCurrent()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#tick(InputHandler)	-	-	missing
+minicraft.screen.TutorialDisplayHandler#turnOffGuides()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#turnOffTutorials()	-	-	missing
+minicraft.screen.TutorialDisplayHandler#updateCompletedElement(TutorialElement)	-	-	missing
+minicraft.screen.TutorialDisplayHandler.ControlGuide#<init>(int,String,Supplier<String>)	-	-	missing
+minicraft.screen.TutorialDisplayHandler.ControlGuide#tick()	-	-	missing
+minicraft.util.Achievement#<init>(String,String,int)	-	-	missing
+minicraft.util.Achievement#getName()	-	-	missing
+minicraft.util.Achievement#getUnlocked()	-	-	missing
+minicraft.util.Achievement#setUnlocked(boolean)	-	-	missing
+minicraft.util.AdvancementElement#<init>(String,String,Map<String,ElementCriterion>,ElementRewards,Set<HashSet<String>>,Map<String,ElementCriterion>,Set<HashSet<String>>)	-	-	missing
+minicraft.util.AdvancementElement#checkIsCompleted()	-	-	missing
+minicraft.util.AdvancementElement#checkIsUnlocked()	-	-	missing
+minicraft.util.AdvancementElement#deregisterCriteria()	-	-	missing
+minicraft.util.AdvancementElement#getNumCriteriaCompleted()	-	-	missing
+minicraft.util.AdvancementElement#getRewards()	-	-	missing
+minicraft.util.AdvancementElement#getTotalNumCriteria()	-	-	missing
+minicraft.util.AdvancementElement#isCompleted()	-	-	missing
+minicraft.util.AdvancementElement#isDisplayableAtStatus()	-	-	missing
+minicraft.util.AdvancementElement#isUnlockable()	-	-	missing
+minicraft.util.AdvancementElement#isUnlocked()	-	-	missing
+minicraft.util.AdvancementElement#load(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement#loadAdvancementElement(Collection<AdvancementElement>,String,JSONObject,boolean)	-	-	missing
+minicraft.util.AdvancementElement#loadAdvancementFile(String,boolean)	-	-	missing
+minicraft.util.AdvancementElement#loadRecipeUnlockingElements(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement#loadRewards(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement#markAsCompleted(boolean)	-	-	missing
+minicraft.util.AdvancementElement#registerCriteria()	-	-	missing
+minicraft.util.AdvancementElement#registerUnlockingCriteria()	-	-	missing
+minicraft.util.AdvancementElement#reset()	-	-	missing
+minicraft.util.AdvancementElement#reset(boolean)	-	-	missing
+minicraft.util.AdvancementElement#resetRecipeUnlockingElements()	-	-	missing
+minicraft.util.AdvancementElement#save(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement#saveRecipeUnlockingElements(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement#sendRewards()	-	-	missing
+minicraft.util.AdvancementElement#shouldAllCriteriaBeCompleted()	-	-	missing
+minicraft.util.AdvancementElement#update()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#<init>(AdvancementTriggerConditionHandler)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#getConditions()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#getTrigger(String)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#register(ElementCriterion)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#singleThreadNeeded()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#tick()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#trigger(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger#trigger0(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler#createCriterionConditions(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.ItemConditions#<init>(Set<String>,Rangeable<Integer>,Rangeable<Integer>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.ItemConditions#getFromJson(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.ItemConditions#matches(Item)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.LocationConditions#<init>(Set<String>,Integer,Integer,Rangeable<Double>,Rangeable<Double>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.LocationConditions#getFromJson(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.LocationConditions#matches(Tile,int,int,int,int)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.Rangeable#<init>(T,T)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.Rangeable#inRange(T)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.Rangeable#isAbsent(Rangeable<?>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.AdvancementTriggerConditionHandler.AdvancementCriterionConditions.Rangeable#toString()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ImpossibleTrigger#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ImpossibleTrigger#register(ElementCriterion)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ImpossibleTrigger#trigger0(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ImpossibleTrigger.ImpossibleTriggerConditionHandler#createCriterionConditions(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#allMatch(Collection<Item>,Collection<InventoryChangedTriggerConditionHandler.InventoryChangedCriterionConditions.ItemConditions>,HashMap<InventoryChangedTriggerConditionHandler.InventoryChangedCriterionConditions.ItemConditions,String>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#containsAll(List<T>,List<T>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#getCombinations(List<List<T>>,List<List<T>>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#helper(List<List<Integer>>,List<Integer>,ArrayList<Integer>,int)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#isConditionalMatched(ArrayList<Item>,HashSet<InventoryChangedTriggerConditionHandler.InventoryChangedCriterionConditions.ItemConditions>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#isMatched(Item,InventoryChangedTriggerConditionHandler.InventoryChangedCriterionConditions.ItemConditions,String)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#singleThreadNeeded()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#test(List<T>,List<List<T>>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger#trigger0(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger.InventoryChangedTriggerConditionHandler#createCriterionConditions(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger.InventoryChangedTriggerConditionHandler.InventoryChangedCriterionConditions#<init>(Set<ItemConditions>,Rangeable<Integer>,Rangeable<Integer>,Rangeable<Integer>)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.InventoryChangedTrigger.InventoryChangedTriggerConditionHandler.InventoryChangedTriggerConditions#<init>(Inventory)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ItemUsedOnTileTrigger#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ItemUsedOnTileTrigger#trigger0(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ItemUsedOnTileTrigger.ItemUsedOnTileTriggerConditionHandler#createCriterionConditions(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ItemUsedOnTileTrigger.ItemUsedOnTileTriggerConditionHandler.ItemUsedOnTileCriterionConditions#<init>(LocationConditions,ItemConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.ItemUsedOnTileTrigger.ItemUsedOnTileTriggerConditionHandler.ItemUsedOnTileTriggerConditions#<init>(Item,Tile,int,int,int,int)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.PlacedTileTrigger#<init>()	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.PlacedTileTrigger#trigger0(AdvancementTriggerConditionHandler.AdvancementTriggerConditions)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.PlacedTileTrigger.PlacedTileTriggerConditionHandler#createCriterionConditions(JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.PlacedTileTrigger.PlacedTileTriggerConditionHandler.PlacedTileCriterionConditions#<init>(String,ItemConditions,LocationConditions,Integer)	-	-	missing
+minicraft.util.AdvancementElement.AdvancementTrigger.PlacedTileTrigger.PlacedTileTriggerConditionHandler.PlacedTileTriggerConditions#<init>(Item,Tile,int,int,int,int)	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#<init>(String,JSONObject)	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#getCompletionTime()	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#isCompleted()	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#markAsCompleted(boolean,LocalDateTime)	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#registerCriterion()	-	-	missing
+minicraft.util.AdvancementElement.ElementCriterion#reset()	-	-	missing
+minicraft.util.AdvancementElement.ElementRewards#<init>(ArrayList<Item>,ArrayList<Recipe>)	-	-	missing
+minicraft.util.AdvancementElement.ElementRewards#getItems()	-	-	missing
+minicraft.util.AdvancementElement.ElementRewards#getRecipe()	-	-	missing
+minicraft.util.Quest#<init>(String,String,Map<String,ElementCriterion>,AdvancementElement.ElementRewards,Set<HashSet<String>>,String,HashMap<String,ElementCriterion>,Set<HashSet<String>>)	-	-	missing
+minicraft.util.Quest#getParent()	-	-	missing
+minicraft.util.Quest#getSeries()	-	-	missing
+minicraft.util.Quest#isUnlockable()	-	-	missing
+minicraft.util.Quest#update()	-	-	missing
+minicraft.util.Quest#update0()	-	-	missing
+minicraft.util.Quest.QuestSeries#<init>(String,String,Map<String,AdvancementElement.ElementCriterion>,AdvancementElement.ElementRewards,Set<HashSet<String>>,Map<String,Quest>,HashMap<String,ElementCriterion>,Set<HashSet<String>>)	-	-	missing
+minicraft.util.Quest.QuestSeries#checkIsCompleted()	-	-	missing
+minicraft.util.Quest.QuestSeries#getSeriesQuests()	-	-	missing
+minicraft.util.Quest.QuestSeries#update()	-	-	missing
 minicraft.util.Simplex#<init>()	-	-	missing
 minicraft.util.Simplex#<init>(long)	-	-	missing
 minicraft.util.Simplex#fastFloor(double)	-	-	missing
@@ -1001,3 +1166,5 @@ minicraft.util.Simplex#noise4_ImproveXYZ_ImproveXZ(double,double,double,double)	
 minicraft.util.Simplex#noise4_ImproveXY_ImproveZW(double,double,double,double)	-	-	missing
 minicraft.util.Simplex#noise4_UnskewedBase(double,double,double,double)	-	-	missing
 minicraft.util.Simplex#setSeed(long)	-	-	missing
+minicraft.util.TutorialElement#<init>(String,String,Map<String,AdvancementElement.ElementCriterion>,ElementRewards)	-	-	missing
+minicraft.util.TutorialElement#update()	-	-	missing

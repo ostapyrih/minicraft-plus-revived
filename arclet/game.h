@@ -1,19 +1,20 @@
 #pragma once
 #include "world.h"
 #include "recipes.h"
+#include "interaction.h"
 namespace play {
 using namespace world;
 constexpr int MAX_EDITS=192,MAX_MOBS=5,NR=int(sizeof(recipes)/sizeof(Recipe));
 struct Edit {int16_t x,y;uint8_t depth;Tile tile;};
-struct Mob {int16_t x,y;uint8_t depth,kind,hp;};
+struct Mob {int16_t x,y;uint8_t depth,kind,hp,hurtTime;int8_t kx,ky;};
 struct State{
  uint32_t version,seed,turn,rng;int16_t x,y;int8_t dx,dy;uint8_t depth,hp;
  uint16_t items[ITEM_COUNT],count; Edit edits[MAX_EDITS];Mob mobs[MAX_MOBS];
- int16_t hitX,hitY;uint8_t hitD,damage,steps;
+ int16_t hitX,hitY;uint8_t hitD,damage,steps,hunger,stamina;
 };
 static_assert(sizeof(State)<2048,"small persistent state");
 inline bool valid(const State&s){
- if(s.version!=1||s.count>MAX_EDITS||s.depth>3||s.hp>10||s.hp==0|| (s.dx*s.dx+s.dy*s.dy)!=1)return false;
+ if(s.version!=2||s.count>MAX_EDITS||s.depth>3||s.hp>10||s.hp==0||s.hunger>10||s.stamina>10|| (s.dx*s.dx+s.dy*s.dy)!=1)return false;
  for(unsigned i=0;i<s.count;i++)if(s.edits[i].depth>3||s.edits[i].tile>=TILE_COUNT)return false;
  for(auto&m:s.mobs)if(m.depth>3||m.kind>2||m.hp>20)return false;
  return true;
@@ -30,7 +31,7 @@ inline unsigned random(State&s,unsigned bound){uint32_t a=s.rng;a^=a<<13;a^=a>>1
 struct Game {
  State s{};Cache cache{};
  const char* msg="D-pad move  A use  B bag";bool dirty=false;
- void start(uint32_t seed=0x100){s={};s.version=1;s.seed=seed;s.rng=seed|1;s.hp=10;s.dy=1;cache.clear();
+ void start(uint32_t seed=0x100){s={};s.version=2;s.seed=seed;s.rng=seed|1;s.hp=10;s.stamina=s.hunger=10;s.dy=1;cache.clear();
  // Deterministic landing and stair link keep unlucky generation from stranding a new game.
  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)set(s,x,y,0,grass);
  for(int x=-1;x<=1;x++)set(s,x,2,0,tree);
@@ -42,6 +43,11 @@ struct Game {
  bool traversable(int x,int y){return x>=-32000&&x<=32000&&y>=-32000&&y<=32000&&pass(tile(x,y,s.depth),s.items[Iboat]);}
  void tick(){
   ++s.turn;dirty=true;
+  if(s.turn%4==0&&s.stamina<10)++s.stamina;
+  if(s.turn%32==0&&s.hunger)--s.hunger;
+  if(s.turn%16==0&&s.hunger>5&&s.hp<10){rules::Combat v{int(s.hp),0,0,0,false};rules::heal(v,1,10);s.hp=v.hp;}
+  for(auto&m:s.mobs)if(m.hurtTime)--m.hurtTime;
+  if(s.turn%25==0&&s.damage){int damaged=s.damage;rules::recover(damaged);s.damage=damaged;}
   if(s.turn%24==0){for(auto &m:s.mobs){if(m.hp&&m.depth==s.depth&&((m.x-s.x)*(int64_t(m.x)-s.x)+(m.y-s.y)*(int64_t(m.y)-s.y))>400)m.hp=0;
    if(!m.hp){int x=s.x+int(random(s,13))-6,y=s.y+int(random(s,9))-4;if((x!=s.x||y!=s.y)&&traversable(x,y)&&!mob(x,y)){uint8_t k=s.depth||s.turn%160>80?1+random(s,2):0;m={int16_t(x),int16_t(y),s.depth,k,uint8_t(k==0?3:6)};}break;}}}
   if(s.turn%3)return;
@@ -58,7 +64,7 @@ struct Game {
  bool make(unsigned i){if(i>=unsigned(NR)||(recipes[i].station&&!station())){msg="Need workbench";return false;}if(!craft(s,recipes[i])){msg="Need materials";return false;}msg=names[recipes[i].out];tick();return true;}
  bool useItem(Item item){
   if(!s.items[item])return false;
-  if(item==Iapple){if(s.hp>=10)return false;s.hp=s.hp+2>10?10:s.hp+2;}
+  if(item==Iapple){int count=s.items[item],h=s.hunger,st=s.stamina;if(!rules::eat(count,h,st,1,false,false))return false;s.hunger=h;s.stamina=st;s.items[item]=count;msg="Ate apple";tick();return true;}
   else{Tile t=item==Iworkbench?workbench:item==Iplank?floorplank:item==Iplankwall?wallplank:item==Iwooddoor?door:item==Iwoodfence?fence:item==Itorch?torch:item==Iacorn?tree:TILE_COUNT;
    if(t==TILE_COUNT)return false;int x=s.x+s.dx,y=s.y+s.dy;Tile old=tile(x,y,s.depth);
    if(mob(x,y)||(old!=grass&&old!=dirt&&old!=sand&&old!=asheddirt))return false;
@@ -72,7 +78,9 @@ struct Game {
  bool action(){
   int x=s.x+s.dx,y=s.y+s.dy,d=s.depth;Tile t=tile(x,y,d);
   if(auto*m=mob(x,y)){int hit=s.items[Irocksword]?5:s.items[Iwoodsword]?3:1;
-    m->hp=m->hp>hit?m->hp-hit:0;if(!m->hp&&m->kind==2)give(s,Islime,1);msg=m->hp?"Hit":"Defeated";tick();return true;}
+    rules::Combat v{m->hp,m->hurtTime,m->kx,m->ky,false};rules::doHurt(v,hit,s.dx,s.dy);
+    m->hp=v.hp<0?0:v.hp;m->hurtTime=v.hurtTime;m->kx=v.kx;m->ky=v.ky;
+    if(v.hurtTime==10&&v.kx+v.ky){int mx=m->x+(v.kx>0)-(v.kx<0),my=m->y+(v.ky>0)-(v.ky<0);if(traversable(mx,my)&&!mob(mx,my)){m->x=mx;m->y=my;}}if(!m->hp&&m->kind==2)give(s,Islime,1);msg=m->hp?"Hit":"Defeated";tick();return true;}
   if(t==stairsdown||t==stairsup)return takeStairs(t,x,y);
   Tile under=tile(s.x,s.y,d);if((under==stairsdown||under==stairsup)&&pass(t,false))return takeStairs(under,s.x,s.y);
   if(t==door||t==opendoor){if(!set(s,x,y,d,t==door?opendoor:door))return false;tick();return true;}
@@ -82,15 +90,18 @@ struct Game {
   if(ore&&!s.items[Iwoodpickaxe]&&!s.items[Irockpickaxe]){msg="Need pickaxe";return false;}
   if(s.hitX!=x||s.hitY!=y||s.hitD!=d){s.damage=0;s.hitX=x;s.hitY=y;s.hitD=d;}
   int hit=wood?(s.items[Iwoodaxe]?8:4):(s.items[Irockpickaxe]?12:s.items[Iwoodpickaxe]?8:2);
-  int limit=wood?20:stone?50:30;
-  if(s.damage+hit>=limit){
-   if(!set(s,x,y,d,wood?grass:dirt)){msg="World edit limit";return false;}s.damage=0;
-   if(wood){give(s,Iwood,1+random(s,3));give(s,Iacorn,random(s,3));}
-   else if(stone){bool pick=s.items[Iwoodpickaxe]||s.items[Irockpickaxe];give(s,Istone,pick?2+random(s,3):1);if(pick)give(s,Icoal,random(s,3));}
-   else give(s,t==ironore?Iironore:t==goldore?Igoldore:Igem,2+random(s,2));
-   msg=wood?"Got wood":stone?"Got stone":"Got ore";
-  }else{s.damage+=hit;msg=wood?"Chopping":"Mining";}
-  if(wood&&random(s,100)==0)give(s,Iapple,1);
+  if(wood||stone){
+   auto impact=wood?rules::treeHurt(s.damage,hit,false,random(s,100)):
+     rules::rockHurt(s.damage,hit,false,s.items[Iwoodpickaxe]||s.items[Irockpickaxe],false,random(s,3));
+   if(impact.replace>=0&&!set(s,x,y,d,impact.replace==0?grass:dirt)){msg="World edit limit";return false;}
+   s.damage=impact.data;
+   static const Item dropItem[]={Iapple,Iwood,Iacorn,Istone,Icoal};
+   for(int i=0;i<impact.nd;i++){auto e=impact.drops[i];give(s,dropItem[e.id],e.min+random(s,1+e.max-e.min));}
+   msg=impact.replace>=0?(wood?"Got wood":"Got stone"):(wood?"Chopping":"Mining");
+  }else{
+    if(s.damage+hit>=30){if(!set(s,x,y,d,dirt)){msg="World edit limit";return false;}s.damage=0;give(s,t==ironore?Iironore:t==goldore?Igoldore:Igem,2+random(s,2));msg="Got ore";}
+    else {s.damage+=hit;msg="Mining";}
+  }
   tick();return true;
  }
 };

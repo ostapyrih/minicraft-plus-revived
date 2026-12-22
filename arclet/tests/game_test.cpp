@@ -1,0 +1,27 @@
+#include "../legacy_save.h"
+#include <cassert>
+#include <cstring>
+#include <cstdio>
+using namespace play;
+int main(){
+ Game g;g.start(256);assert(valid(g.s));
+ // Smallest console: blocked move still turns to face the target.
+ assert(g.move(0,1));assert(!g.move(0,1));for(int i=0;i<5;i++)assert(g.action());
+ assert(g.tile(0,2,0)==grass&&g.s.items[Iwood]>=1);
+ g.s.items[Iwood]=20;assert(g.make(0));assert(g.s.items[Iworkbench]==1);assert(!g.make(9));
+ g.s.dx=0;g.s.dy=1;assert(g.useItem(Iworkbench));assert(g.station());assert(g.make(9));assert(g.s.items[Iwoodpickaxe]==1);
+ // A real slot matters: do not spend a stack when a tile cannot be changed.
+ g.s.items[Iplank]=5;assert(!g.useItem(Iplank));assert(g.s.items[Iplank]==5);
+ assert(g.takeStairs(stairsdown,2,0));assert(g.s.depth==1&&g.tile(2,0,1)==stairsup);
+ assert(g.takeStairs(stairsup,2,0));assert(g.s.depth==0&&g.tile(2,0,0)==stairsdown);
+ for(int x=-67;x<68;x+=7)for(int y=-67;y<68;y+=9){auto a=g.cache.read(256,x,y,0);
+   g.cache.read(256,x+16,y+8,0);assert(g.cache.read(256,x,y,0)==a);}
+ State full=g.s;for(int i=0;full.count<MAX_EDITS;i++)assert(set(full,100+i,100,0,grass));
+ State before=full;assert(!set(full,-100,-100,0,rock));assert(!memcmp(&before,&full,sizeof(full)));
+ auto broken=g.s;broken.count=999;assert(!valid(broken));broken=g.s;broken.depth=9;assert(!valid(broken));
+ V1State v{};v.version=1;v.seed=978;v.x=42;v.dy=1;v.hp=6;v.items[Iwood]=33;
+ v.count=1;v.edits[0]={-65,64,1,dirt};v.mobs[0]={3,-3,1,1,5};State migrated{};
+ assert(migrate(v,migrated)&&migrated.x==42&&migrated.items[Iwood]==33&&migrated.seed==978&&migrated.edits[0].x==-65&&migrated.mobs[0].hp==5&&migrated.hunger==10);
+ v.count=999;assert(!migrate(v,migrated));
+ puts("PASS: harvest, workbench gating, placement, paired stairs, cache eviction, bounded edits, corrupt/legacy saves.");
+}

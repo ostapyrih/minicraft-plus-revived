@@ -1,0 +1,49 @@
+# Minicraft+ for Arclet (playable development port)
+
+Upstream: [Minicraft+ main at 65420db4](https://github.com/MinicraftPlus/minicraft-plus-revived/tree/65420db46b8a32fdc81182d1eb7468e959051671). The original Java game, artwork, credits and license remain in the fork. This is native C++17 for the Arclet game ABI; **not a Java wrapper or a complete recreation of desktop Minicraft+**.
+
+## Play / build
+
+Open **`arclet/`** in Arclet Studio, not the Java project root. With the Arclet SDK 0.2.1 payload and toolchain installed:
+
+```sh
+python -m pip install Pillow
+python arclet/tools/prepare.py build       # regenerate sprites/rule tables, then native .arc
+python arclet/tools/prepare.py bundle      # reproducible .arcb source package
+arclet-studio sim arclet --display mono --window
+arclet-studio sim arclet --display color --window
+```
+
+With a saved checkout but no Python imaging package, the pinned generated headers already work for **standard Studio Build/Run**. To refresh after changing source art, use the project build command above. The source bundle alone can be built with the SDK's standard build action; original-art regeneration requires the full fork. Use a developer/test key offline; no production signing or Store upload is needed.
+
+- D-pad: move or turn toward an obstacle. A: harvest/attack, use stairs or a door. B: crafting/bag, or close. Left/right switches tabs, up/down chooses, A crafts/uses.
+- Walk one tile down from spawn, then press A facing the tree until it drops wood. In crafting, choose **plank** to make two planks from one wood. In the bag you can place a plank on open ground in front of you. A workbench takes 10 wood; place it and stand adjacent for pickaxes, swords or a boat.
+- Stairs two tiles right of spawn lead to the first cave. D-pad facing blocked terrain + A mines; a pickaxe is needed for ore. Surface, iron, gold and gem/lava cave levels have native terrain rules; sky and dungeon progression are not playable.
+- Local saves include position/depth, inventory, terrain edits, mobs and RNG. Exiting and restarting reloads them; game IDs/save namespace are shared on both displays. The pre-Color checkpoint's v1 save is migrated, not deleted. These are **not desktop Java saves**.
+
+## Displays / assets
+
+The shared core is `game.h`; the sole presentation adapter is `main.cpp`. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. The current gameplay subset uses 59 upstream frames, 72 RGB565 colors. These are not counts of all desktop game artwork.
+
+## What matches, and what does not
+
+The runtime calculates pinned upstream's 3D OpenSimplex noise on demand instead of retaining the desktop heap's full noise planes. It uses surface, river/bank, forest, desert, rock and multiple cave biome formulas. To ensure safe, reproducible spawning, this port adds a landing/stair link and substitutes a seeded coordinate roll for upstream's wall-clock stair roll. **Same Java seed does not guarantee the same world or save.** Flowers retain their subtype in the generation result but currently share artwork. Tile view is cached; crossing a cache boundary does not change the terrain.
+
+Currently playable: exploration, harvesting, 13 recipes, adjacency-gated workbench crafting, resource placement, doors, three cave depths, basic hostile/passive mobs, combat, and persistent terrain edits. Cheats, tool durability, full hunger/stamina timing, complete inventory stacks/overflow, entity/stat variants, all crops, furniture, quests, bosses, dungeon/sky, multiplayer and desktop-equivalent win progression are **not** complete. Current limits: 5 active mobs, 192 changed tiles including spawn edits, tile-coordinate range ±32,000; a full edit list refuses new edits rather than overwriting old ones. Attacks/movement advance simplified world time, not the desktop 60Hz simulation. Color/Mono FPS on physical hardware is not measured.
+
+## Verify
+
+```sh
+python arclet/tools/prepare.py check             # detect stale assets or generated rules
+python arclet/tests/assets_test.py               # frame boundaries, masks, palette
+python arclet/tests/parity.py                    # real Java vs native units + scoped coverage
+c++ -std=c++17 arclet/tests/game_test.cpp -o /tmp/minicraft-tests && /tmp/minicraft-tests
+python arclet/tests/profiles.py PATH/TO/STUDIO_GAME_SIMULATOR
+```
+
+`parity.py` needs JDK 17+ (the compiler module), C++17 and Python/Pillow. It parses the pinned Java client source **before** checking the inventory, compiles upstream code, feeds the same serialized inputs/states to native functions, and checks return values plus relevant mutations. The separate `mechanics.py` harness compiles unmodified selected Java method bodies with controlled clock/RNG and recording level/inventory/platform boundaries. It does not claim the whole Java client ran. Numeric climate comparisons use an explicit tolerance; inventory, tile/data, loot events, health/cooldown and knockback compare exactly. Missing expected pairs or inventory drift fail the command. Regeneration is a separate explicit `--inventory` action.
+
+See [parity-inventory.tsv](tests/parity-inventory.tsv) for **each in-scope** Java declaration, native counterpart, evidence key and status, and [parity-excluded.tsv](tests/parity-excluded.tsv) for the separate **SDK replacements** and other out-of-scope declarations. The denominator is conservative: named methods/constructors from the single-player Java client, including missing mechanics. It is not a percentage of playable content. Camera, sprite timing, input decisions and save/load meaning are *not* waived with the SDK drawing/storage APIs. A passing pair establishes only the listed input domain, not all inputs; native save compatibility and full-platform behavior are separate tests.
+
+The Studio scenario boots fresh Mono/Color, walks, harvests, crafts, switches bag tab, quits and relaunches. It verifies exact player state, visible canvas/colors and the reloaded frame. A host simulation is **not** a physical-device/QEMU performance result. No production release or Store upload.
+
