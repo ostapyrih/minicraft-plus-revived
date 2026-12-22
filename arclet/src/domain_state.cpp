@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/chests.h"
+#include "domain/food.h"
 #include "domain/level_features.h"
 #include "domain/state.h"
 
@@ -15,7 +16,7 @@ bool valid(const State &s) {
         if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
             return false;
     for (auto &m : s.mobs)
-        if (!validLayer(m.depth) || m.kind > 3 || m.hp > 20)
+        if (!validLayer(m.depth) || m.kind > ClippedSheep || m.hp > 20)
             return false;
     return validPatches(s.patches) && validChests(s) && validWizard(s.wizard) && validPlots(s) && validKnight(s.knight) && (s.knight.phase==KnightPhase::Statue || s.wizard.phase==WizardPhase::Beaten);
 }

@@ -35,3 +35,7 @@ leatherarmor
 ironarmor
 goldarmor
 gemarmor
+loom
+string
+whitewool
+shears

@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/husbandry.h"
 #include "domain/food.h"
 #include "domain/chests.h"
 #include "domain/state.h"
@@ -37,6 +38,7 @@ Gear gear(Item i) {
         return {Axe, 3};
     case Igemaxe:
         return {Axe, 4};
+    case Ishears:return {Shears,0};
     case Iwoodhoe: return {Hoe,0};
     case Iwoodshovel:
         return {Shovel, 0};
@@ -67,7 +69,7 @@ void give(State &s, Item i, int n) {
 }
 
 bool Game::station(unsigned type) {
-    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : ovenstation;
+    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : type==5 ? loomstation : ovenstation;
     return !type || tile(s.x + 1, s.y, s.depth) == target || tile(s.x - 1, s.y, s.depth) == target ||
            tile(s.x, s.y + 1, s.depth) == target || tile(s.x, s.y - 1, s.depth) == target;
 }
@@ -100,6 +102,7 @@ bool Game::make(unsigned i) {
         notice = i >= unsigned(NR)         ? Notice::NoRecipe
                  : recipes[i].station == 2 ? Notice::NeedFurnace
                  : recipes[i].station == 3 ? Notice::NeedAnvil
+                 : recipes[i].station == 5 ? Notice::NeedLoom
                  : recipes[i].station == 4 ? Notice::NeedOven
                                            : Notice::NeedWorkbench;
         return false;
@@ -117,6 +120,7 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (item==Ishears)return shearInFront(*this);
     if (item == Iobsidianheart) {
         auto used = useHeart(s.hearts, s.hp, s.items[item], false);
         if (used != HeartUse::Used) {
@@ -147,6 +151,7 @@ bool Game::useItem(Item item) {
     } else {
         Tile t = item == Ichest       ? chesttile
                  : item == Iworkbench ? workbench
+                 : item == Iloom ? loomstation
                  : item == Ifurnace   ? furnacestation
                  : item == Ioven      ? ovenstation
                  : item == Ianvil     ? anvilstation

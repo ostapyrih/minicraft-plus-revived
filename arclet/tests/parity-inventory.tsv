@@ -298,7 +298,7 @@ minicraft.entity.mob.Player#use(Rectangle)	-	-	missing
 minicraft.entity.mob.Sheep#<init>()	-	-	missing
 minicraft.entity.mob.Sheep#<init>(DyeItem.DyeColor)	-	-	missing
 minicraft.entity.mob.Sheep#die()	-	-	missing
-minicraft.entity.mob.Sheep#interact(Player,Item,Direction)	-	-	missing
+minicraft.entity.mob.Sheep#interact(Player,Item,Direction)	play::shearWhiteSheep	-	partial: non-dye cases compared to Java; sheep dye colors missing
 minicraft.entity.mob.Sheep#tick()	-	-	missing
 minicraft.entity.mob.Skeleton#<init>(int)	-	-	missing
 minicraft.entity.mob.Skeleton#die()	-	-	missing

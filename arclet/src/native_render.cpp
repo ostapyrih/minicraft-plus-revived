@@ -8,6 +8,8 @@ const char *Screen::message() const {
     if (hint)
         return hint;
     switch (game.notice) {
+    case Notice::NeedLoom:return "Need loom";
+    case Notice::Sheared:return "Sheared wool";
     case Notice::HealthLimit: return "HP already at max";
     case Notice::KnightHallEntry:return "Obsidian Hall";
     case Notice::StatueTapped:return "The statue stirs";
@@ -171,7 +173,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -181,7 +183,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -235,13 +237,13 @@ void Screen::draw() {
                 if (x >= 0 && x < W && y >= 0 && y < rows * cell)
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
-                                      : m.kind == 3 ? art::cow
+                                      : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
                                                     : art::slime)
                                    : (m.kind == 0   ? colorart::pig
                                       : m.kind == 1 ? colorart::zombie
-                                      : m.kind == 3 ? colorart::cow
+                                      : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
-                              0, x, y);
+                              m.kind==5 ? 4 : 0, x, y);
             }
         }
         if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){

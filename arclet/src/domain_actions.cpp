@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/husbandry.h"
 
 namespace play {
 bool Game::move(int dx, int dy) {
@@ -48,6 +49,7 @@ bool Game::action() {
     Tile t = tile(x, y, d);
     if (wizardAt(*this, x, y))
         return strikeWizard(*this);
+    if(shearInFront(*this))return true;
     if (auto *m = mob(x, y))
         return strike(*m);
     if (t == stairsdown || t == stairsup)
@@ -65,7 +67,7 @@ bool Game::action() {
         tick();
         return true;
     }
-    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation) {
+    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation) {
         notice = Notice::BCrafting;
         return false;
     }
