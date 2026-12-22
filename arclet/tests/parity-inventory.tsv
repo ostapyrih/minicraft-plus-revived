@@ -621,7 +621,7 @@ minicraft.level.LevelGen#<init>(int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int,int)	-	-	missing
 minicraft.level.LevelGen#<init>(int,int,int,int,int,int)	-	-	missing
-minicraft.level.LevelGen#advanceChunk(ChunkManager,int,int,int,long)	-	-	partial: lazy per-tile calculation; no function pair
+minicraft.level.LevelGen#advanceChunk(ChunkManager,int,int,int,long)	world::expansion::sample	-	partial: lazy per-tile calculation; no function pair
 minicraft.level.LevelGen#createAndValidateMap(int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateChunk(ChunkManager,int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)	-	-	missing
@@ -655,7 +655,7 @@ minicraft.level.biome.Biomes#initBiomeList()	-	-	missing
 minicraft.level.biome.Biomes.BiomeCollection#<init>()	-	-	missing
 minicraft.level.biome.Biomes.BiomeCollection#addBiome(String,Biome)	-	-	missing
 minicraft.level.biome.Biomes.BiomeCollection#getBiome(String)	-	-	missing
-minicraft.level.biome.Biomes.BiomeCollection#getClosestBiome(LevelNoise,int,int)	-	-	missing
+minicraft.level.biome.Biomes.BiomeCollection#getClosestBiome(LevelNoise,int,int)	world::expansion::closest	closestBiome	paired
 minicraft.level.biome.DesertBiome#<init>()	-	-	missing
 minicraft.level.biome.DesertBiome#generate(ChunkManager,int,int)	world::biomeCell	tileDesert	paired
 minicraft.level.biome.DungeonBiome#<init>()	-	-	missing

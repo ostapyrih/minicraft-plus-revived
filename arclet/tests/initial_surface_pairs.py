@@ -57,7 +57,7 @@ for(int y=64*oy;y<64*oy+128;y++)for(int x=64*ox;x<64*ox+128;x++){out.writeByte(m
 }out.flush();}}''')
         subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',cls,*files],check=True)
         src=HERE.parent/'src';exe=d/'native'
-        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-O2','-ffp-contract=off','-I',src,src/'domain_initial_surface.cpp',HERE/'initial_surface_driver.cpp','-o',exe],check=True)
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-O2','-ffp-contract=off','-I',src,src/'domain_initial_surface.cpp',src/'domain_level_random.cpp',HERE/'initial_surface_driver.cpp','-o',exe],check=True)
         args=''.join(' '.join(map(str,row))+'\n' for row in corpus).encode()
         gold=subprocess.check_output(['java','-cp',cls,'minicraft.level.LevelGen'],input=args)
         native=subprocess.check_output([exe],input=args)

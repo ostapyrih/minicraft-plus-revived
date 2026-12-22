@@ -1,31 +1,9 @@
 #include "domain/initial_surface.h"
+#include "domain/level_random.h"
 #include "generated/noise.h"
 
 namespace world::initial {
 namespace {
-// java.util.Random as used for level generation only; no system-specific RNG calls.
-class LevelRandom {
-    uint64_t v;
-    uint32_t bits(unsigned n) {
-        v=(v*0x5deece66dULL+11)&0xffffffffffffULL;
-        return uint32_t(v>>(48-n));
-    }
-public:
-    explicit LevelRandom(uint64_t seed):v((seed^0x5deece66dULL)&0xffffffffffffULL) {}
-    uint64_t nextLong() {
-        uint64_t high=bits(32);
-        uint32_t low=bits(32);
-        return (high<<32)+low-((low>>31)?(uint64_t(1)<<32):0);
-    }
-    int bound(uint32_t n) {
-        if (!(n&(n-1))) return int(uint64_t(n)*bits(31)>>31);
-        for (;;) {
-            uint32_t b=bits(31),r=b%n;
-            if (b-r+n-1<0x80000000u) return int(r);
-        }
-    }
-    int diff(int n) { int a=bound(n); return a-bound(n); }
-};
 enum Material:uint8_t { Grass, Water, Rock, Sand, Tree, Cactus, Stairs, Lava, Flower };
 constexpr Tile materials[]={grass,water,rock,sand,tree,cactus,stairsdown,lava,flower};
 constexpr int S=ChunkSide;
