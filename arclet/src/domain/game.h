@@ -1,0 +1,52 @@
+#pragma once
+#include "state.h"
+namespace play {
+enum class Notice {
+    AteApple,
+    BCrafting,
+    Chopping,
+    Ready,
+    Defeated,
+    FaceATreeOrRock,
+    GotStone,
+    GotWood,
+    Hit,
+    MinedOre,
+    Mining,
+    NeedAnvil,
+    NeedFurnace,
+    NeedMaterials,
+    NeedPickaxe,
+    NeedWorkbench,
+    NoRecipe,
+    RecoveringStamina,
+    Respawned,
+    Surface,
+    Underground,
+    Used,
+    WorldEditLimit,
+    Crafted
+};
+struct Game {
+    State s{};
+    Cache cache{};
+    Notice notice = Notice::Ready;
+    Item resultItem = Iwood;
+    bool dirty = false;
+    void start(uint32_t seed = 0x100);
+    Tile tile(int x, int y, int d);
+    bool station(unsigned type = 1);
+    Item best(rules::Tool kind) const;
+    void finishWear(Item i, int remain);
+    Mob *mob(int x, int y);
+    bool traversable(int x, int y);
+    void tick();
+    bool move(int dx, int dy);
+    bool make(unsigned i);
+    bool useItem(Item item);
+    bool takeStairs(Tile t, int x, int y);
+    bool action();
+    bool strike(Mob &target);
+    bool harvest(Tile t, int x, int y, int d);
+};
+} // namespace play

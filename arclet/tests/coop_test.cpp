@@ -1,4 +1,4 @@
-#include "../coop.h"
+#include "coop/wire.h"
 #include <cassert>
 #include <cstdio>
 using namespace coop;

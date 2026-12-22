@@ -1,0 +1,11 @@
+// Generated WASM-only bridge; native compiles each of these separately.
+#include "../src/coop_authority.cpp"
+#include "../src/coop_wire.cpp"
+#include "../src/domain_actions.cpp"
+#include "../src/domain_combat.cpp"
+#include "../src/domain_harvest.cpp"
+#include "../src/domain_interactions.cpp"
+#include "../src/domain_items.cpp"
+#include "../src/domain_state.cpp"
+#include "../src/domain_tools.cpp"
+#include "../src/domain_world.cpp"

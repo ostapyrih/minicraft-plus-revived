@@ -1,0 +1,161 @@
+#include "adapters/screen.h"
+#include "storage/online_catalog.h"
+
+namespace handheld {
+int Screen::count() const {
+    switch (mode) {
+    case Slots:
+    case TestRooms:
+        return 3;
+    case OnlineMenu:
+        return 4;
+    default:
+        return 2;
+    }
+}
+
+void Screen::page(int n) {
+    mode = n;
+    selection = 0;
+}
+
+void Screen::info(const char *msg, int back) {
+    detail = msg;
+    returnTo = back;
+    page(Info);
+}
+
+void Screen::startConnection(int choice) {
+    if (network.begin(game, choice)) {
+        mode = 4;
+    } else {
+        mode = 4;
+    }
+}
+
+void Screen::menuInput(bool u, bool d, bool l, bool r) {
+    bool a = arc::pressed(ARC_BTN_A), b = arc::pressed(ARC_BTN_B);
+    if (mode == Info) {
+        if (b || a)
+            page(returnTo);
+        return;
+    }
+    if (mode == JoinCode) {
+        if (b) {
+            page(OnlineMenu);
+            return;
+        }
+        if (l || r)
+            codeIndex = (codeIndex + (r ? 1 : 11)) % 12;
+        if (u || d) {
+            static const char sym[] = "0123456789abcdef";
+            int j = 0;
+            while (j < 16 && sym[j] != code[codeIndex])
+                ++j;
+            code[codeIndex] = sym[(j + (u ? 1 : 15)) % 16];
+        }
+        if (a) {
+            network.inviteCode(code);
+            startConnection(3);
+        }
+        return;
+    }
+    if (b) {
+        if (mode == Pause) {
+            page(0);
+            return;
+        }
+        if (mode == Slots)
+            page(hostingSlot ? Near : Home);
+        else if (mode == Near || mode == OnlineMenu)
+            page(Multi);
+        else if (mode == TestRooms)
+            page(OnlineMenu);
+        else
+            page(Home);
+        return;
+    }
+    if (u || d)
+        selection = (selection + (d ? 1 : -1) + count()) % count();
+    if (!a)
+        return;
+    switch (mode) {
+    case Home:
+        if (selection)
+            page(Multi);
+        else {
+            hostingSlot = false;
+            page(Slots);
+        }
+        break;
+    case Multi:
+        page(selection ? Near : OnlineMenu);
+        break;
+    case Near:
+        if (selection)
+            startConnection(1);
+        else {
+            hostingSlot = true;
+            page(Slots);
+        }
+        break;
+    case Slots:
+        if (!maps.select(selection, game)) {
+            info("Save unreadable", Slots);
+            break;
+        }
+        loadedWorld = true;
+        if (game.dirty && !maps.save(game)) {
+            info("Save failed", Slots);
+            break;
+        }
+        game.dirty = false;
+        if (hostingSlot)
+            startConnection(0);
+        else
+            page(0);
+        break;
+    case OnlineMenu:
+        if (selection < 2) {
+            persistent::Page result{};
+            auto catalog = persistent::productionCatalog();
+            persistent::ListedWorld spec{};
+            const auto state = selection ? catalog.make("New world", 0x100, 0, spec) : catalog.list(result);
+            if (state == persistent::Status::Unavailable)
+                info("Cloud not connected", OnlineMenu);
+            else
+                info("Catalog not ready", OnlineMenu);
+        } else if (selection == 2) {
+            codeIndex = 0;
+            page(JoinCode);
+        } else
+            page(TestRooms);
+        break;
+    case TestRooms:
+        if (selection == 1) {
+            codeIndex = 0;
+            page(JoinCode);
+        } else
+            startConnection(selection == 0 ? 2 : 4);
+        break;
+    case Pause:
+        if (!selection) {
+            page(0);
+            break;
+        }
+        if (network.step != coop::Client::Solo) {
+            network.stop(game);
+            page(network.step == coop::Client::Solo ? Home : 4);
+        } else {
+            if (game.dirty && !maps.save(game)) {
+                info("Save failed", Pause);
+                break;
+            }
+            game.dirty = false;
+            loadedWorld = false;
+            page(Home);
+        }
+        break;
+    }
+}
+} // namespace handheld

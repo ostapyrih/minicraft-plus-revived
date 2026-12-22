@@ -1,5 +1,5 @@
 // POSIX disk-backed fake of the future two Arclet services. No SDK/network calls.
-#include "../cloud_worlds.h"
+#include "storage/cloud_worlds.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>

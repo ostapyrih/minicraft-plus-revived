@@ -1,4 +1,5 @@
-#include "../game.h"
+#include "generated/biomes.h"
+#include "domain/game.h"
 #include <iostream>
 #include <iomanip>
 #include <cstring>

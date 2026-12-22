@@ -1,3 +1,4 @@
+from native_build import source_args
 """Fresh Mono launch -> harvest/craft -> exit -> second process with same save."""
 from pathlib import Path
 import tempfile,subprocess,sys
@@ -14,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(files)==6 and len({f.read_bytes() for f in files})>=5
     with Image.open(files[0]) as im:assert im.size==(128,64) and len(im.convert('L').getcolors(256))==2
     state=next(saves.glob('*.named'));prior=state.read_bytes()
-    exe=t/'probe';subprocess.run(['c++','-std=c++17',str(here/'save_probe.cpp'),'-o',exe],check=True)
+    exe=t/'probe';subprocess.run(['c++','-std=c++17',*source_args(),str(here/'save_probe.cpp'),'-o',exe],check=True)
     subprocess.run([exe,state],check=True)
     run(t/'again',3,('2',));assert state.read_bytes()==prior
     assert Image.open(t/'again/frame_00002.png').tobytes()==Image.open(files[-1]).tobytes()

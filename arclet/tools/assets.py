@@ -65,4 +65,4 @@ def output(path,data,check):
     else:path.write_bytes(data.encode())
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');args=p.parse_args()
-    output(ROOT/'arclet/art.h',render(),args.check)
+    output(ROOT/'arclet/src/generated/art.h',render(),args.check)

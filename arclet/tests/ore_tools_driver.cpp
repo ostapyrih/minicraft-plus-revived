@@ -1,4 +1,4 @@
-#include "../tool_rules.h"
+#include "domain/tool_rules.h"
 #include <iostream>
 using namespace rules;
 int main(){char op;int a,b,c,d,e,f,g;while(std::cin>>op>>a>>b>>c>>d>>e>>f>>g){

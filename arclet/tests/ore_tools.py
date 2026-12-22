@@ -1,3 +1,4 @@
+from native_build import source_args
 """Differential Java methods on controlled ore, RNG, tool and entity fixtures."""
 import subprocess,re,itertools
 from mechanics import H,method
@@ -39,7 +40,7 @@ int attack=op.equals("T")?tool.getAttackDamageBonus(entity):player.getAttackDama
 }}}}'''
     src=re.sub(r'RULE_([ODPGTA])',lambda m:method(*pairs[m.group(1)][2:]),program)
     j=t/'OreTest.java';j.write_text(src);cc=t/'native-ore-tools'
-    subprocess.run(['c++','-std=c++17','-O2',str(H/'ore_tools_driver.cpp'),'-o',cc],check=True)
+    subprocess.run(['c++','-std=c++17',*source_args(),'-O2',str(H/'ore_tools_driver.cpp'),'-o',cc],check=True)
     corpus=[]
     def add(op,*v):corpus.append(op+' '+' '.join(str(x) for x in v))
     for prior,dmg,creative,kind,hard,drop in itertools.product((0,18,40),(0,1,16),(0,1),('iron','gem','cloud'),(0,3,9),(0,1)):add('O',prior,dmg,creative,int(kind=='cloud'),int(kind=='gem'),hard,drop)

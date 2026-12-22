@@ -23,4 +23,4 @@ def render():
     return '\n'.join(out+['}','',''])
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
-    output(ROOT/'arclet/colorart.h',render(),a.check)
+    output(ROOT/'arclet/src/generated/colorart.h',render(),a.check)

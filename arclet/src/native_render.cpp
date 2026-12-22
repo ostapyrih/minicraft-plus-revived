@@ -1,0 +1,250 @@
+#include "adapters/screen.h"
+#include "generated/art.h"
+#include "generated/colorart.h"
+#include <arclet/game_ui.h>
+
+namespace handheld {
+const char *Screen::message() const {
+    if (hint)
+        return hint;
+    switch (game.notice) {
+    case Notice::AteApple:
+        return "Ate apple";
+    case Notice::BCrafting:
+        return "B: crafting";
+    case Notice::Chopping:
+        return "Chopping";
+    case Notice::Ready:
+        return "D-pad move  A use  B bag";
+    case Notice::Defeated:
+        return "Defeated";
+    case Notice::FaceATreeOrRock:
+        return "Face a tree or rock";
+    case Notice::GotStone:
+        return "Got stone";
+    case Notice::GotWood:
+        return "Got wood";
+    case Notice::Hit:
+        return "Hit";
+    case Notice::MinedOre:
+        return "Mined ore";
+    case Notice::Mining:
+        return "Mining";
+    case Notice::NeedAnvil:
+        return "Need anvil";
+    case Notice::NeedFurnace:
+        return "Need furnace";
+    case Notice::NeedMaterials:
+        return "Need materials";
+    case Notice::NeedPickaxe:
+        return "Need pickaxe";
+    case Notice::NeedWorkbench:
+        return "Need workbench";
+    case Notice::NoRecipe:
+        return "No recipe";
+    case Notice::RecoveringStamina:
+        return "Recovering stamina";
+    case Notice::Respawned:
+        return "Respawned";
+    case Notice::Surface:
+        return "Surface";
+    case Notice::Underground:
+        return "Underground";
+    case Notice::Used:
+        return "Used";
+    case Notice::WorldEditLimit:
+        return "World edit limit";
+    case Notice::Crafted:
+        return names[game.resultItem];
+    }
+    return "";
+}
+
+void Screen::palette(const ArcSys *sys) {
+    if (!mono)
+        sys->gfx->palette(16, sizeof(colorart::palette) / sizeof(*colorart::palette), colorart::palette);
+}
+
+const char *Screen::label(int page, int i) {
+    static const char *home[] = {"Singleplayer", "Multiplayer"};
+    static const char *multi[] = {"Online", "Nearby (ESP-NOW)"};
+    static const char *near[] = {"Host a local map", "Join a nearby game"};
+    static const char *online[] = {"My online worlds", "Create online world", "Join an invitation",
+                                   "Temporary practice"};
+    static const char *tests[] = {"Create private room", "Join by room code", "Resume last room"};
+    static const char *pause[] = {"Return to game", "Save and leave"};
+    switch (page) {
+    case Home:
+        return home[i];
+    case Multi:
+        return multi[i];
+    case Near:
+        return near[i];
+    case OnlineMenu:
+        return online[i];
+    case TestRooms:
+        return tests[i];
+    case Pause:
+        return pause[i];
+    default:
+        return "";
+    }
+}
+
+void Screen::menuDraw() {
+    arc::game_ui::Painter ui(arc::sys());
+    int W = arc::width(), H = arc::height();
+    const char *title = mode == Home         ? "MINICRAFT+"
+                        : mode == Slots      ? "LOCAL WORLDS"
+                        : mode == Multi      ? "MULTIPLAYER"
+                        : mode == Near       ? "NEARBY"
+                        : mode == OnlineMenu ? "ONLINE"
+                        : mode == JoinCode   ? "INVITE ROOM CODE"
+                        : mode == TestRooms  ? "TEMPORARY PRACTICE"
+                        : mode == Pause      ? "PAUSED"
+                                             : "ONLINE WORLDS";
+    ui.label({1, 1, W - 2, 7}, title);
+    if (mode == Info) {
+        ui.label({1, 17, W - 1, 8}, detail);
+        ui.softkeys({0, H - 8, W, 8}, "", "B:back");
+        return;
+    }
+    if (mode == JoinCode) {
+        ui.label({2, 16, W - 4, 9}, code);
+        char caret[16];
+        for (int i = 0; i < codeIndex; i++)
+            caret[i] = ' ';
+        caret[codeIndex] = '^';
+        caret[codeIndex + 1] = 0;
+        ui.label({2, 26, W - 4, 9}, caret);
+        ui.label({2, 38, W - 4, 8}, "<> digit  ^v value");
+        ui.softkeys({0, H - 8, W, 8}, "A:join", "B:back");
+        return;
+    }
+    int first = selection < 3 ? 0 : selection - 2;
+    for (int i = first; i < count() && i < first + 3; i++) {
+        char txt[30];
+        if (mode == Slots)
+            snprintf(txt, sizeof txt, "Local %d: %s", i + 1, maps.exists(i) ? "Continue" : "Create");
+        else
+            snprintf(txt, sizeof txt, "%s", label(mode, i));
+        ui.button({1, 12 + (i - first) * (mono ? 10 : 17), W - 2, mono ? 10 : 17}, txt, i == selection);
+    }
+    if (mode == TestRooms)
+        ui.label({1, H - 15, W - 1, 7}, "No online save");
+    if (mode == Pause && network.playing && network.wasOnline)
+        ui.label({1, H - 15, W - 1, 7}, network.room);
+    ui.softkeys({0, H - 8, W, 8}, "A:select", mode == Home ? "" : "B:back");
+}
+
+const ArcSprite &Screen::sprite(Tile t) {
+    static const ArcSprite *const a[] = {
+        &art::grass,      &art::dirt,         &art::water,       &art::rock,        &art::tree,
+        &art::sand,       &art::stairsdown,   &art::ironore,     &art::goldore,     &art::gemore,
+        &art::lava,       &art::ashed,        &art::lapis,       &art::lavastone,   &art::hardrock,
+        &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
+        &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
+        &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
+        &art::floorplank, &art::furnace,      &art::anvil};
+    static const ArcSprite *const colors[] = {
+        &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
+        &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
+        &colorart::goldore,   &colorart::gemore,       &colorart::lava,        &colorart::ashed,
+        &colorart::lapis,     &colorart::lavastone,    &colorart::hardrock,    &colorart::flower,
+        &colorart::cactus,    &colorart::cloud,        &colorart::cloudcactus, &colorart::fall,
+        &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
+        &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
+        &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
+        &colorart::anvil};
+    static_assert(sizeof(colors) == sizeof(a));
+    static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
+    return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
+}
+
+void Screen::draw() {
+    const auto &s = game.s;
+    arc::clear(0);
+    int W = arc::width(), H = arc::height(), cols = W / cell, rows = (H - 8) / cell, cx = cols / 2,
+        cy = rows / 2;
+    if (mode >= Home) {
+        menuDraw();
+    } else if (mode == 4) {
+        arc::game_ui::Painter ui(arc::sys());
+        ui.label({1, 1, W - 2, 7}, "CO-OP CONNECTION");
+        ui.label({1, 16, W - 1, 7}, network.status());
+        char line[35];
+        if (network.step == coop::Client::Nearby) {
+            snprintf(line, sizeof line, "Room %08x  P:%x R:%x",
+                     unsigned(network.link.state == ARC_LOCAL_SEARCH ? network.link.rooms[network.pick]
+                                                                     : network.link.room),
+                     network.link.players, network.link.ready);
+            ui.label({1, 29, W - 1, 7}, line);
+        } else
+            ui.label({1, 29, W - 1, 7}, network.room);
+        ui.softkeys({0, H - 8, W, 8}, "A:select", "B:back");
+    } else if (!mode) {
+        for (int row = 0; row < rows; row++)
+            for (int col = 0; col < cols; col++) {
+                int x = s.x + col - cx, y = s.y + row - cy;
+                auto t = game.tile(x, y, s.depth);
+                auto &sp = sprite(t);
+                arc::draw(sp, t == water || t == lava ? (s.turn / 4) % sp.frames : 0, col * cell, row * cell);
+            }
+        for (auto &m : s.mobs) {
+            if (m.hp && m.depth == s.depth) {
+                int x = (m.x - s.x + cx) * cell, y = (m.y - s.y + cy) * cell;
+                if (x >= 0 && x < W && y >= 0 && y < rows * cell)
+                    arc::draw(mono ? (m.kind == 0   ? art::pig
+                                      : m.kind == 1 ? art::zombie
+                                                    : art::slime)
+                                   : (m.kind == 0   ? colorart::pig
+                                      : m.kind == 1 ? colorart::zombie
+                                                    : colorart::slime),
+                              0, x, y);
+            }
+        }
+        if (network.playing) {
+            for (unsigned seat = 0; seat < 4; seat++) {
+                if (seat == network.link.slot || network.sub.view.map[seat] >= 4)
+                    continue;
+                const auto &peer = network.sub.view.players[network.sub.view.map[seat]];
+                if (peer.depth != s.depth)
+                    continue;
+                int x = (peer.x - s.x + cx) * cell, y = (peer.y - s.y + cy) * cell;
+                if (x >= 0 && x < W && y >= 0 && y < rows * cell) {
+                    arc::draw(mono ? art::hero : colorart::hero, peer.dy > 0 ? 0 : peer.dy < 0 ? 1 : 2, x, y);
+                    arc::rect(x, y, cell, cell, 7);
+                }
+            }
+        }
+        unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + (s.steps & 1);
+        unsigned flip = (s.dx < 0 || (!s.dx && (s.steps & 1))) ? ARC_FLIP_X : 0;
+        arc::draw(mono ? art::hero : colorart::hero, fr, cx * cell, cy * cell, flip);
+        arc::game_ui::Painter ui(arc::sys());
+        char hud[36];
+        snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), -int(s.depth),
+                 unsigned(s.items[Iwood]));
+        ui.label({1, H - 7, W - 2, 7}, hud);
+    } else {
+        arc::game_ui::Painter ui(arc::sys());
+        ui.label({0, 0, W, 8}, mode == 1 ? "CRAFT    > BAG" : "BAG    < CRAFT");
+        int n = mode == 1 ? NR : int(ITEM_COUNT);
+        int first = selection < 2 ? 0 : selection - 2;
+        if (first + 4 > n)
+            first = n - 4;
+        for (int j = first; j < first + 4; j++) {
+            char line[45];
+            if (mode == 1) {
+                const auto &r = recipes[j];
+                snprintf(line, sizeof line, "%s%s", names[r.out],
+                         craftable(s, r) && (!r.station || game.station(r.station)) ? " +" : "");
+            } else
+                snprintf(line, sizeof line, "%s %u", names[j], unsigned(s.items[j]));
+            ui.button({1, 10 + (j - first) * (mono ? 9 : 17), W - 2, mono ? 9 : 17}, line, j == selection);
+        }
+        ui.label({1, H - 16, W - 1, 7}, message());
+        ui.softkeys({0, H - 8, W, 8}, "A:use", "B:back");
+    }
+    arc::endFrame();
+}
+} // namespace handheld

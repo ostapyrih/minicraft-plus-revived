@@ -1,3 +1,4 @@
+from native_build import source_args
 """Run selected Java method bodies verbatim with deterministic recording boundaries.
 Original method text is read from the pinned Java sources. No copied Java rule/pseudocode.
 Build unrelated presentation dependencies as bounded fakes; compare gameplay return + writes.
@@ -68,7 +69,7 @@ else throw new IllegalArgumentException(op);
     return re.sub(r'\b('+'|'.join(subs)+r')\b',lambda m:subs[m[0]],head)
 def run(t,stats):
     java=t/'Mech.java';java.write_text(source())
-    cc=t/'native-mech';subprocess.run(['c++','-std=c++17','-O2',str(H/'mechanics_driver.cpp'),'-o',cc],check=True)
+    cc=t/'native-mech';subprocess.run(['c++','-std=c++17',*source_args(),'-O2',str(H/'mechanics_driver.cpp'),'-o',cc],check=True)
     inputs=[]
     for op in 'TR':
         for a in (0,10,19,20,45,49):

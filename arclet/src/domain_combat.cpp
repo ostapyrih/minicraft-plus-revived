@@ -1,0 +1,114 @@
+#include "domain/game.h"
+
+namespace play {
+Mob *Game::mob(int x, int y) {
+    for (auto &m : s.mobs)
+        if (m.hp && m.depth == s.depth && m.x == x && m.y == y)
+            return &m;
+    return nullptr;
+}
+
+void Game::tick() {
+    ++s.turn;
+    dirty = true;
+    if (s.turn % 4 == 0 && s.stamina < 10)
+        ++s.stamina;
+    if (s.turn % 32 == 0 && s.hunger)
+        --s.hunger;
+    if (s.turn % 16 == 0 && s.hunger > 5 && s.hp < 10) {
+        rules::Combat v{int(s.hp), 0, 0, 0, false};
+        rules::heal(v, 1, 10);
+        s.hp = v.hp;
+    }
+    for (auto &m : s.mobs)
+        if (m.hurtTime)
+            --m.hurtTime;
+    if (s.turn % 25 == 0 && s.damage) {
+        int damaged = s.damage;
+        rules::recover(damaged);
+        s.damage = damaged;
+    }
+    if (s.turn % 24 == 0) {
+        for (auto &m : s.mobs) {
+            if (m.hp && m.depth == s.depth &&
+                ((m.x - s.x) * (int64_t(m.x) - s.x) + (m.y - s.y) * (int64_t(m.y) - s.y)) > 400)
+                m.hp = 0;
+            if (!m.hp) {
+                int x = s.x + int(random(s, 13)) - 6, y = s.y + int(random(s, 9)) - 4;
+                if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
+                    uint8_t k = s.depth || s.turn % 160 > 80 ? 1 + random(s, 2) : 0;
+                    m = {int16_t(x), int16_t(y), s.depth, k, uint8_t(k == 0 ? 3 : 6)};
+                }
+                break;
+            }
+        }
+    }
+    if (s.turn % 3)
+        return;
+    for (auto &m : s.mobs) {
+        if (!m.hp || m.depth != s.depth)
+            continue;
+        int dx = 0, dy = 0;
+        if (!m.kind) {
+            const int r = random(s, 5);
+            dx = (r == 1) - (r == 2);
+            dy = (r == 3) - (r == 4);
+        } else {
+            int ax = s.x - m.x, ay = s.y - m.y;
+            if ((ax < 0 ? -ax : ax) + (ay < 0 ? -ay : ay) == 1) {
+                if (s.turn % 9 == 0 && --s.hp == 0) {
+                    s.hp = 10;
+                    s.x = s.y = 0;
+                    s.depth = 0;
+                    notice = Notice::Respawned;
+                    return;
+                }
+                continue;
+            }
+            if (ax && (!ay || s.turn % 2))
+                dx = (ax > 0) - (ax < 0);
+            else
+                dy = (ay > 0) - (ay < 0);
+        }
+        int x = m.x + dx, y = m.y + dy;
+        if ((x != s.x || y != s.y) && traversable(x, y) && !mob(x, y)) {
+            m.x = x;
+            m.y = y;
+        }
+    }
+}
+
+bool Game::strike(Mob &target) {
+    Mob *m = &target;
+    int baseRoll = random(s, 2), bonus = 0;
+    Item weapon = best(rules::Sword);
+    if (weapon == ITEM_COUNT)
+        weapon = best(rules::Axe);
+    if (weapon != ITEM_COUNT) {
+        auto a = gear(weapon);
+        int left = rules::maxDur(a.t, a.level) - s.wear[weapon];
+        bonus =
+            rules::attackBonus(a.t, a.level, left, false, true, random(s, rules::bonusBound(a.t, a.level)));
+        finishWear(weapon, left);
+    }
+    int hit = rules::playerDamage(baseRoll, bonus);
+    rules::Combat v{m->hp, m->hurtTime, m->kx, m->ky, false};
+    rules::doHurt(v, hit, s.dx, s.dy);
+    m->hp = v.hp < 0 ? 0 : v.hp;
+    m->hurtTime = v.hurtTime;
+    m->kx = v.kx;
+    m->ky = v.ky;
+    if (v.hurtTime == 10 && v.kx + v.ky) {
+        int mx = m->x + (v.kx > 0) - (v.kx < 0), my = m->y + (v.ky > 0) - (v.ky < 0);
+        if (traversable(mx, my) && !mob(mx, my)) {
+            m->x = mx;
+            m->y = my;
+        }
+    }
+    if (!m->hp && m->kind == 2)
+        give(s, Islime, 1);
+    notice = m->hp ? Notice::Hit : Notice::Defeated;
+    tick();
+    return true;
+}
+} // namespace play

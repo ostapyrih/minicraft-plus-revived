@@ -1,0 +1,127 @@
+#include "coop/session.h"
+
+namespace coop {
+void Actor::read(const State &s) {
+    x = s.x;
+    y = s.y;
+    dx = s.dx;
+    dy = s.dy;
+    depth = s.depth;
+    hp = s.hp;
+    steps = s.steps;
+    hunger = s.hunger;
+    stamina = s.stamina;
+    for (int i = 0; i < ITEM_COUNT; i++) {
+        items[i] = s.items[i];
+        wear[i] = s.wear[i];
+    }
+}
+
+void Actor::apply(State &s) const {
+    s.x = x;
+    s.y = y;
+    s.dx = dx;
+    s.dy = dy;
+    s.depth = depth;
+    s.hp = hp;
+    s.steps = steps;
+    s.hunger = hunger;
+    s.stamina = stamina;
+    for (int i = 0; i < ITEM_COUNT; i++) {
+        s.items[i] = items[i];
+        s.wear[i] = wear[i];
+    }
+}
+
+bool Actor::valid() const {
+    return x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 && dx * dx + dy * dy == 1 && depth <= 3 &&
+           hp && hp <= 10 && stamina <= 10 && hunger <= 10;
+}
+
+void Session::open(uint32_t seed) {
+    g.start(seed);
+    for (auto &p : players)
+        p = Actor{};
+    for (auto &i : ids)
+        i = 0;
+    for (auto &m : seatMap)
+        m = 255;
+    rev = 1;
+}
+
+bool Session::join(unsigned seat, uint64_t id) {
+    if (seat >= 4 || !id || rev == UINT32_MAX)
+        return false;
+    unsigned index = 4;
+    for (unsigned i = 0; i < 4; i++)
+        if (ids[i] == id) {
+            index = i;
+            break;
+        }
+    if (index == 4)
+        for (unsigned i = 0; i < 4; i++)
+            if (!ids[i]) {
+                index = i;
+                break;
+            }
+    if (index == 4)
+        return false;
+    if (seatMap[seat] == index)
+        return true;
+    if (seatMap[seat] != 255)
+        return false;
+    for (unsigned i = 0; i < 4; i++)
+        if (seatMap[i] == index)
+            return false;
+    ids[index] = id;
+    seatMap[seat] = index;
+    ++rev;
+    return true;
+}
+
+void Session::leave(unsigned seat) {
+    if (seat < 4 && seatMap[seat] != 255 && rev < UINT32_MAX) {
+        seatMap[seat] = 255;
+        ++rev;
+    }
+}
+
+bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
+    if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Place ||
+        (key == Craft   ? arg >= unsigned(NR)
+         : key == Place ? arg >= ITEM_COUNT
+                        : arg != 0))
+        return false;
+    auto &p = players[seatMap[seat]];
+    if (seq != p.ack + 1u)
+        return false;
+    p.apply(g.s);
+    switch (key) {
+    case Left:
+        g.move(-1, 0);
+        break;
+    case Right:
+        g.move(1, 0);
+        break;
+    case Up:
+        g.move(0, -1);
+        break;
+    case Down:
+        g.move(0, 1);
+        break;
+    case Use:
+        g.action();
+        break;
+    case Craft:
+        g.make(arg);
+        break;
+    case Place:
+        g.useItem(Item(arg));
+        break;
+    }
+    p.read(g.s);
+    p.ack = seq;
+    ++rev;
+    return true; // Rejected gameplay actions still ACK; no repeated spend/drop.
+}
+} // namespace coop

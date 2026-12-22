@@ -1,0 +1,45 @@
+#include "adapters/runtime.h"
+#include "adapters/screen.h"
+namespace {
+play::Game game;
+coop::Client network;
+localmaps::Maps maps;
+} // namespace
+int handheld::run(const ArcSys *sys) {
+    bool mono = arc::monoPanel();
+    if (arc::openCanvas(mono ? 128 : 160, mono ? 64 : 120, mono ? 128 : 160, mono ? 64 : 120,
+                        1u << (mono ? ARC_CANVAS_INDEX4 : ARC_CANVAS_INDEX8)) != 0)
+        return -1;
+
+    arc::frameRate(20);
+    Screen screen{game, network, maps};
+    screen.mono = mono;
+    screen.cell = mono ? 8 : 16;
+    screen.palette(sys);
+    game.start();
+    network.maps = &maps;
+    game.dirty = false;
+    unsigned idle = 0;
+    while (arc::running()) {
+        arc::nextFrame();
+        network.poll(game);
+        if (network.step == coop::Client::Failed)
+            screen.mode = 4;
+        else if (screen.mode == 4 && network.playing)
+            screen.mode = 0;
+        else if (screen.mode == 4 && network.step == coop::Client::Solo)
+            screen.page(Screen::Home);
+        screen.input();
+        screen.draw();
+        if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && ++idle >= 20) {
+            if (maps.save(game))
+                game.dirty = false;
+            else
+                screen.hint = "Save failed";
+            idle = 0;
+        }
+    }
+    if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && !maps.save(game))
+        return -2;
+    return 0;
+}

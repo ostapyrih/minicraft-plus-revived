@@ -1,0 +1,43 @@
+#pragma once
+#include "world.h"
+#include "../generated/recipes.h"
+#include "interaction.h"
+#include "tool_rules.h"
+namespace play {
+using namespace world;
+constexpr int MAX_EDITS = 192, MAX_MOBS = 5, NR = int(sizeof(recipes) / sizeof(Recipe));
+struct Gear {
+    rules::Tool t;
+    int level;
+};
+Gear gear(Item i);
+struct Edit {
+    int16_t x, y;
+    uint8_t depth;
+    Tile tile;
+};
+struct Mob {
+    int16_t x, y;
+    uint8_t depth, kind, hp, hurtTime;
+    int8_t kx, ky;
+};
+struct State {
+    uint32_t version, seed, turn, rng;
+    int16_t x, y;
+    int8_t dx, dy;
+    uint8_t depth, hp;
+    uint16_t items[ITEM_COUNT], wear[ITEM_COUNT], count;
+    Edit edits[MAX_EDITS];
+    Mob mobs[MAX_MOBS];
+    int16_t hitX, hitY;
+    uint8_t hitD, damage, steps, hunger, stamina;
+};
+static_assert(sizeof(State) < 2048, "small persistent state");
+bool valid(const State &s);
+bool craftable(const State &s, const Recipe &r);
+bool craft(State &s, const Recipe &r);
+void give(State &s, Item i, int n);
+int findEdit(const State &s, int x, int y, int d);
+bool set(State &s, int x, int y, int d, Tile t);
+unsigned random(State &s, unsigned bound);
+} // namespace play

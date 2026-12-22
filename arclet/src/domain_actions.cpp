@@ -1,0 +1,58 @@
+#include "domain/game.h"
+
+namespace play {
+bool Game::move(int dx, int dy) {
+    s.dx = dx;
+    s.dy = dy;
+    int x = s.x + dx, y = s.y + dy;
+    bool ok = traversable(x, y) && !mob(x, y);
+    if (ok) {
+        s.x = x;
+        s.y = y;
+        ++s.steps;
+        s.damage = 0;
+    }
+    tick();
+    return ok;
+}
+
+bool Game::takeStairs(Tile t, int x, int y) {
+    int d = s.depth + (t == stairsdown ? 1 : -1);
+    if (d < 0 || d > 3)
+        return false;
+    if (!set(s, x, y, d, t == stairsdown ? stairsup : stairsdown)) {
+        notice = Notice::WorldEditLimit;
+        return false;
+    }
+    s.depth = d;
+    s.x = x;
+    s.y = y;
+    s.damage = 0;
+    notice = d ? Notice::Underground : Notice::Surface;
+    tick();
+    return true;
+}
+
+bool Game::action() {
+    int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
+    Tile t = tile(x, y, d);
+    if (auto *m = mob(x, y))
+        return strike(*m);
+    if (t == stairsdown || t == stairsup)
+        return takeStairs(t, x, y);
+    Tile under = tile(s.x, s.y, d);
+    if ((under == stairsdown || under == stairsup) && pass(t, false))
+        return takeStairs(under, s.x, s.y);
+    if (t == door || t == opendoor) {
+        if (!set(s, x, y, d, t == door ? opendoor : door))
+            return false;
+        tick();
+        return true;
+    }
+    if (t == workbench || t == furnacestation || t == anvilstation) {
+        notice = Notice::BCrafting;
+        return false;
+    }
+    return harvest(t, x, y, d);
+}
+} // namespace play

@@ -23,7 +23,7 @@ With a saved checkout but no Python imaging package, the pinned generated header
 
 ## Displays / assets
 
-The shared core is `game.h`; the sole presentation adapter is `main.cpp`. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. The current gameplay subset uses 61 upstream frames, 72 RGB565 colors. These are not counts of all desktop game artwork.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the shared domain, native composition root and adapters. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. The current gameplay subset uses 61 upstream frames, 72 RGB565 colors. These are not counts of all desktop game artwork.
 
 ## What matches, and what does not
 
@@ -37,7 +37,8 @@ Currently playable: exploration, harvesting, 27 recipes, workbench/furnace/anvil
 python arclet/tools/prepare.py check             # detect stale assets or generated rules
 python arclet/tests/assets_test.py               # frame boundaries, masks, palette
 python arclet/tests/parity.py                    # real Java vs native units + scoped coverage
-c++ -std=c++17 arclet/tests/game_test.cpp -o /tmp/minicraft-tests && /tmp/minicraft-tests
+python arclet/tests/native_build.py             # game, progression, co-op and persistence
+python arclet/tests/architecture.py
 python arclet/tests/profiles.py PATH/TO/STUDIO_GAME_SIMULATOR
 ```
 
@@ -54,13 +55,12 @@ Singleplayer lists only three device-local save slots. Nearby host selects the s
 
 Four real Studio clients (two Mono, two Color) have joined, readied and played through the official nearby loopback transport. One shared tree generated one player's wood, the same player crafted planks, and all four authenticated transport seats moved. This does not demonstrate physical ESP-NOW or a deployed Development world. Studio nearby cannot admit new radio peers into an already-started room. Guest identity is not stable across new nearby rooms; host/world resume is supported, automatic guest-bag reassignment is intentionally disabled.
 
-`coop.h`: shared 4-seat single-writer rules and fragmented snapshots. `server/coop.cpp`: actual import-free game WASM; `coop_client.h`: SDK transport/lobby implementation. `cloud_worlds.h` / `online_catalog.h`: owner-scoped game adapters for future trusted storage/catalog, explicitly unavailable in live builds. See [ONLINE-WORLDS.md](ONLINE-WORLDS.md). Publish immutable Storage bytes before CAS of the Database manifest; tile and awarded inventory become visible together. The test fake uses real files, fsync, a CAS lock, and a new process. It is not a cloud deployment.
+`src/coop/`: shared 4-seat single-writer rules and fragmented snapshots. `server/coop.cpp`: actual import-free game WASM; `src/adapters/coop_client.h`: SDK transport/lobby implementation. `src/storage/cloud_worlds.h` / `src/storage/online_catalog.h`: owner-scoped game adapters for future trusted storage/catalog, explicitly unavailable in live builds. See [ONLINE-WORLDS.md](ONLINE-WORLDS.md). Publish immutable Storage bytes before CAS of the Database manifest; tile and awarded inventory become visible together. The test fake uses real files, fsync, a CAS lock, and a new process. It is not a cloud deployment.
 
 Additional reproducible tests:
 
 ~~~sh
-c++ -std=c++17 arclet/tests/coop_test.cpp -o /tmp/mc-coop && /tmp/mc-coop
-c++ -std=c++17 arclet/tests/cloud_worlds_test.cpp -o /tmp/mc-cloud && /tmp/mc-cloud
+python arclet/tests/native_build.py coop_test cloud_worlds_test
 python arclet/tests/wasm_session.py PATH/TO/ARCLET-STUDIO PATH/TO/server.wasm
 python arclet/tests/nearby_studio.py PATH/TO/SIMULATOR --players 4
 ~~~

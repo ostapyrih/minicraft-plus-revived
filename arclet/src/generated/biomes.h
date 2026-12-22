@@ -1,9 +1,8 @@
 // Generated from pinned Minicraft+ Java sources; see tools/rules.py.
 #pragma once
 #include "noise.h"
+#include "world_types.h"
 namespace world{
-enum Tile:uint8_t{grass,dirt,water,rock,tree,sand,stairsdown,ironore,goldore,gemore,lava,asheddirt,lapis,lavastone,hardrock,flower,cactus,cloud,cloudcactus,infinitefall,obsidian,obsidianwall,rawobsidian,stairsup,workbench,floorplank,wallplank,door,fence,torch,opendoor,furnacestation,anvilstation,TILE_COUNT};
-enum Biome:uint8_t{BSurface,BDesert,BForest,BOcean,BRiver,BRiverBank,BRock,BIronCave,BGoldCave,BGemCave,BLavaStoneCave,BSky};
 struct Field{
 Noise noise; int x,y;
 double n(int scale,int layer){

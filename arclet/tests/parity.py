@@ -1,3 +1,4 @@
+from native_build import source_args
 """Run one typed corpus through real upstream Java and native rules, then derive coverage."""
 from pathlib import Path
 import tempfile,sys,subprocess,re,shutil,math,json,random
@@ -98,7 +99,7 @@ def main():
             inputs.append('C '+str(idx)+' '+' '.join(str(stock.get(k,0)) for k in ITEMS));info.append(('C',idx))
     with tempfile.TemporaryDirectory() as tmp:
         t=Path(tmp);classes=build_oracle(t);exe=t/'native'
-        check(['c++','-std=c++17','-O2','-ffp-contract=off',str(HERE/'parity_driver.cpp'),'-o',str(exe)])
+        check(['c++','-std=c++17',*source_args(),'-O2','-ffp-contract=off',str(HERE/'parity_driver.cpp'),'-o',str(exe)])
         serialized='\n'.join(inputs)+'\n'
         j=check(['java','-cp',str(classes),'Oracle',','.join(ITEMS),*[';'.join(k+'_'+q for k,q in r) for r in recs]],input=serialized).splitlines()
         n=check([str(exe)],input=serialized).splitlines()

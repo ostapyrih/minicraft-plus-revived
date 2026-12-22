@@ -1,4 +1,4 @@
-#include "../interaction.h"
+#include "domain/interaction.h"
 #include <iostream>
 using namespace rules;
 int main(){char t;int a,b,c,d,e,f;while(std::cin>>t>>a>>b>>c>>d>>e>>f){

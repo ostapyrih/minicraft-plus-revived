@@ -1,4 +1,5 @@
-#include "../legacy_save.h"
+#include "domain/game.h"
+#include "storage/legacy.h"
 #include <cassert>
 #include <cstring>
 #include <cstdio>

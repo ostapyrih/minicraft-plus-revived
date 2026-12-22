@@ -1,0 +1,68 @@
+#include "domain/game.h"
+#include "domain/state.h"
+
+namespace play {
+bool valid(const State &s) {
+    if (s.version != 3 || s.count > MAX_EDITS || s.depth > 3 || s.hp > 10 || s.hp == 0 || s.hunger > 10 ||
+        s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
+        return false;
+    for (unsigned i = 0; i < s.count; i++)
+        if (s.edits[i].depth > 3 || s.edits[i].tile >= TILE_COUNT)
+            return false;
+    for (int i = 0; i < ITEM_COUNT; i++)
+        if (s.wear[i] && (!s.items[i] || s.wear[i] >= rules::maxDur(gear(Item(i)).t, gear(Item(i)).level)))
+            return false;
+    for (auto &m : s.mobs)
+        if (m.depth > 3 || m.kind > 2 || m.hp > 20)
+            return false;
+    return true;
+}
+
+int findEdit(const State &s, int x, int y, int d) {
+    for (int i = s.count; i--;)
+        if (s.edits[i].x == x && s.edits[i].y == y && s.edits[i].depth == d)
+            return i;
+    return -1;
+}
+
+bool set(State &s, int x, int y, int d, Tile t) {
+    int i = findEdit(s, x, y, d);
+    if (i < 0) {
+        if (s.count >= MAX_EDITS)
+            return false;
+        i = s.count++;
+    }
+    s.edits[i] = {int16_t(x), int16_t(y), uint8_t(d), t};
+    return true;
+}
+
+unsigned random(State &s, unsigned bound) {
+    uint32_t a = s.rng;
+    a ^= a << 13;
+    a ^= a >> 17;
+    a ^= a << 5;
+    s.rng = a;
+    return a % bound;
+}
+
+void Game::start(uint32_t seed) {
+    s = {};
+    s.version = 3;
+    s.seed = seed;
+    s.rng = seed | 1;
+    s.hp = 10;
+    s.stamina = s.hunger = 10;
+    s.dy = 1;
+    cache.clear();
+    // Deterministic landing and stair link keep unlucky generation from stranding a new game.
+    for (int y = -2; y <= 2; y++)
+        for (int x = -2; x <= 2; x++)
+            set(s, x, y, 0, grass);
+    for (int x = -1; x <= 1; x++)
+        set(s, x, 2, 0, tree);
+    set(s, 2, 0, 0, stairsdown);
+    set(s, 2, 0, 1, stairsup);
+    s.mobs[0] = {-2, 0, 0, 0, 3};
+    dirty = true;
+}
+} // namespace play

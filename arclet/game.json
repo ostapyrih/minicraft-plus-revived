@@ -26,5 +26,8 @@
     "player_create": true,
     "relay": false,
     "wasm": true
+  },
+  "source": {
+    "vendored": "src"
   }
 }

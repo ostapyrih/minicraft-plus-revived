@@ -1,6 +1,6 @@
 // GPL-3.0. Universal Sessions wasm authority. No device storage or client tokens.
 #include <arclet/server.h>
-#include "../coop.h"
+#include "generated_domain.inc"
 static coop::Session realm;
 static coop::Publisher snapshots;
 ARC_SESSION_INIT(unsigned n) {

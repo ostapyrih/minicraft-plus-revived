@@ -1,3 +1,4 @@
+from native_build import source_args
 """Real Arclet Studio Mono + Color simulation, six-button controls and portable saves."""
 from pathlib import Path
 import tempfile,subprocess,sys
@@ -6,7 +7,7 @@ here=Path(__file__).resolve().parent
 sim=Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory() as tmp:
     t=Path(tmp);exe=t/'probe'
-    subprocess.run(['c++','-std=c++17',str(here/'save_probe.cpp'),'-o',exe],check=True)
+    subprocess.run(['c++','-std=c++17',*source_args(),str(here/'save_probe.cpp'),'-o',exe],check=True)
     records=[]
     for profile,W,H in [('mono',128,64),('color',160,120)]:
         work=t/profile;work.mkdir();saves=work/'saves';saves.mkdir()

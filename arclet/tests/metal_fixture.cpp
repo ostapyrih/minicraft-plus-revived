@@ -1,5 +1,5 @@
 // Generate a disclosed mid-game fixture; never use real player saves.
-#include "../coop.h"
+#include "coop/wire.h"
 #include <cstdio>
 #include <cstring>
 int main(int argc,char**argv){

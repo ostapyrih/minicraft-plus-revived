@@ -38,12 +38,15 @@ unsigned i=unsigned(h^shift)&1020;return table[i]*x+table[i+1]*y+table[i+2]*z;}
     return h+'};}\n'
 TILES='grass dirt water rock tree sand stairsdown ironore goldore gemore lava asheddirt lapis lavastone hardrock flower cactus cloud cloudcactus infinitefall obsidian obsidianwall rawobsidian'.split()
 BIOMES='Surface Desert Forest Ocean River RiverBank Rock IronCave GoldCave GemCave LavaStoneCave Sky'.split()
-def biomes():
+def world_types():
     h='''#pragma once
-#include "noise.h"
+#include <stdint.h>
 namespace world{
 enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
+    return h+'}\n'
+def biomes():
+    h='#pragma once\n#include "noise.h"\n#include "world_types.h"\nnamespace world{\n'
     h+='''struct Field{
 Noise noise; int x,y;
 double n(int scale,int layer){
@@ -97,5 +100,5 @@ def recipes():
     return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
-    for name,fn in [('noise',noise),('biomes',biomes),('recipes',recipes)]:
-        output(ROOT/'arclet'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)
+    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes)]:
+        output(ROOT/'arclet/src/generated'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)

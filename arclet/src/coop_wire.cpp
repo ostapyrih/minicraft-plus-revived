@@ -1,0 +1,229 @@
+#include "coop/wire.h"
+
+namespace coop {
+bool View::forSeat(unsigned seat, State &out) const {
+    if (seat >= 4 || map[seat] >= 4)
+        return false;
+    out = state;
+    players[map[seat]].apply(out);
+    return true;
+}
+
+int encode(const Session &t, uint8_t *out, int limit) {
+    Write w{out, limit};
+    auto &s = t.g.s;
+    w.u8(WIRE);
+    w.u8(GENERATOR);
+    w.u32(t.rev);
+    w.u32(s.seed);
+    w.u32(s.turn);
+    w.u32(s.rng);
+    w.u8(ITEM_COUNT);
+    for (auto i : t.seatMap)
+        w.u8(i);
+    for (const auto &p : t.players) {
+        w.u16(p.x);
+        w.u16(p.y);
+        w.u8(p.dx);
+        w.u8(p.dy);
+        w.u8(p.depth);
+        w.u8(p.hp);
+        w.u8(p.steps);
+        w.u8(p.hunger);
+        w.u8(p.stamina);
+        w.u32(p.ack);
+        for (auto q : p.items)
+            w.u16(q);
+        unsigned used = 0;
+        for (auto q : p.wear)
+            if (q)
+                ++used;
+        w.u8(used);
+        for (int i = 0; i < ITEM_COUNT; i++)
+            if (p.wear[i]) {
+                w.u8(i);
+                w.u16(p.wear[i]);
+            }
+    }
+    w.u16(s.hitX);
+    w.u16(s.hitY);
+    w.u8(s.hitD);
+    w.u8(s.damage);
+    w.u16(s.count);
+    for (unsigned i = 0; i < s.count; i++) {
+        auto &e = s.edits[i];
+        w.u16(e.x);
+        w.u16(e.y);
+        w.u8(e.depth);
+        w.u8(e.tile);
+    }
+    for (auto &m : s.mobs) {
+        w.u16(m.x);
+        w.u16(m.y);
+        w.u8(m.depth);
+        w.u8(m.kind);
+        w.u8(m.hp);
+        w.u8(m.hurtTime);
+        w.u8(m.kx);
+        w.u8(m.ky);
+    }
+    return w.ok ? w.n : 0;
+}
+
+bool decode(const uint8_t *p, int size, View &out) {
+    if (size < 2 || size > MAX_IMAGE)
+        return false;
+    Read r{p, size};
+    unsigned schema = r.u8();
+    if ((schema != 1 && schema != WIRE) || r.u8() != GENERATOR)
+        return false;
+    View v{};
+    auto &s = v.state;
+    s.version = 3;
+    v.rev = r.u32();
+    s.seed = r.u32();
+    s.turn = r.u32();
+    s.rng = r.u32();
+    unsigned itemN = schema == 1 ? 22 : r.u8();
+    if (itemN > ITEM_COUNT || itemN < 22)
+        return false;
+    unsigned used = 0;
+    for (auto &i : v.map) {
+        i = r.u8();
+        if (i != 255) {
+            if (i >= 4 || (used & (1u << i)))
+                return false;
+            used |= 1u << i;
+        }
+    }
+    for (auto &a : v.players) {
+        a.x = int16_t(r.u16());
+        a.y = int16_t(r.u16());
+        a.dx = int8_t(r.u8());
+        a.dy = int8_t(r.u8());
+        a.depth = r.u8();
+        a.hp = r.u8();
+        a.steps = r.u8();
+        a.hunger = r.u8();
+        a.stamina = r.u8();
+        a.ack = r.u32();
+        for (unsigned i = 0; i < itemN; i++)
+            a.items[i] = r.u16();
+        if (schema >= 2) {
+            unsigned ct = r.u8();
+            if (ct > itemN)
+                return false;
+            for (unsigned i = 0; i < ct; i++) {
+                unsigned k = r.u8();
+                auto val = r.u16();
+                if (k >= itemN || !a.items[k] || a.wear[k] || !val ||
+                    val >= unsigned(rules::maxDur(gear(Item(k)).t, gear(Item(k)).level)))
+                    return false;
+                a.wear[k] = val;
+            }
+        }
+        if (!a.valid())
+            return false;
+    }
+    s.hitX = int16_t(r.u16());
+    s.hitY = int16_t(r.u16());
+    s.hitD = r.u8();
+    s.damage = r.u8();
+    s.count = r.u16();
+    if (s.count > MAX_EDITS || s.hitD > 3)
+        return false;
+    for (unsigned i = 0; i < s.count; i++) {
+        auto &e = s.edits[i];
+        e.x = int16_t(r.u16());
+        e.y = int16_t(r.u16());
+        e.depth = r.u8();
+        e.tile = world::Tile(r.u8());
+    }
+    for (auto &m : s.mobs) {
+        m.x = int16_t(r.u16());
+        m.y = int16_t(r.u16());
+        m.depth = r.u8();
+        m.kind = r.u8();
+        m.hp = r.u8();
+        m.hurtTime = r.u8();
+        m.kx = int8_t(r.u8());
+        m.ky = int8_t(r.u8());
+    }
+    v.players[0].apply(s);
+    if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
+        return false;
+    out = v;
+    return true;
+}
+
+int commandPacket(uint8_t *p, uint32_t seq, Action a, uint8_t arg) {
+    Write w{p, 8};
+    w.u8(COMMAND);
+    w.u8(WIRE);
+    w.u32(seq);
+    w.u8(a);
+    w.u8(arg);
+    return w.n;
+}
+
+bool applyPacket(Session &s, unsigned actualSeat, const uint8_t *p, int n) {
+    if (n != 8 || p[0] != COMMAND || p[1] != WIRE)
+        return false;
+    Read r{p + 2, 6};
+    auto seq = r.u32();
+    auto action = Action(r.u8());
+    return s.cmd(actualSeat, seq, action, r.u8());
+}
+
+int Publisher::next(const Session &s, uint8_t *p) {
+    if (!page && s.rev != rev) {
+        length = encode(s, bytes, MAX_IMAGE);
+        rev = length ? s.rev : 0;
+    }
+    if (!length)
+        return 0;
+    Write w{p, 230};
+    int count = (length + CHUNK - 1) / CHUNK, off = CHUNK * page;
+    w.u8(SNAPSHOT);
+    w.u8(WIRE);
+    w.u32(rev);
+    w.u16(length);
+    w.u8(page);
+    for (int i = off; i < length && i < off + CHUNK; i++)
+        w.u8(bytes[i]);
+    page = (page + 1) % count;
+    return w.n;
+}
+
+bool Subscriber::recv(const uint8_t *p, int n) {
+    if (n < 10 || n > 230 || p[0] != SNAPSHOT || p[1] != WIRE)
+        return false;
+    Read r{p + 2, n - 2};
+    auto rev = r.u32();
+    int total = r.u16(), pg = r.u8();
+    if (!rev || rev <= view.rev || rev < assembling || total < 1 || total > MAX_IMAGE ||
+        pg >= (total + CHUNK - 1) / CHUNK)
+        return false;
+    int off = pg * CHUNK, sz = (total - off) > CHUNK ? CHUNK : total - off;
+    if (n != 9 + sz)
+        return false;
+    if (assembling != rev) {
+        assembling = rev;
+        mask = 0;
+        len = total;
+    }
+    if (len != total)
+        return false;
+    for (int i = 0; i < sz; i++)
+        bytes[off + i] = p[9 + i];
+    mask |= 1u << pg;
+    if (mask != (1u << ((total + CHUNK - 1) / CHUNK)) - 1u)
+        return false;
+    Read head{bytes + 2, total - 2};
+    if (head.u32() != rev || !decode(bytes, total, view)) {
+        mask = 0;
+        return false;
+    }
+    return true;
+}
+} // namespace coop

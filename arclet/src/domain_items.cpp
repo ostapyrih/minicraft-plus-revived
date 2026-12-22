@@ -1,0 +1,153 @@
+#include "domain/game.h"
+#include "domain/state.h"
+
+namespace play {
+Gear gear(Item i) {
+    using namespace rules;
+    switch (i) {
+    case Iwoodpickaxe:
+        return {Pickaxe, 0};
+    case Irockpickaxe:
+        return {Pickaxe, 1};
+    case Iironpickaxe:
+        return {Pickaxe, 2};
+    case Igoldpickaxe:
+        return {Pickaxe, 3};
+    case Igempickaxe:
+        return {Pickaxe, 4};
+    case Iwoodsword:
+        return {Sword, 0};
+    case Irocksword:
+        return {Sword, 1};
+    case Iironsword:
+        return {Sword, 2};
+    case Igoldsword:
+        return {Sword, 3};
+    case Igemsword:
+        return {Sword, 4};
+    case Iwoodaxe:
+        return {Axe, 0};
+    case Irockaxe:
+        return {Axe, 1};
+    case Iironaxe:
+        return {Axe, 2};
+    case Igoldaxe:
+        return {Axe, 3};
+    case Igemaxe:
+        return {Axe, 4};
+    case Iwoodshovel:
+        return {Shovel, 0};
+    default:
+        return {NoTool, 0};
+    }
+}
+
+bool craftable(const State &s, const Recipe &r) {
+    return s.items[r.a] >= r.qa && s.items[r.b] >= r.qb;
+}
+
+bool craft(State &s, const Recipe &r) {
+    if (!craftable(s, r) || s.items[r.out] > 65535 - r.qty)
+        return false;
+    s.items[r.a] -= r.qa;
+    s.items[r.b] -= r.qb;
+    if (r.qa)
+        s.wear[r.a] = 0;
+    if (r.qb)
+        s.wear[r.b] = 0;
+    s.items[r.out] += r.qty;
+    return true;
+}
+
+void give(State &s, Item i, int n) {
+    s.items[i] = uint16_t(s.items[i] > 65535 - n ? 65535 : s.items[i] + n);
+}
+
+bool Game::station(unsigned type) {
+    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : anvilstation;
+    return !type || tile(s.x + 1, s.y, s.depth) == target || tile(s.x - 1, s.y, s.depth) == target ||
+           tile(s.x, s.y + 1, s.depth) == target || tile(s.x, s.y - 1, s.depth) == target;
+}
+
+Item Game::best(rules::Tool kind) const {
+    Item found = ITEM_COUNT;
+    int level = -1;
+    for (int i = 0; i < ITEM_COUNT; i++) {
+        auto a = gear(Item(i));
+        if (s.items[i] && a.t == kind && a.level > level) {
+            level = a.level;
+            found = Item(i);
+        }
+    }
+    return found;
+}
+
+void Game::finishWear(Item i, int remain) {
+    auto a = gear(i);
+    int maximum = rules::maxDur(a.t, a.level);
+    if (rules::depleted(remain, maximum)) {
+        --s.items[i];
+        s.wear[i] = 0;
+    } else
+        s.wear[i] = maximum - remain;
+}
+
+bool Game::make(unsigned i) {
+    if (i >= unsigned(NR) || (recipes[i].station && !station(recipes[i].station))) {
+        notice = i >= unsigned(NR)         ? Notice::NoRecipe
+                 : recipes[i].station == 2 ? Notice::NeedFurnace
+                 : recipes[i].station == 3 ? Notice::NeedAnvil
+                                           : Notice::NeedWorkbench;
+        return false;
+    }
+    if (!craft(s, recipes[i])) {
+        notice = Notice::NeedMaterials;
+        return false;
+    }
+    notice = Notice::Crafted;
+    resultItem = recipes[i].out;
+    tick();
+    return true;
+}
+
+bool Game::useItem(Item item) {
+    if (!s.items[item])
+        return false;
+    if (item == Iapple) {
+        int count = s.items[item], h = s.hunger, st = s.stamina;
+        if (!rules::eat(count, h, st, 1, false, false))
+            return false;
+        s.hunger = h;
+        s.stamina = st;
+        s.items[item] = count;
+        notice = Notice::AteApple;
+        tick();
+        return true;
+    } else {
+        Tile t = item == Iworkbench   ? workbench
+                 : item == Ifurnace   ? furnacestation
+                 : item == Ianvil     ? anvilstation
+                 : item == Iplank     ? floorplank
+                 : item == Iplankwall ? wallplank
+                 : item == Iwooddoor  ? door
+                 : item == Iwoodfence ? fence
+                 : item == Itorch     ? torch
+                 : item == Iacorn     ? tree
+                                      : TILE_COUNT;
+        if (t == TILE_COUNT)
+            return false;
+        int x = s.x + s.dx, y = s.y + s.dy;
+        Tile old = tile(x, y, s.depth);
+        if (mob(x, y) || (old != grass && old != dirt && old != sand && old != asheddirt))
+            return false;
+        if (!set(s, x, y, s.depth, t)) {
+            notice = Notice::WorldEditLimit;
+            return false;
+        }
+    }
+    --s.items[item];
+    notice = Notice::Used;
+    tick();
+    return true;
+}
+} // namespace play

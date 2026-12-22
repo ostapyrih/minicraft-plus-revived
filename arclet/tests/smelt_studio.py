@@ -1,10 +1,11 @@
+from native_build import source_args
 """Verify the actual on-screen furnace recipe through six-button controls from an explicit mid-game fixture."""
 from pathlib import Path
 import tempfile,subprocess,sys
 here=Path(__file__).parent;sim=Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory() as tmp:
     t=Path(tmp);exe=t/'fixture'
-    subprocess.run(['c++','-std=c++17',str(here/'metal_fixture.cpp'),'-o',exe],check=True)
+    subprocess.run(['c++','-std=c++17',*source_args(),str(here/'metal_fixture.cpp'),'-o',exe],check=True)
     for profile in ('mono','color'):
         saves=t/profile;saves.mkdir();path=saves/(b'map_a'.hex()+'.named')
         idx=int(subprocess.check_output([exe,'seed',path]));rows=['2 A','3 -','5 A','6 -','9 B','10 -']
