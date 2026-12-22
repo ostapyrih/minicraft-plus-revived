@@ -48,7 +48,7 @@ def frames(im, cols=None, rows=None):
 def specs():
     specs=[(name,TEX/'tile'/f'{file}.png',None,None,lo,hi) for name,(file,lo,hi) in TILES.items()]
     specs += [(n,TEX/'entity'/f'{n}.png',c,r,0,16) for n,c,r in
-              [('obsidian_knight_armored',4,1),('obsidian_knight_broken',4,1),('knight_statue',1,1),('air_wizard',4,1),('workbench',1,1),('furnace',1,1),('anvil',1,1),('oven',1,1),('chest',1,1),('loom',1,1),('enchanter',1,1),('skeleton',4,1),('sheep',4,2),('cow',4,1),('zombie',4,1),('pig',4,1),('slime',2,1),('boat',1,1)]]
+              [('obsidian_knight_armored',4,1),('obsidian_knight_broken',4,1),('knight_statue',1,1),('air_wizard',4,1),('workbench',1,1),('furnace',1,1),('anvil',1,1),('oven',1,1),('chest',1,1),('loom',1,1),('enchanter',1,1),('white_bed',1,1),('skeleton',4,1),('sheep',4,2),('cow',4,1),('zombie',4,1),('pig',4,1),('slime',2,1),('boat',1,1)]]
     specs.append(('hero',ROOT/'src/client/resources/resources/textures/skins.png',4,1,0,16))
     return specs
 def render():

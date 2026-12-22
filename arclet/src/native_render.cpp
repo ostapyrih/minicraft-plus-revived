@@ -16,6 +16,10 @@ const char *Screen::message() const {
     case Notice::FishEscaped: return "Fishnorris got away";
     case Notice::FishLanded: return names[game.resultItem];
     case Notice::NeedShore: return "Face water on land";
+    case Notice::TooEarlyToSleep:return "Too early to rest";
+    case Notice::RestCancelled:return "Rest cancelled";
+    case Notice::WaitingForSleep:return "Waiting for party";
+    case Notice::WokeAtDawn:return "Dawn. Spawn saved";
     case Notice::NeedEnchanter:return "Need enchanter";
     case Notice::SummonAtCenter:return "Use in boss hall";
     case Notice::ExistingKnight:return "Knight still here";
@@ -202,7 +206,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest, &art::ornateobsidian, &art::obsidiandoor, &art::openobsidiandoor, &art::farmland, &art::wheat0, &art::loom, &art::enchanter,&art::white_bed};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -212,7 +216,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -340,6 +344,16 @@ void Screen::draw() {
             snprintf(hud, sizeof hud, "Bow: A   Arrows:%u", unsigned(s.items[Iarrow]));
         if(s.fishingLine.active)snprintf(hud,sizeof hud,"Fishing %u: A wait",unsigned(s.fishingLine.ticks));
         else if(game.notice==Notice::FishLanded)snprintf(hud,sizeof hud,"Caught: %s",names[game.resultItem]);
+        if(s.bedVotes && network.playing && network.link.slot<4){
+            unsigned ready=0,total=0;
+            for(auto ix:network.sub.view.map)if(ix<4){++total;if(s.bedVotes&(1u<<ix))++ready;}
+            auto ix=network.sub.view.map[network.link.slot];bool me=ix<4 && (s.bedVotes&(1u<<ix));
+            snprintf(hud,sizeof hud,me?"Bed %u/%u A:cancel":"Bed %u/%u: use bed",ready,total);
+        } else if(game.tile(s.x+s.dx,s.y+s.dy,s.depth)==whitebedtile){
+            const auto time=dayAt(s.turn);auto allow=bedPermission(false,time.ticks,time.pastFirst);
+            if(allow.allowed) snprintf(hud,sizeof hud,"Bed: A to sleep");
+            else snprintf(hud,sizeof hud,"Bed: wait %u turns",unsigned((allow.remainingSeconds+2)/3));
+        }
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
         arc::game_ui::Painter ui(arc::sys());

@@ -10,6 +10,7 @@ struct Actor {
     int8_t dx = 0, dy = 1;
     uint8_t depth = 0, hp = 10, steps = 0, hunger = 10, stamina = 10;
     uint16_t items[ITEM_COUNT]{}, wear[ITEM_COUNT]{};
+    HomeTile home{};
     Armor armor{};
     Archery archery{};
     fishing::Line fishingLine{};

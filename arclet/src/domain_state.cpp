@@ -5,8 +5,16 @@
 #include "domain/state.h"
 
 namespace play {
+TargetBody Game::body(unsigned index) {
+    if (index >= 4)
+        return {};
+    if (index == activeActor)
+        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.home, &s.fishingLine};
+    return peers[index];
+}
+
 bool valid(const State &s) {
-    if (s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
+    if (!validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
         s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts, s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;

@@ -3,14 +3,14 @@ Uses Studio's loopback multicast implementation, not physical ESP-NOW.
 """
 import argparse,subprocess,tempfile,struct,sys,contextlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing))<=1
+p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds))<=1
 sim=a.simulator.resolve()
 def write_input(path,actions):
     rows=['1 -']
     for frame,key in sorted(actions):rows.extend([f'{frame} {key}',f'{frame+1} -'])
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
-    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((17,1))
+    size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size and b[:2]==bytes((18,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -29,16 +29,20 @@ def profile_data(raw):
     return players,tiles,b[19:23],chests
 def run(root):
     root.mkdir(exist_ok=True,parents=True);procs=[]
-    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing:
+    if a.chest or a.terrain or a.bow or a.skeleton or a.fishing or a.beds:
         from native_build import source_args
-        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
+        fixture=root/'fixture';subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('sleep_route.cpp' if a.beds else 'fishing_route.cpp' if a.fishing else 'skeleton_route.cpp' if a.skeleton else 'ranged_route.cpp' if a.bow else 'terrain_room_fixture.cpp' if a.terrain else 'chest_fixture.cpp'),'-o',fixture],check=True)
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
             actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
-            if a.fishing:
+            if a.beds:
+                if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
+                # First three do not advance time. Host cancels and renews before guest 3 gives final consent.
+                actions.extend([(110,'A'),(166,'A'),(189,'A')] if not i else [(212 if i==3 else 126+i*9,'A')])
+            elif a.fishing:
                 if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(190,'A')] if not i else [(126+i*7,'LEFT')])
             elif a.skeleton:
@@ -68,6 +72,12 @@ def run(root):
             f.close()
     host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
+    if a.beds:
+        assert a.players==4
+        subprocess.run([fixture,'roomdone',host],check=True)
+        for i in range(1,4): assert not (root/str(i)/'saves'/host.name).exists()
+        print('PASS 4 real Studio hosts/clients on mixed displays: host withdraws, renews and waits for last guest; sunrise once and all four personal spawns saved.')
+        return
     if a.fishing:
         subprocess.run([fixture,'roomcatch',host],check=True)
         for i in range(1,a.players):assert not (root/str(i)/'saves'/host.name).exists()

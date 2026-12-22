@@ -34,13 +34,6 @@ void collectSkeletonLoot(State &s) {
     give(s, Iarrow, loot.arrows);
     give(s, Iantidious, loot.books);
 }
-TargetBody Game::body(unsigned index) {
-    if (index >= 4)
-        return {};
-    if (index == activeActor)
-        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.fishingLine};
-    return peers[index];
-}
 namespace {
 int closest(Game &g, const Mob &m, int64_t &dist) {
     int best = -1;
@@ -89,8 +82,7 @@ void stepEnemyArrow(Game &g, ArrowFlight &p) {
         if (i == g.activeActor)
             protectPlayer(g, damage);
         else if (absorbDamage(*a.armor, *a.hp, damage)) {
-            *a.x = *a.y = 0;
-            *a.depth = Surface;
+            respawnAtHome(g,i);
             if(a.line)*a.line={};
         }
         p = {};

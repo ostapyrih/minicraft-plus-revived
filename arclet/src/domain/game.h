@@ -4,6 +4,7 @@
 namespace play {
 enum class Notice {
     LineCast, LineOut, LineEnded, RodBroken, FishEscaped, FishLanded, NeedShore,
+    TooEarlyToSleep, RestCancelled, WaitingForSleep, WokeAtDawn,
     KnightHallEntry,
     StatueTapped,
     StatueTouched,
@@ -63,6 +64,7 @@ struct TargetBody {
     int16_t *x=nullptr,*y=nullptr;
     uint8_t *depth=nullptr,*hp=nullptr;
     Armor *armor=nullptr;
+    HomeTile *home=nullptr;
     fishing::Line *line=nullptr;
 };
 

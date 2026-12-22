@@ -174,6 +174,7 @@ bool Game::useItem(Item item) {
     } else {
         Tile t = item == Ichest       ? chesttile
                  : item == Iworkbench ? workbench
+                 : item == Iwhitebed ? whitebedtile
                  : item == Ienchanter ? enchanterstation
                  : item == Iloom ? loomstation
                  : item == Ifurnace   ? furnacestation

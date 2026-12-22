@@ -32,6 +32,7 @@ bool Maps::select(int n, Game &g) {
             return false;
         }
         g.s = view.state;
+        g.s.bedVotes=0; // Ephemeral party consent never carries into a local/host restart.
         view.players[0].apply(g.s);
         g.dirty = false;
     } else if (n == 0 && contains("world2")) {

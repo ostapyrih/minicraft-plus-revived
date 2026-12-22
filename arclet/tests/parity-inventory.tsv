@@ -101,7 +101,7 @@ minicraft.entity.Spark#tick()	-	-	missing
 minicraft.entity.Tickable#tick()	-	-	missing
 minicraft.entity.furniture.Bed#<init>()	-	-	missing
 minicraft.entity.furniture.Bed#<init>(DyeItem.DyeColor)	-	-	missing
-minicraft.entity.furniture.Bed#checkCanSleep(Player)	-	-	missing
+minicraft.entity.furniture.Bed#checkCanSleep(Player)	play::bedPermission	bedPermission	paired
 minicraft.entity.furniture.Bed#copy()	-	-	missing
 minicraft.entity.furniture.Bed#getBedLevel(Player)	-	-	missing
 minicraft.entity.furniture.Bed#inBed(Player)	-	-	missing

@@ -84,6 +84,8 @@ int encode(const Session &t, uint8_t *out, int limit) {
     for (const auto &a : t.players)
         writeArchery(w, a.archery);
     for(const auto &a:t.players){w.u8(a.fishingLine.active);w.u8(a.fishingLine.level);w.u8(a.fishingLine.ticks);}
+    w.u8(s.bedVotes);
+    for(const auto&a:t.players){w.u8(a.home.set);if(a.home.set){w.u16(a.home.x);w.u16(a.home.y);}}
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
     return w.ok ? w.n : 0;
@@ -185,6 +187,13 @@ bool decode(const uint8_t *p, int size, View &out) {
             if (!readArchery(r, a.archery))
                 return false;
     if(schema>=17)for(auto &a:v.players){a.fishingLine={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!fishing::validLine(a.fishingLine))return false;}
+    if(schema>=18){
+        s.bedVotes=r.u8();if(s.bedVotes & ~used)return false;
+        for(auto&a:v.players){
+            auto present=r.u8();if(present>1)return false;
+            if(present){a.home={int16_t(r.u16()),int16_t(r.u16()),true};if(!validHome(a.home))return false;}
+        }
+    }
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
     v.players[0].apply(s);

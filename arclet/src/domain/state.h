@@ -4,6 +4,7 @@
 #include "wizard.h"
 #include "knight.h"
 #include "armor.h"
+#include "sleep.h"
 #include "archery.h"
 #include "terrain_deltas.h"
 #include "health.h"
@@ -42,6 +43,8 @@ struct Chest {
 };
 struct State {
     uint32_t version, seed, turn, rng;
+    HomeTile home{};
+    uint8_t bedVotes=0;
     Armor armor{};
     Archery archery{};
     fishing::Line fishingLine{};

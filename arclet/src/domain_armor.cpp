@@ -45,8 +45,7 @@ bool protectPlayer(Game &g, int damage) {
     auto &s=g.s; if(!absorbDamage(s.armor,s.hp,damage))return false;
     bool hall = s.depth == KnightHall;
     s.hp = 10;
-    s.x = s.y = 0;
-    s.depth = Surface;
+    respawnAtHome(g,g.activeActor);
     s.fishingLine = {};
     s.armor = {};
     g.notice = Notice::Respawned;

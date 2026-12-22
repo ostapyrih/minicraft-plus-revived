@@ -3,6 +3,7 @@
 
 namespace coop {
 void Actor::read(const State &s) {
+    home=s.home;
     archery = s.archery;
     fishingLine=s.fishingLine;
     armor=s.armor;
@@ -23,6 +24,7 @@ void Actor::read(const State &s) {
 }
 
 void Actor::apply(State &s) const {
+    s.home=home;
     s.archery = archery;
     s.fishingLine=fishingLine;
     s.armor=armor;
@@ -43,7 +45,7 @@ void Actor::apply(State &s) const {
 }
 
 bool Actor::valid() const {
-    return fishing::validLine(fishingLine) && validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
+    return validHome(home) && fishing::validLine(fishingLine) && validArchery(archery) && validArmor(armor) && x >= -32000 && x <= 32000 && y >= -32000 &&
            y <= 32000 && dx * dx + dy * dy == 1 && validLayer(depth) && validVitality(hearts, hp) &&
            stamina <= 10 && hunger <= 10;
 }
@@ -83,6 +85,7 @@ bool Session::join(unsigned seat, uint64_t id) {
     for (unsigned i = 0; i < 4; i++)
         if (seatMap[i] == index)
             return false;
+    g.s.bedVotes=0; // No votes transfer across roster changes.
     ids[index] = id;
     seatMap[seat] = index;
     ++rev;
@@ -91,6 +94,7 @@ bool Session::join(unsigned seat, uint64_t id) {
 
 void Session::leave(unsigned seat) {
     if (seat < 4 && seatMap[seat] != 255 && rev < UINT32_MAX) {
+        g.s.bedVotes=0;
         seatMap[seat] = 255;
         bool occupied=false;for(auto ix:seatMap)if(ix<4&&players[ix].depth==KnightHall)occupied=true;
         if(!occupied)settleKnight(g);
@@ -112,8 +116,9 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     g.activeActor=seatMap[seat];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.fishingLine};
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine};
     }
+    if(key!=Use)cancelRest(g,g.activeActor);
     switch (key) {
     case Left:
         g.move(-1, 0);
