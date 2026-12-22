@@ -1,5 +1,6 @@
 #include "coop/wire.h"
 #include "coop/chest_codec.h"
+#include "coop/archery_codec.h"
 #include "coop/wizard_codec.h"
 #include "coop/farm_codec.h"
 #include "coop/knight_codec.h"
@@ -78,6 +79,8 @@ int encode(const Session &t, uint8_t *out, int limit) {
     writeWizard(w, s.wizard);
     writePlots(w,s);
     writeKnight(w,s.knight);
+    for (const auto &a : t.players)
+        writeArchery(w, a.archery);
     w.u8(s.layout);
     for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
     return w.ok ? w.n : 0;
@@ -170,6 +173,10 @@ bool decode(const uint8_t *p, int size, View &out) {
     if (schema >= 5 && !readWizard(r,s.wizard)) return false;
     if(schema>=7 && !readPlots(r,s))return false;
     if(schema>=8 && !readKnight(r,s.knight))return false;
+    if (schema >= 15)
+        for (auto &a : v.players)
+            if (!readArchery(r, a.archery))
+                return false;
     s.layout=schema>=9?r.u8():0;
     if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
     v.players[0].apply(s);

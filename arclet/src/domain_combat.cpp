@@ -47,6 +47,7 @@ void Game::tick() {
             }
         }
     }
+    tickArrow(*this);
     tickWizard(*this);
     tickKnight(*this);
     tickPlots(*this);
@@ -97,10 +98,16 @@ int Game::meleeDamage() {
 
 bool Game::strike(Mob &target) {
     if (!target.hp) return false;
+    damageMob(target, meleeDamage(), s.dx, s.dy);
+    tick();
+    return true;
+}
+void Game::damageMob(Mob &target, int hit, int dx, int dy) {
+    if (!target.hp)
+        return;
     Mob *m = &target;
-    int hit = meleeDamage();
     rules::Combat v{m->hp, m->hurtTime, m->kx, m->ky, false};
-    rules::doHurt(v, hit, s.dx, s.dy);
+    rules::doHurt(v, mobEntityDamage(hit), dx, dy);
     m->hp = v.hp < 0 ? 0 : v.hp;
     m->hurtTime = v.hurtTime;
     m->kx = v.kx;
@@ -118,7 +125,5 @@ bool Game::strike(Mob &target) {
     if (!m->hp && m->kind == Slime)
         give(s, Islime, 1);
     notice = m->hp ? Notice::Hit : Notice::Defeated;
-    tick();
-    return true;
 }
 } // namespace play

@@ -3,6 +3,7 @@
 #include "wizard.h"
 #include "knight.h"
 #include "armor.h"
+#include "archery.h"
 #include "terrain_deltas.h"
 #include "health.h"
 #include "farming.h"
@@ -39,6 +40,7 @@ struct Chest {
 struct State {
     uint32_t version, seed, turn, rng;
     Armor armor{};
+    Archery archery{};
     uint8_t hearts=0;
     uint8_t layout=0; // 0 = existing explicit landmark edits, 1 = immutable seed-derived starter tiles
     int16_t x, y;

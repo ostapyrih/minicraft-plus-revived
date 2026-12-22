@@ -202,7 +202,7 @@ minicraft.entity.mob.Knight#<init>(int)	-	-	missing
 minicraft.entity.mob.Knight#die()	-	-	missing
 minicraft.entity.mob.Mob#<init>(LinkedSprite[][],int)	-	-	missing
 minicraft.entity.mob.Mob#burn(int)	-	-	missing
-minicraft.entity.mob.Mob#calculateEntityDamage(Entity,int)	-	-	missing
+minicraft.entity.mob.Mob#calculateEntityDamage(Entity,int)	play::mobEntityDamage	mobEntityDamage	paired
 minicraft.entity.mob.Mob#doHurt(int,Direction)	rules::doHurt	mechH	paired
 minicraft.entity.mob.Mob#getAttackDir(Entity,Entity)	-	-	missing
 minicraft.entity.mob.Mob#getDespawnDistance()	-	-	missing
@@ -234,7 +234,7 @@ minicraft.entity.mob.MobAi#randomizeWalkDir(boolean)	-	-	missing
 minicraft.entity.mob.MobAi#skipTick()	-	-	missing
 minicraft.entity.mob.MobAi#tick()	-	-	missing
 minicraft.entity.mob.ObsidianKnight#<init>(int)	-	-	missing
-minicraft.entity.mob.ObsidianKnight#calculateEntityDamage(Entity,int)	-	-	missing
+minicraft.entity.mob.ObsidianKnight#calculateEntityDamage(Entity,int)	play::knightEntityDamage	knightEntityDamage	paired
 minicraft.entity.mob.ObsidianKnight#die()	-	-	missing
 minicraft.entity.mob.ObsidianKnight#doHurt(int,Direction)	play::bossHurt	knightHurt	paired
 minicraft.entity.mob.ObsidianKnight#tick()	-	-	missing

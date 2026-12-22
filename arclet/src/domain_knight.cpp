@@ -128,10 +128,25 @@ bool useKnight(Game &g) {
     }
     if (k.phase != KnightPhase::Active)
         return false;
+    damageKnight(g, g.meleeDamage(), s.dx, s.dy, false);
+    g.tick();
+    return true;
+}
+void damageKnight(Game &g, int amount, int dx, int dy, bool arrow) {
+    auto &s = g.s;
+    auto &k = s.knight;
+    if (k.phase != KnightPhase::Active)
+        return;
+    bool removed = false;
+    amount = knightEntityDamage(arrow, k.hp <= KnightHealth / 2, amount, removed);
+    if (removed) {
+        g.notice = Notice::BowBlocked;
+        return;
+    }
     int delay = k.delay;
     rules::Combat a{int(k.hp), k.hurt, 0, 0, false};
     // Both upstream bosses share the same hurt delegation and 120-tick retaliation.
-    bossHurt(a, delay, k.burst, g.meleeDamage(), s.dx, s.dy);
+    bossHurt(a, delay, k.burst, amount, dx, dy);
     k.delay = delay;
     k.hurt = a.hurtTime;
     k.hp = a.hp > 0 ? a.hp : 0;
@@ -144,8 +159,6 @@ bool useKnight(Game &g) {
         g.notice = Notice::KnightBeaten;
     } else
         g.notice = Notice::KnightHit;
-    g.tick();
-    return true;
 }
 void settleKnight(Game &g) {
     auto &k = g.s.knight;

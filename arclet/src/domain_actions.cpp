@@ -44,6 +44,8 @@ bool Game::takeStairs(Tile t, int x, int y) {
 
 bool Game::action() {
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
+    if (s.archery.equipped)
+        return useBow(*this);
     if(knightPassage(*this))return true;
     if(knightAt(*this,x,y))return useKnight(*this);
     Tile t = tile(x, y, d);

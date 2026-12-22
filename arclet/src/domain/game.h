@@ -3,8 +3,25 @@
 #include "landmarks.h"
 namespace play {
 enum class Notice {
-    KnightHallEntry,StatueTapped,StatueTouched,KnightAwake,KnightHit,KnightBeaten,
-    NeedEnchanter, SummonAtCenter, ExistingKnight, StatueSummoned, Sheared, NeedLoom, HealthLimit, AteApple,
+    KnightHallEntry,
+    StatueTapped,
+    StatueTouched,
+    KnightAwake,
+    KnightHit,
+    KnightBeaten,
+    BowReady,
+    BowStowed,
+    NoArrows,
+    ArrowFired,
+    BowBlocked,
+    NeedEnchanter,
+    SummonAtCenter,
+    ExistingKnight,
+    StatueSummoned,
+    Sheared,
+    NeedLoom,
+    HealthLimit,
+    AteApple,
     BCrafting,
     Chopping,
     Ready,
@@ -30,7 +47,9 @@ enum class Notice {
     ReachedSky,
     WizardHit,
     WizardBeaten,
-    Tilled, Planted, Harvested,
+    Tilled,
+    Planted,
+    Harvested,
     DungeonLocked,
     EnteredDungeon,
     NeedGemPick,
@@ -61,6 +80,7 @@ struct Game {
     bool action();
     int meleeDamage();
     bool strike(Mob &target);
+    void damageMob(Mob &, int damage, int dx, int dy);
     bool harvest(Tile t, int x, int y, int d);
 };
 } // namespace play
