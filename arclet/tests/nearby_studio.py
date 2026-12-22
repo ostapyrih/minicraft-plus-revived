@@ -25,9 +25,9 @@ def run(root):
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
-            actions=[(3,'B'),(6,'RIGHT'),(9,'RIGHT')]
-            if not i:actions.extend([(12,'A'),(76,'A')])
-            else:actions.extend([(12,'DOWN'),(15,'A'),(28+i*5,'A'),(59,'A')])
+            actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+            if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
+            else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
             if i==1:
                 actions.extend([(98,'DOWN'),*[(t,'A') for t in (117,136,155,174,193)],(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')])
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
@@ -39,7 +39,7 @@ def run(root):
         for proc,f in procs:
             if proc.poll() is None:proc.kill();proc.wait()
             f.close()
-    host=root/'0'/'saves'/('nearby_world'.encode().hex()+'.named')
+    host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
     players,tiles,mapping=profile_data(host.read_bytes());print([(x,y,ack,items[0],items[9])for x,y,ack,items in players],list(mapping),flush=True)
     assert sum(i!=255 for i in mapping)==a.players and tiles.get((0,2,0))==0

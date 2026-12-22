@@ -29,7 +29,7 @@ The shared core is `game.h`; the sole presentation adapter is `main.cpp`. Drawin
 
 The runtime calculates pinned upstream's 3D OpenSimplex noise on demand instead of retaining the desktop heap's full noise planes. It uses surface, river/bank, forest, desert, rock and multiple cave biome formulas. To ensure safe, reproducible spawning, this port adds a landing/stair link and substitutes a seeded coordinate roll for upstream's wall-clock stair roll. **Same Java seed does not guarantee the same world or save.** Flowers retain their subtype in the generation result but currently share artwork. Tile view is cached; crossing a cache boundary does not change the terrain.
 
-Currently playable: exploration, harvesting, 13 recipes, adjacency-gated workbench crafting, resource placement, doors, three cave depths, basic hostile/passive mobs, combat, and persistent terrain edits. Cheats, tool durability, full hunger/stamina timing, complete inventory stacks/overflow, entity/stat variants, all crops, furniture, quests, bosses, dungeon/sky, multiplayer and desktop-equivalent win progression are **not** complete. Current limits: 5 active mobs, 192 changed tiles including spawn edits, tile-coordinate range ±32,000; a full edit list refuses new edits rather than overwriting old ones. Attacks/movement advance simplified world time, not the desktop 60Hz simulation. Color/Mono FPS on physical hardware is not measured.
+Currently playable: exploration, harvesting, 13 recipes, adjacency-gated workbench crafting, resource placement, doors, three cave depths, basic hostile/passive mobs, combat, and persistent terrain edits. Cheats, tool durability, full hunger/stamina timing, complete inventory stacks/overflow, entity/stat variants, all crops, furniture, quests, bosses, dungeon/sky, complete multiplayer and desktop-equivalent win progression are **not** complete. Current limits: 5 active mobs, 192 changed tiles including spawn edits, tile-coordinate range ±32,000; a full edit list refuses new edits rather than overwriting old ones. Attacks/movement advance simplified world time, not the desktop 60Hz simulation. Color/Mono FPS on physical hardware is not measured.
 
 ## Verify
 
@@ -47,3 +47,20 @@ See [parity-inventory.tsv](tests/parity-inventory.tsv) for **each in-scope** Jav
 
 The Studio scenario boots fresh Mono/Color, walks, harvests, crafts, switches bag tab, quits and relaunches. It verifies exact player state, visible canvas/colors and the reloaded frame. A host simulation is **not** a physical-device/QEMU performance result. No production release or Store upload.
 
+
+## World menus and co-op
+
+Singleplayer lists only three device-local save slots. Nearby host selects the same local slot; joining never copies another host’s world over one of yours. A nearby host can reopen its changed local map in Singleplayer. Online is separate: own-world list/create via the future service adapter currently says **Cloud not connected**, not “no worlds”. A private temporary practice room is explicitly nonpersistent; entering its code uses official Arclet Universal Sessions. No production service or credentials are substituted.
+
+Four real Studio clients (two Mono, two Color) have joined, readied and played through the official nearby loopback transport. One shared tree generated one player's wood, the same player crafted planks, and all four authenticated transport seats moved. This does not demonstrate physical ESP-NOW or a deployed Development world. Studio nearby cannot admit new radio peers into an already-started room. Guest identity is not stable across new nearby rooms; host/world resume is supported, automatic guest-bag reassignment is intentionally disabled.
+
+`coop.h`: shared 4-seat single-writer rules and fragmented snapshots. `server/coop.cpp`: actual import-free game WASM; `coop_client.h`: SDK transport/lobby implementation. `cloud_worlds.h` / `online_catalog.h`: owner-scoped game adapters for future trusted storage/catalog, explicitly unavailable in live builds. See [ONLINE-WORLDS.md](ONLINE-WORLDS.md). Publish immutable Storage bytes before CAS of the Database manifest; tile and awarded inventory become visible together. The test fake uses real files, fsync, a CAS lock, and a new process. It is not a cloud deployment.
+
+Additional reproducible tests:
+
+~~~sh
+c++ -std=c++17 arclet/tests/coop_test.cpp -o /tmp/mc-coop && /tmp/mc-coop
+c++ -std=c++17 arclet/tests/cloud_worlds_test.cpp -o /tmp/mc-cloud && /tmp/mc-cloud
+python arclet/tests/wasm_session.py PATH/TO/ARCLET-STUDIO PATH/TO/server.wasm
+python arclet/tests/nearby_studio.py PATH/TO/SIMULATOR --players 4
+~~~

@@ -1,6 +1,6 @@
 // GPL-3.0. One game command protocol; two official Arclet transports.
 #pragma once
-#include "coop.h"
+#include "maps.h"
 #include <arclet/arclet.h>
 #include <arclet/sessions.h>
 #include <stdio.h>
@@ -8,6 +8,8 @@
 namespace coop {
 struct LocalFile{uint16_t size=0;uint8_t bytes[MAX_IMAGE]{};};
 struct Client {
+ localmaps::Maps* maps=nullptr;
+ char invite[13]{};void inviteCode(const char*s){snprintf(invite,sizeof invite,"%.12s",s);}
  enum Step {Solo,Nearby,Creating,Starting,Finding,Joining,Resuming,Inviting,Online,Closing,Failed};
  Step step=Solo;bool host=false,playing=false,wasOnline=false,waiting=false;
  ArcLocal link{};arc::Sessions sessions;Session authority{};Publisher pub{};Subscriber sub{};
@@ -21,23 +23,18 @@ struct Client {
   if(step!=Solo)return false;solo=g.s;soloDirty=g.dirty;resetView();host=option==0;wasOnline=option>=2;set("");
   if(option<2){
    if((host?arc::local::host(link,WIRE):arc::local::scan(link,WIRE))<0){step=Failed;set("Nearby unavailable");return false;}
-   step=Nearby;if(host){authority.open(0x100);diskRev=0;nextGuest=10;
-    if(arc::saveRead("nearby_world",disk)){
-     View old;if(!decode(disk.bytes,disk.size,old)){step=Failed;set("Bad host save; not replaced");return false;}
-     // Nearby SDK identifies peer slots only for this room. Never grant a new
-     // person an old guest's bag. Host and shared world resume; guests start fresh.
-     authority.g.s=old.state;authority.g.cache.clear();authority.players[0]=old.players[0];authority.players[0].ack=0;authority.rev=old.rev;authority.ids[0]=1;
-    }
+   step=Nearby;if(host){authority.open(g.s.seed);diskRev=0;nextGuest=10;
+       authority.g.s=g.s;authority.g.cache.clear();authority.players[0].read(g.s);authority.ids[0]=1;
    }return true;
   }
   bool ok=false;
   if(option==2){arc::SessionOptions o;o.maxPlayers=4;o.isPublic=false;o.allowLateJoin=true;o.mode=ARC_SESSION_WASM;o.tag="minicraft";ok=sessions.create(o);step=Creating;}
-  else if(option==3){ok=sessions.find("minicraft",ARC_SESSION_WASM);step=Finding;}
+  else if(option==3){ok=invite[0]&&sessions.join(invite);step=Joining;}
   else{if(!arc::saveRead("last_room",room)||!room[0]||room[12]){set("No previous online room");step=Failed;return false;}ok=sessions.resume(room);step=Resuming;}
   if(!ok){set("Online unavailable");step=Failed;}return ok;
  }
- bool store(){if(authority.rev==diskRev)return true;int n=encode(authority,disk.bytes,MAX_IMAGE);if(!n)return false;disk.size=uint16_t(n);if(!arc::saveWrite("nearby_world",disk))return false;diskRev=authority.rev;return true;}
- void done(Game&g){if(!wasOnline)arc::local::leave(link);g.s=solo;g.cache.clear();g.dirty=soloDirty;resetView();step=Solo;host=false;set("");}
+ bool store(){if(authority.rev==diskRev)return true;if(!maps||!maps->put(authority))return false;diskRev=authority.rev;return true;}
+  void done(Game&g){if(!wasOnline)arc::local::leave(link);g.s=solo;g.cache.clear();g.dirty=soloDirty;if(host&&maps&&maps->slot>=0&&diskRev)maps->select(maps->slot,g);resetView();step=Solo;host=false;set("");}
  void stop(Game&g){if(step==Solo)return;if(wasOnline&&room[0]&&!sessions.busy()&&sessions.leave(room)){step=Closing;playing=false;return;}if(sessions.busy()){set("Wait for request");return;}done(g);}
  void hostCommand(unsigned seat,const uint8_t*p,int n){
   if(!applyPacket(authority,seat,p,n))return;
