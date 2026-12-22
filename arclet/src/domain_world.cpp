@@ -74,11 +74,19 @@ bool pass(Tile t, bool boat) {
 }
 
 void Cache::clear() {
+    hasSeed=false;
     for (auto &c : cells)
         c.used = false;
 }
 
 Tile Cache::read(uint32_t seed, int x, int y, int d) {
+    // A guest may receive a different world without quitting the app. A terrain result
+    // belongs to its world even if its coordinates match a previous cache entry.
+    if (!hasSeed || cachedSeed!=seed) {
+        clear();
+        cachedSeed=seed;
+        hasSeed=true;
+    }
     Cell &c = cells[(uint32_t(x) & 15) + 16 * (uint32_t(y) & 7)];
     if (!c.used || c.x != x || c.y != y || c.d != d)
         c = {x, y, int8_t(d), natural(seed, x, y, d), true};
