@@ -117,6 +117,12 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    unsigned rank=item==Ileatherarmor?1:item==Iironarmor?3:item==Igoldarmor?4:item==Igemarmor?5:0;
+    if(rank){
+        int count=s.items[item],st=s.stamina;
+        if(!equipArmor(s.armor,count,st,rank,false,false))return false;
+        s.items[item]=count;s.stamina=st;notice=Notice::Used;tick();return true;
+    }
     if(item==Iwoodhoe || item==Iwheatseeds)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;

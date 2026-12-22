@@ -76,6 +76,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     writePlots(w,s);
     writeKnight(w,s.knight);
     w.u8(s.layout);
+    for(const auto&a:t.players){w.u8(a.armor.rank);w.u8(a.armor.points);w.u8(a.armor.buffer);w.u8(a.armor.invuln);}
     return w.ok ? w.n : 0;
 }
 
@@ -164,6 +165,7 @@ bool decode(const uint8_t *p, int size, View &out) {
     if(schema>=7 && !readPlots(r,s))return false;
     if(schema>=8 && !readKnight(r,s.knight))return false;
     s.layout=schema>=9?r.u8():0;
+    if(schema>=10)for(auto&a:v.players){a.armor={uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8()),uint8_t(r.u8())};if(!validArmor(a.armor))return false;}
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

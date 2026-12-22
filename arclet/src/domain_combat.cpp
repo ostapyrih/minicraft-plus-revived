@@ -10,6 +10,7 @@ Mob *Game::mob(int x, int y) {
 }
 
 void Game::tick() {
+    s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
     ++s.turn;
     dirty = true;
     if (s.turn % 4 == 0 && s.stamina < 10)
@@ -60,13 +61,7 @@ void Game::tick() {
         } else {
             int ax = s.x - m.x, ay = s.y - m.y;
             if ((ax < 0 ? -ax : ax) + (ay < 0 ? -ay : ay) == 1) {
-                if (s.turn % 9 == 0 && --s.hp == 0) {
-                    s.hp = 10;
-                    s.x = s.y = 0;
-                    s.depth = 0;
-                    notice = Notice::Respawned;
-                    return;
-                }
+                if(s.turn%9==0 && protectPlayer(*this,1))return;
                 continue;
             }
             if (ax && (!ay || s.turn % 2))

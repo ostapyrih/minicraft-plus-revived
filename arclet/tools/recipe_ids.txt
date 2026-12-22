@@ -31,3 +31,7 @@ steak
 chest
 woodhoe
 bread
+leatherarmor
+ironarmor
+goldarmor
+gemarmor

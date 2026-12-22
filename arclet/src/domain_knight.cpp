@@ -21,18 +21,7 @@ void stepKnight(Game &g, int x, int y) {
         g.s.knight.y = y;
     }
 }
-void hurtKPlayer(Game &g, int amount) {
-    if (g.s.hp > amount) {
-        g.s.hp -= amount;
-        return;
-    }
-    g.s.hp = 10;
-    g.s.x = g.s.y = 0;
-    g.s.depth = Surface;
-    g.notice = Notice::Respawned;
-    if (!g.otherHallPlayers)
-        settleKnight(g);
-}
+
 void fireK(State &s, Knight &k, int phi, int speed) {
     for (auto &p : k.fire)
         if (!p.life) {
@@ -199,7 +188,7 @@ void tickKnight(Game &g) {
                     stepKnight(g, k.x, k.y + signK(dy));
             }
             if (i == 0 && !(s.turn % 13) && dx * dx + dy * dy == 1) {
-                hurtKPlayer(g, 2);
+                protectPlayer(g, 2);
                 touched = true;
                 if (k.stance == Stance::Dash)
                     k.dash = k.dash > 10 ? k.dash - 10 : 0;
@@ -213,7 +202,7 @@ void tickKnight(Game &g) {
                     s.depth == KnightHall) {
                     p.life = 0;
                     if (!touched) {
-                        hurtKPlayer(g, 1);
+                        protectPlayer(g, 1);
                         touched = true;
                     }
                 }

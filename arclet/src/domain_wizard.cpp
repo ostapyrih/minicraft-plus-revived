@@ -16,14 +16,7 @@ void emit(State &s, Wizard &w) {
         return;
     }
 }
-void hurtActor(Game &g) {
-    if (--g.s.hp)
-        return;
-    g.s.hp = 10;
-    g.s.x = g.s.y = 0;
-    g.s.depth = Surface;
-    g.notice = Notice::Respawned;
-}
+
 } // namespace
 bool validWizard(const Wizard &w) {
     if (w.phase != WizardPhase::Unseen && w.phase != WizardPhase::Active && w.phase != WizardPhase::Beaten)
@@ -122,7 +115,7 @@ void tickWizard(Game &g) {
             if (p.x >= s.x * 256 && p.x < (s.x + 1) * 256 && p.y >= s.y * 256 && p.y < (s.y + 1) * 256) {
                 p.life = 0;
                 if (!wasHit) {
-                    hurtActor(g);
+                    protectPlayer(g,1);
                     wasHit = true;
                 }
             }

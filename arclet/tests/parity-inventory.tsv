@@ -259,7 +259,7 @@ minicraft.entity.mob.Player#canSwim()	-	-	missing
 minicraft.entity.mob.Player#canWool()	-	-	missing
 minicraft.entity.mob.Player#die()	-	-	missing
 minicraft.entity.mob.Player#directHurt(int,Direction)	-	-	missing
-minicraft.entity.mob.Player#doHurt(int,Direction)	-	-	missing
+minicraft.entity.mob.Player#doHurt(int,Direction)	-	-	partial: armor damage/breakage; desktop mode, knockback and presentation not paired
 minicraft.entity.mob.Player#findAlternativeLandingPoint()	-	-	missing
 minicraft.entity.mob.Player#findNearestLand()	-	-	missing
 minicraft.entity.mob.Player#findStartPos(Level)	-	-	missing
@@ -336,7 +336,7 @@ minicraft.item.ArmorItem#<init>(String,LinkedSprite,float,int)	-	-	missing
 minicraft.item.ArmorItem#<init>(String,LinkedSprite,int,float,int)	-	-	missing
 minicraft.item.ArmorItem#copy()	-	-	missing
 minicraft.item.ArmorItem#getAllInstances()	-	-	missing
-minicraft.item.ArmorItem#interactOn(Tile,Level,int,int,Player,Direction)	-	-	missing
+minicraft.item.ArmorItem#interactOn(Tile,Level,int,int,Player,Direction)	play::equipArmor	armorEquip	paired
 minicraft.item.ArmorItem#interactsWithWorld()	-	-	missing
 minicraft.item.BookItem#<init>(String,LinkedSprite,BookContent)	-	-	missing
 minicraft.item.BookItem#<init>(String,LinkedSprite,BookContent,boolean)	-	-	missing

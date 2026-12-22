@@ -287,6 +287,7 @@ void Screen::draw() {
         char hud[36];
         snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),
                  unsigned(s.items[Iwood]));
+        if(s.armor.rank)snprintf(hud,sizeof hud,"HP:%u AR:%u L:%d",unsigned(s.hp),unsigned(s.armor.points),elevation(s.depth));
         if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
             snprintf(hud,sizeof hud,"Face north; A: hall");
         if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");

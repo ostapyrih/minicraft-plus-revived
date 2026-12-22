@@ -6,6 +6,7 @@
 #include "../src/coop_wire.cpp"
 #include "../src/coop_wizard_codec.cpp"
 #include "../src/domain_actions.cpp"
+#include "../src/domain_armor.cpp"
 #include "../src/domain_chests.cpp"
 #include "../src/domain_combat.cpp"
 #include "../src/domain_dungeon.cpp"

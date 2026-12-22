@@ -39,10 +39,10 @@ int main() {
     assert(countInChest(v.state.chests[0], Iironpickaxe) == 1 && v.state.chests[0].slots[0].wear == 9);
     // An inexperienced decoder must not acknowledge partially valid chest data or orphaned anchors.
     assert(!decode(bytes, n - 1, v));
-    auto saved = bytes[n - 6];
-    bytes[n - 6] = 255;
+    auto saved = bytes[n - 22];
+    bytes[n - 22] = 255;
     assert(!decode(bytes, n, v));
-    bytes[n - 6] = saved;
+    bytes[n - 22] = saved;
     s.players[0].x = 4;
     s.players[0].items[Iwood] = 5;
     assert(s.cmd(0, 2, Deposit, Iwood) && s.players[0].items[Iwood] == 5);
