@@ -1,0 +1,74 @@
+#include "domain/chests.h"
+#include "coop/wire.h"
+#include <cassert>
+#include <cstdio>
+using namespace play;
+using namespace coop;
+int main() {
+    Session s;
+    s.open(256);
+    assert(s.join(0, 100) && s.join(1, 101) && s.join(2, 102));
+    auto &g = s.g;
+    set(g.s, 1, 0, 0, workbench);
+    g.s.items[Iwood] = 20;
+    unsigned recipe = 0;
+    while (recipe < NR && recipes[recipe].out != Ichest)
+        ++recipe;
+    assert(g.make(recipe) && !g.s.items[Iwood] && g.useItem(Ichest) && !g.s.items[Ichest]);
+    auto *c = facingChest(g.s);
+    assert(c);
+    // Initial item exists only in actor 0's hand. No shared inventory or test-only authority path.
+    s.players[0].read(g.s);
+    s.players[0].items[Iironpickaxe] = 1;
+    s.players[0].wear[Iironpickaxe] = 9;
+    assert(s.cmd(0, 1, Deposit, Iironpickaxe) && countInChest(*c, Iironpickaxe) == 1 &&
+           !s.players[0].items[Iironpickaxe]);
+    assert(!s.cmd(0, 1, Deposit, Iironpickaxe));
+    assert(s.cmd(1, 1, Withdraw, Iironpickaxe));
+    assert(s.cmd(2, 1, Withdraw, Iironpickaxe) && !s.players[2].items[Iironpickaxe]);
+    assert(s.players[1].items[Iironpickaxe] == 1 && s.players[1].wear[Iironpickaxe] == 9 &&
+           countInChest(*c, Iironpickaxe) == 0);
+    assert(s.cmd(1, 2, Deposit, Iironpickaxe) && s.cmd(2, 2, Withdraw, Iironpickaxe) &&
+           s.players[2].wear[Iironpickaxe] == 9);
+    assert(s.cmd(2, 3, Deposit, Iironpickaxe));
+    assert(!set(g.s, 0, 1, 0, dirt)); // cannot silently delete loot
+    uint8_t bytes[MAX_IMAGE];
+    int n = encode(s, bytes, sizeof bytes);
+    View v;
+    assert(n && decode(bytes, n, v));
+    assert(countInChest(v.state.chests[0], Iironpickaxe) == 1 && v.state.chests[0].slots[0].wear == 9);
+    // An inexperienced decoder must not acknowledge partially valid chest data or orphaned anchors.
+    assert(!decode(bytes, n - 1, v));
+    auto saved = bytes[n - 6];
+    bytes[n - 6] = 255;
+    assert(!decode(bytes, n, v));
+    bytes[n - 6] = saved;
+    s.players[0].x = 4;
+    s.players[0].items[Iwood] = 5;
+    assert(s.cmd(0, 2, Deposit, Iwood) && s.players[0].items[Iwood] == 5);
+    // Entire bounded legal state should fit, not just normal sparse fixtures.
+    for (unsigned i = 1; i < MAX_CHESTS; i++) {
+        int x = 4 + i;
+        set(g.s, x, 1, 0, chesttile);
+        g.s.chests[i].anchor = findEdit(g.s, x, 1, 0) + 1;
+    }
+    for (auto &ch : g.s.chests)
+        for (auto &slot : ch.slots) {
+            slot.item = Iironpickaxe;
+            slot.wear = 9;
+            slot.quantity = 1;
+        }
+    for (int i = 0; g.s.count < MAX_EDITS; i++)
+        assert(set(g.s, 50 + i, 50, 0, rock));
+    for (auto &p : s.players)
+        for (int i = 0; i < ITEM_COUNT; i++) {
+            p.items[i] = 2;
+            auto a = gear(Item(i));
+            p.wear[i] = a.t != rules::NoTool ? 1 : 0;
+        }
+    n = encode(s, bytes, sizeof bytes);
+    assert(n && decode(bytes, n, v));
+    printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
+           "%d/%d bytes.\n",
+           n, MAX_IMAGE);
+}

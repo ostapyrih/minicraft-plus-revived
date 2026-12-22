@@ -21,6 +21,15 @@ struct Mob {
     uint8_t depth, kind, hp, hurtTime;
     int8_t kx, ky;
 };
+constexpr unsigned MAX_CHESTS = 3, CHEST_SLOTS = 12;
+struct ChestStack {
+    Item item{};
+    uint16_t quantity = 0, wear = 0;
+};
+struct Chest {
+    uint8_t anchor = 0;
+    ChestStack slots[CHEST_SLOTS]{};
+};
 struct State {
     uint32_t version, seed, turn, rng;
     int16_t x, y;
@@ -28,6 +37,7 @@ struct State {
     uint8_t depth, hp;
     uint16_t items[ITEM_COUNT], wear[ITEM_COUNT], count;
     Edit edits[MAX_EDITS];
+    Chest chests[MAX_CHESTS]{};
     Mob mobs[MAX_MOBS];
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps, hunger, stamina;

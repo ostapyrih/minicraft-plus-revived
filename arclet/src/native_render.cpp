@@ -149,7 +149,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &art::flower,     &art::cactus,       &art::cloud,       &art::cloudcactus, &art::fall,
         &art::obsidian,   &art::obsidianwall, &art::rawobsidian, &art::stairsup,    &art::workbench,
         &art::floorplank, &art::wallplank,    &art::door,        &art::fence,       &art::torch,
-        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven};
+        &art::floorplank, &art::furnace,      &art::anvil,       &art::oven,        &art::chest};
     static const ArcSprite *const colors[] = {
         &colorart::grass,     &colorart::dirt,         &colorart::water,       &colorart::rock,
         &colorart::tree,      &colorart::sand,         &colorart::stairsdown,  &colorart::ironore,
@@ -159,7 +159,7 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::obsidian,  &colorart::obsidianwall, &colorart::rawobsidian, &colorart::stairsup,
         &colorart::workbench, &colorart::floorplank,   &colorart::wallplank,   &colorart::door,
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
-        &colorart::anvil,     &colorart::oven};
+        &colorart::anvil,     &colorart::oven,         &colorart::chest};
     static_assert(sizeof(colors) == sizeof(a));
     static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
@@ -170,7 +170,9 @@ void Screen::draw() {
     arc::clear(0);
     int W = arc::width(), H = arc::height(), cols = W / cell, rows = (H - 8) / cell, cx = cols / 2,
         cy = rows / 2;
-    if (mode >= Home) {
+    if (mode == ChestPage) {
+        chestDraw();
+    } else if (mode >= Home) {
         menuDraw();
     } else if (mode == 4) {
         arc::game_ui::Painter ui(arc::sys());

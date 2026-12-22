@@ -1,4 +1,5 @@
 #include "coop/session.h"
+#include "domain/chests.h"
 
 namespace coop {
 void Actor::read(const State &s) {
@@ -87,9 +88,9 @@ void Session::leave(unsigned seat) {
 }
 
 bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
-    if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Place ||
+    if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Withdraw ||
         (key == Craft   ? arg >= unsigned(NR)
-         : key == Place ? arg >= ITEM_COUNT
+         : key >= Place ? arg >= ITEM_COUNT
                         : arg != 0))
         return false;
     auto &p = players[seatMap[seat]];
@@ -114,6 +115,10 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
         break;
     case Craft:
         g.make(arg);
+        break;
+    case Deposit:
+    case Withdraw:
+        transferItem(g, Item(arg), key == Withdraw);
         break;
     case Place:
         g.useItem(Item(arg));

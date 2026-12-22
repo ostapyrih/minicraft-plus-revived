@@ -405,7 +405,7 @@ minicraft.item.HeartItem#interactsWithWorld()	-	-	missing
 minicraft.item.Inventory#add(Item)	-	-	missing
 minicraft.item.Inventory#add(Item,int)	-	-	missing
 minicraft.item.Inventory#clearInv()	-	-	missing
-minicraft.item.Inventory#count(Item)	-	-	missing
+minicraft.item.Inventory#count(Item)	play::countInChest	chestCount	paired
 minicraft.item.Inventory#get(int)	-	-	missing
 minicraft.item.Inventory#getItemData()	-	-	missing
 minicraft.item.Inventory#getItems()	-	-	missing

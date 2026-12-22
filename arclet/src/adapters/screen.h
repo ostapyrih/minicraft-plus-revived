@@ -11,6 +11,10 @@ struct Screen {
     void palette(const ArcSys *sys);
 
     int mode = 5, selection = 0;
+    static constexpr int ChestPage = 3;
+    bool takeFromChest = false;
+    void chestDraw();
+    void chestInput(bool, bool, bool, bool);
     bool mono = true;
     int cell = 8;
     enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms };

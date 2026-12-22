@@ -4,7 +4,8 @@ Not a Dev deployment, complete user-client session or radio test.
 """
 import json,struct,subprocess,sys
 from pathlib import Path
-studio,wasm=map(Path,sys.argv[1:])
+studio,wasm=map(Path,sys.argv[1:3])
+check_chest=sys.argv[3:]==["--chest"]
 host=subprocess.Popen(['node',studio/'arclet_studio/runtime.cjs',wasm],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 assert json.loads(host.stdout.readline())[0]=='ready'
 def call(name,*args,data=b''):
@@ -13,18 +14,18 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,2,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,3,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def snap():
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==2
+        assert typ==0xc2 and ver==3
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
-    assert b[0:2]==bytes((2,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((3,1)) and struct.unpack_from('<I',b,2)[0]==rev
     item_count=b[18];pos=23;players=[]
     for i in range(4):
         x,y,dx,dy,depth,hp,steps,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
@@ -34,22 +35,46 @@ def snap():
     tiles={};
     for _ in range(hits[-1]):
         x,y,z,t=struct.unpack_from('<hhBB',b,pos);pos+=6;tiles[x,y,z]=t
-    assert len(b)==pos+50
-    return players,tiles
+    pos+=50;num=b[pos];pos+=1;chests={}
+    for _ in range(num):
+        anchor,stacks=b[pos:pos+2];pos+=2;items={}
+        for j in range(stacks):
+            k,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[k]=items.get(k,0)+n
+        chests[anchor]=items
+    assert pos==len(b)
+    return players,tiles,chests
 try:
     call('start');assert call('arc_init',4)[0]==1
     for i in range(4):
         assert call('arc_accept',100+i,i,data=b'\0')[0]==1
         call('arc_event',1,i,8,data=struct.pack('<Q',100+i))
     assert call('arc_accept',105,4,data=b'\0')[0]==0
-    command(0,1,4);command(1,1,4)
-    for n in range(2,6):command(0,n,5)
-    command(1,2,5);command(1,2,5)
-    ps,ts=snap();assert ts[0,2,0]==0 and ps[0][3][0]==0 and ps[1][3][0]>=1
-    wood=ps[1][3][0]
-    call('arc_event',4,1,0);assert call('arc_accept',101,1,data=b'\0')[0]==1
-    call('arc_event',1,1,8,data=struct.pack('<Q',101))
-    command(1,3,6,2);ps,ts=snap();assert ps[1][2]==3 and ps[1][3][9]==2 and ps[1][3][0]==wood-1
-    print('PASS: actual Studio WASM host; 4 authenticated fixture identities, shared edit, independent loot, duplicate retry, rejoin and craft.')
+    if check_chest:
+        from native_build import source_args
+        import tempfile
+        with tempfile.TemporaryDirectory() as work:
+            exe=Path(work)/'route'
+            subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('chest_route.cpp'),'-o',exe],check=True)
+            rows=[tuple(map(int,l.split())) for l in subprocess.check_output([exe],text=True).splitlines()]
+        for seat,seq,a,arg in rows:
+            command(seat,seq,a,arg)
+            if a==8:
+                ps,tiles,chests=snap();assert len(chests)==1 and next(iter(chests.values()))=={0:1}
+                owner_remaining=ps[0][3][0]
+        command(*rows[-1]);ps,tiles,chests=snap()
+        assert len(chests)==1 and not next(iter(chests.values())) and ps[0][3][0]==owner_remaining
+        assert [p[3][0] for p in ps[1:]]==[1,0,0]
+        print(f'PASS actual Studio WASM host: {len(rows)} real commands from empty bags in a new world, full workbench/chest craft, 3 contested withdrawals, duplicate retry; no fixture injection.')
+    else:
+        command(0,1,4);command(1,1,4)
+        for n in range(2,6):command(0,n,5)
+        command(1,2,5);command(1,2,5)
+        ps,ts,_=snap();assert ts[0,2,0]==0 and ps[0][3][0]==0 and ps[1][3][0]>=1
+        wood=ps[1][3][0]
+        call('arc_event',4,1,0);assert call('arc_accept',101,1,data=b'\0')[0]==1
+        call('arc_event',1,1,8,data=struct.pack('<Q',101))
+        command(1,3,6,2);ps,ts,_=snap();assert ps[1][2]==3 and ps[1][3][9]==2 and ps[1][3][0]==wood-1
+        print('PASS: actual Studio WASM host; 4 authenticated fixture identities, shared edit, independent loot, duplicate retry, rejoin and craft.')
+
 finally:
     host.stdin.close();host.wait(timeout=5)

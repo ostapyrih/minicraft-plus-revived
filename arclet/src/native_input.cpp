@@ -1,9 +1,14 @@
 #include "adapters/screen.h"
+#include "domain/chests.h"
 
 namespace handheld {
 void Screen::input() {
     bool u = arc::repeat(ARC_BTN_UP), d = arc::repeat(ARC_BTN_DOWN), l = arc::repeat(ARC_BTN_LEFT),
          r = arc::repeat(ARC_BTN_RIGHT);
+    if (mode == ChestPage) {
+        chestInput(u, d, l, r);
+        return;
+    }
     if (mode >= Home) {
         menuInput(u, d, l, r);
         return;
@@ -53,6 +58,11 @@ void Screen::input() {
         }
         if (arc::pressed(ARC_BTN_A)) {
             hint = nullptr;
+            if (facingChest(game.s)) {
+                takeFromChest = false;
+                page(ChestPage);
+                return;
+            }
             if (network.playing)
                 network.send(coop::Use);
             else

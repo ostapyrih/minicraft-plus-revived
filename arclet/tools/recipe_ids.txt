@@ -28,3 +28,4 @@ gold
 oven
 cookedpork
 steak
+chest

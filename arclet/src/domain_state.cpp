@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/chests.h"
 #include "domain/level_features.h"
 #include "domain/state.h"
 
@@ -16,7 +17,7 @@ bool valid(const State &s) {
     for (auto &m : s.mobs)
         if (m.depth > 3 || m.kind > 3 || m.hp > 20)
             return false;
-    return true;
+    return validChests(s);
 }
 
 int findEdit(const State &s, int x, int y, int d) {
@@ -28,6 +29,8 @@ int findEdit(const State &s, int x, int y, int d) {
 
 bool set(State &s, int x, int y, int d, Tile t) {
     int i = findEdit(s, x, y, d);
+    if (i >= 0 && s.edits[i].tile == chesttile && t != chesttile)
+        return false; // never discard stored items
     if (i < 0) {
         if (s.count >= MAX_EDITS)
             return false;

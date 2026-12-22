@@ -1,3 +1,4 @@
+#include "domain/chests.h"
 // POSIX disk-backed fake of the future two Arclet services. No SDK/network calls.
 #include "storage/cloud_worlds.h"
 #include <cassert>
@@ -45,6 +46,21 @@ int main(){
   assert(apply(freshAPI,loaded,7,3,3,coop::Craft,2)==Status::OK);_exit(0);}
  int rc;assert(waitpid(pid,&rc,0)==pid&&WIFEXITED(rc)&&WEXITSTATUS(rc)==0);
  Model after;assert(load(api,a,after)==Status::OK&&after.session.join(1,202));assert(after.session.players[after.session.seatMap[1]].items[play::Iplank]==2);
- assert(load(api,b,other)==Status::OK&&other.session.g.tile(0,2,0)==world::tree&&other.session.players[0].items[play::Iwood]==0);fs::remove_all(tmp);
+ assert(load(api,b,other)==Status::OK&&other.session.g.tile(0,2,0)==world::tree&&other.session.players[0].items[play::Iwood]==0);// A disclosed two-user chest fixture, followed by ordinary authoritative commands.
+ Key ck{303,81};Model chest;assert(create(api,ck,256,7,chest)==Status::OK);
+ auto& cg=chest.session.g;cg.s.items[play::Ichest]=1;assert(cg.useItem(play::Ichest));
+ chest.session.players[0].items[play::Iwood]=1;assert(chest.session.join(1,404));chest.revision++;
+ assert(publish(api,chest,chest.revision-1,7)==Status::OK);
+ assert(apply(api,chest,7,0,1,coop::Deposit,play::Iwood)==Status::OK);
+ local.failCAS=true;assert(apply(api,chest,7,1,1,coop::Withdraw,play::Iwood)==Status::Unavailable);local.failCAS=false;
+ assert(play::countInChest(chest.session.g.s.chests[0],play::Iwood)==1&&!chest.session.players[1].items[play::Iwood]);
+ auto chestChild=fork();assert(chestChild>=0);if(!chestChild){Local fresh{tmp};auto services=fresh.api();Model reopened;
+ assert(load(services,ck,reopened)==Status::OK&&reopened.session.join(2,404));
+ assert(apply(services,reopened,7,2,1,coop::Withdraw,play::Iwood)==Status::OK);_exit(0);}
+ assert(waitpid(chestChild,&rc,0)==chestChild&&WIFEXITED(rc)&&!WEXITSTATUS(rc));
+ assert(load(api,ck,chest)==Status::OK&&chest.session.join(3,404));
+ assert(apply(api,chest,7,3,1,coop::Withdraw,play::Iwood)==Status::Replay);
+ assert(!play::countInChest(chest.session.g.s.chests[0],play::Iwood)&&chest.session.players[chest.session.seatMap[3]].items[play::Iwood]==1);
+ fs::remove_all(tmp);
  puts("PASS disk-backed TEST adapter: owner isolation, immutable upload then leased DB CAS, orphan after failed CAS, stale writer, restart/rejoin another seat + lost-reply replay, no duplicate loot. NOT live Cloud Files.");
 }

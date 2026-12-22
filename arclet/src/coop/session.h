@@ -4,7 +4,7 @@
 namespace coop {
 using namespace play;
 constexpr unsigned MAX_PLAYERS = 4, GENERATOR = 1;
-enum Action : unsigned char { Left = 1, Right, Up, Down, Use, Craft, Place };
+enum Action : unsigned char { Left = 1, Right, Up, Down, Use, Craft, Place, Deposit, Withdraw };
 struct Actor {
     int16_t x = 0, y = 0;
     int8_t dx = 0, dy = 1;

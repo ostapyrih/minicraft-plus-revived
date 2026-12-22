@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/food.h"
+#include "domain/chests.h"
 #include "domain/state.h"
 
 namespace play {
@@ -126,7 +127,8 @@ bool Game::useItem(Item item) {
         tick();
         return true;
     } else {
-        Tile t = item == Iworkbench   ? workbench
+        Tile t = item == Ichest       ? chesttile
+                 : item == Iworkbench ? workbench
                  : item == Ifurnace   ? furnacestation
                  : item == Ioven      ? ovenstation
                  : item == Ianvil     ? anvilstation
@@ -143,7 +145,7 @@ bool Game::useItem(Item item) {
         Tile old = tile(x, y, s.depth);
         if (mob(x, y) || (old != grass && old != dirt && old != sand && old != asheddirt))
             return false;
-        if (!set(s, x, y, s.depth, t)) {
+        if (t == chesttile ? !placeChest(*this, x, y) : !set(s, x, y, s.depth, t)) {
             notice = Notice::WorldEditLimit;
             return false;
         }

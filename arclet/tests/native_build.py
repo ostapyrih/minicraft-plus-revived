@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess,sys,tempfile
 HERE=Path(__file__).resolve().parent
 SRC=HERE.parent/'src'
-TESTS=('game_test','progression_test','coop_test','cloud_worlds_test','food_test')
+TESTS=('game_test','progression_test','coop_test','cloud_worlds_test','food_test','chest_test')
 def source_args():
     units=sorted([*SRC.glob('domain_*.cpp'),*SRC.glob('coop_*.cpp'),*SRC.glob('storage_*.cpp')])
     return ['-I',str(SRC),'-ffp-contract=off',*map(str,units)]
