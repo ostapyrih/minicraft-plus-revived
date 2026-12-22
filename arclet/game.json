@@ -13,5 +13,18 @@
     "color"
   ],
   "license": "GPL-3.0",
-  "flash_xip": true
+  "flash_xip": true,
+  "uses": {
+    "features": [
+      "local",
+      "match"
+    ]
+  },
+  "server": "server/coop.cpp",
+  "sessions": {
+    "max_players": 4,
+    "player_create": true,
+    "relay": false,
+    "wasm": true
+  }
 }
