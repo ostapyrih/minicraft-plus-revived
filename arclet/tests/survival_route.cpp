@@ -1,0 +1,260 @@
+// Plan a normal survival run from the unmodified first world. Queries may inspect terrain to choose
+// a route but never change a tile, item, actor, gear, RNG, tick or save outside public game actions.
+#include "coop/wire.h"
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <queue>
+using namespace coop;
+Game g;
+unsigned steps = 0;
+int phase = 0;
+constexpr int DX[] = {-1, 1, 0, 0}, DY[] = {0, 0, -1, 1};
+const char *const KEY[] = {"LEFT", "RIGHT", "UP", "DOWN"};
+void fail(const char *why) {
+    fprintf(stderr,
+            "phase %d cmd %u depth %d pos %d,%d hp %u wood %u stone %u coal %u ore %u metal %u pick %u edits "
+            "%u: %s\n",
+            phase, steps, g.s.depth, g.s.x, g.s.y, g.s.hp, g.s.items[Iwood], g.s.items[Istone],
+            g.s.items[Icoal], g.s.items[Iironore], g.s.items[Iiron], g.s.items[Iwoodpickaxe], g.s.count, why);
+    exit(3);
+}
+void press(int d) {
+    if (++steps > 9000)
+        fail("too many commands");
+    if (d == -1) {
+        puts("A");
+        g.action();
+    } else {
+        puts(KEY[d]);
+        g.move(DX[d], DY[d]);
+    }
+}
+void menu(unsigned n, unsigned size, bool bag) {
+    puts("B");
+    if (bag)
+        puts("RIGHT");
+    if (n <= size / 2)
+        for (unsigned j = 0; j < n; j++)
+            puts("DOWN");
+    else
+        for (unsigned j = n; j < size; j++)
+            puts("UP");
+    puts("A");
+    puts("B");
+    ++steps;
+}
+void make(Item i) {
+    for (unsigned n = 0; n < NR; n++)
+        if (recipes[n].out == i) {
+            if (!g.make(n))
+                fail("cannot craft");
+            menu(n, NR, false);
+            return;
+        }
+    fail("no recipe");
+}
+void place(Item i) {
+    if (!g.useItem(i))
+        fail("cannot place");
+    menu(i, ITEM_COUNT, true);
+}
+struct Node {
+    int x, y, first;
+};
+int route(bool findTile, Tile sought, int tx, int ty) {
+    constexpr int R = 45, W = 2 * R + 1;
+    bool seen[W][W]{};
+    std::queue<Node> q;
+    if (abs(g.s.x) > R || abs(g.s.y) > R)
+        return -1;
+    q.push({g.s.x, g.s.y, -1});
+    seen[g.s.x + R][g.s.y + R] = true;
+    while (!q.empty()) {
+        auto n = q.front();
+        q.pop();
+        if (!findTile && n.x == tx && n.y == ty)
+            return n.first;
+        for (int d = 0; d < 4; d++) {
+            int x = n.x + DX[d], y = n.y + DY[d];
+            if (abs(x) > R || abs(y) > R)
+                continue;
+            Tile t = g.tile(x, y, g.s.depth);
+            if (findTile && t == sought)
+                return n.first < 0 ? 4 + d : n.first;
+            if (seen[x + R][y + R] || !world::pass(t, false))
+                continue;
+            seen[x + R][y + R] = true;
+            q.push({x, y, n.first < 0 ? d : n.first});
+        }
+    }
+    return -1;
+}
+// If every exposed ore face has been exhausted, pathfind *through* mineable stone;
+// clear each obstruction with ordinary pickaxe actions and durability costs.
+int tunnel(Tile desired) {
+    constexpr int R = 45, W = 2 * R + 1;
+    struct Q {
+        int c, x, y, first;
+        bool operator<(const Q &o) const {
+            return c > o.c;
+        }
+    };
+    int dist[W][W];
+    for (auto &row : dist)
+        for (int &i : row)
+            i = 100000;
+    std::priority_queue<Q> q;
+    q.push({0, g.s.x, g.s.y, -1});
+    dist[g.s.x + R][g.s.y + R] = 0;
+    while (!q.empty()) {
+        auto n = q.top();
+        q.pop();
+        if (n.c != dist[n.x + R][n.y + R])
+            continue;
+        for (int d = 0; d < 4; d++) {
+            int x = n.x + DX[d], y = n.y + DY[d];
+            if (abs(x) > R || abs(y) > R)
+                continue;
+            auto t = g.tile(x, y, g.s.depth);
+            if (t == desired)
+                return n.first < 0 ? d : n.first;
+            int cost = pass(t, false) ? 1 : t == rock || t == lavastone ? 14 : t == lapis ? 18 : 100000;
+            if (n.c + cost < dist[x + R][y + R]) {
+                dist[x + R][y + R] = n.c + cost;
+                q.push({n.c + cost, x, y, n.first < 0 ? d : n.first});
+            }
+        }
+    }
+    return -1;
+}
+void moveOrStrike(int d) {
+    auto *m = g.mob(g.s.x + DX[d], g.s.y + DY[d]);
+    if (m && g.s.dx == DX[d] && g.s.dy == DY[d])
+        press(-1);
+    else
+        press(d);
+}
+void go(int x, int y) {
+    for (int i = 0; i < 350 && (g.s.x != x || g.s.y != y); i++) {
+        auto d = route(false, dirt, x, y);
+        if (d < 0)
+            fail("no walkable route to target");
+        moveOrStrike(d);
+    }
+    if (g.s.x != x || g.s.y != y)
+        fail("target blocked");
+}
+void aligned(int x, int y, int facing) {
+    if (g.s.x == x && g.s.y == y && g.s.dx == DX[facing] && g.s.dy == DY[facing])
+        return;
+    go(x - DX[facing], y - DY[facing]);
+    go(x, y);
+    if (g.s.dx != DX[facing] || g.s.dy != DY[facing])
+        fail("alignment");
+}
+void gather(Item item, unsigned quantity, Tile t) {
+    unsigned z = g.s.depth;
+    while (g.s.items[item] < quantity) {
+        if (z != g.s.depth)
+            fail("respawn while mining");
+        int d = route(true, t, 0, 0);
+        if (d < 0) {
+            d = tunnel(t);
+            if (d < 0)
+                fail("no mineable route to ore");
+            if (pass(g.tile(g.s.x + DX[d], g.s.y + DY[d], z), false))
+                moveOrStrike(d);
+            else if (g.s.dx != DX[d] || g.s.dy != DY[d])
+                press(d);
+            else
+                press(-1);
+            continue;
+        }
+        if (d < 4) {
+            moveOrStrike(d);
+            continue;
+        }
+        d -= 4;
+        if (g.s.dx != DX[d] || g.s.dy != DY[d])
+            press(d);
+        else
+            press(-1);
+    }
+}
+int main(int argc, char **argv) {
+    if (argc == 3 && !strcmp(argv[1], "verify")) {
+        uint8_t bytes[2 + MAX_IMAGE];
+        auto *f = fopen(argv[2], "rb");
+        assert(f && fread(bytes, sizeof bytes, 1, f));
+        fclose(f);
+        View v;
+        assert(decode(bytes + 2, bytes[0] + 256 * bytes[1], v));
+        g.s = v.state;
+        v.players[0].apply(g.s);
+        assert(g.s.items[Iironpickaxe] && g.tile(1, 0, 0) == workbench &&
+               g.tile(0, -1, 0) == furnacestation && g.tile(-1, 1, 0) == anvilstation);
+        return 0;
+    }
+    g.start(256);
+    phase = 1;
+    gather(Iwood, 50, tree);
+    aligned(0, 0, 1);
+    make(Iworkbench);
+    place(Iworkbench);
+    make(Iwoodsword);
+    for (int i = 0; i < 4; i++)
+        make(Iwoodpickaxe);
+    phase = 2;
+    gather(Istone, 20, rock);
+    gather(Icoal, 10, rock);
+    phase = 3;
+    aligned(0, 0, 2);
+    make(Ifurnace);
+    place(Ifurnace);
+    phase = 4;
+    go(2, 1);
+    go(2, 0); // Face north, standing on the natural stair; force a valid use.
+    if (g.s.depth == Surface) {
+        if (!world::pass(g.tile(g.s.x + g.s.dx, g.s.y + g.s.dy, Surface), false))
+            fail("surface stair facing");
+        press(-1);
+    }
+    if (g.s.depth != IronCave)
+        fail("iron cave entrance");
+    phase = 5;
+    gather(Iironore, 30, ironore);
+    phase = 6;
+    go(2, 1);
+    go(2, 0);
+    press(-1);
+    if (g.s.depth != Surface)
+        fail("cave exit");
+    phase = 7;
+    go(0, 0);
+    for (int i = 0; i < 10; i++)
+        make(Iiron);
+    make(Ianvil);
+    aligned(0, 1, 0);
+    place(Ianvil);
+    make(Iironpickaxe);
+    if (argc == 3 && !strcmp(argv[1], "expected")) {
+        Session reference;
+        reference.open(g.s.seed);
+        reference.g.s = g.s;
+        reference.players[0].read(g.s);
+        uint8_t bytes[2 + MAX_IMAGE]{};
+        int n = encode(reference, bytes + 2, MAX_IMAGE);
+        assert(n);
+        bytes[0] = n & 255;
+        bytes[1] = n >> 8;
+        auto *f = fopen(argv[2], "wb");
+        assert(f && fwrite(bytes, sizeof bytes, 1, f));
+        fclose(f);
+    }
+    fprintf(stderr,
+            "PASS %u actions, fresh seed 256, natural wood/stone/coal/30 iron ore, workbench, furnace, 10 "
+            "smelts, anvil and iron pick; %u edits. No injected state.\n",
+            steps, g.s.count);
+}
