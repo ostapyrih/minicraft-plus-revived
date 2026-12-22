@@ -40,7 +40,7 @@ bool readRecovery(Read &r, State &s) {
         return false;
     s.recoverOnDeath = enabled;
     auto &l = s.graves;
-    l = {};
+    l = recovery::Ledger{};
     if (!enabled)
         return r.ok;
     unsigned mask = r.u8(), n = 0;
