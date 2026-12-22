@@ -52,7 +52,7 @@ bool wizardAt(const Game &g, int x, int y) {
     const auto &w = g.s.wizard;
     return g.s.depth == Sky && w.phase == WizardPhase::Active && w.x == x && w.y == y;
 }
-void wizardHurt(rules::Combat &actor, int &delay, int burst, int damage, int dx, int dy) {
+void bossHurt(rules::Combat &actor, int &delay, int burst, int damage, int dx, int dy) {
     rules::doHurt(actor, damage, dx, dy);
     if (!delay && !burst)
         delay = 120;
@@ -60,7 +60,7 @@ void wizardHurt(rules::Combat &actor, int &delay, int burst, int damage, int dx,
 static void applyWizardDamage(Wizard &w, int damage, int dx, int dy) {
     rules::Combat a{w.hp, w.hurt, w.kx, w.ky, w.phase != WizardPhase::Active};
     int delay = w.delay;
-    wizardHurt(a, delay, w.burst, damage, dx, dy);
+    bossHurt(a, delay, w.burst, damage, dx, dy);
     w.delay = delay;
     w.hp = a.hp > 0 ? a.hp : 0;
     w.hurt = a.hurtTime;

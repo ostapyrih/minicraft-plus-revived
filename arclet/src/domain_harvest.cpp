@@ -2,6 +2,7 @@
 
 namespace play {
 bool Game::harvest(Tile t, int x, int y, int d) {
+    if(d==KnightHall)return false; // preserved arena interior
     const bool wood = t == tree, stone = t == rock || t == hardrock || t == obsidianwall || t == lavastone,
                ore = t == ironore || t == goldore || t == gemore || t == lapis;
     if (!wood && !stone && !ore) {

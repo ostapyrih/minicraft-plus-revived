@@ -29,7 +29,7 @@ void Game::tick() {
         rules::recover(damaged);
         s.damage = damaged;
     }
-    if (s.turn % 24 == 0) {
+    if (s.depth!=KnightHall && s.turn % 24 == 0) {
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth &&
                 ((m.x - s.x) * (int64_t(m.x) - s.x) + (m.y - s.y) * (int64_t(m.y) - s.y)) > 400)
@@ -45,6 +45,7 @@ void Game::tick() {
         }
     }
     tickWizard(*this);
+    tickKnight(*this);
     tickPlots(*this);
     if (s.turn % 3)
         return;

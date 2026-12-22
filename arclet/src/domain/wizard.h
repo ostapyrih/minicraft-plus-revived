@@ -21,7 +21,7 @@ struct Wizard {
 bool validWizard(const Wizard &);
 void enterSky(Game &);
 bool wizardAt(const Game &, int x, int y);
-void wizardHurt(rules::Combat &, int &delay, int burst, int damage, int dx, int dy);
+void bossHurt(rules::Combat &, int &delay, int burst, int damage, int dx, int dy);
 bool strikeWizard(Game &);
 void tickWizard(Game &);
 } // namespace play

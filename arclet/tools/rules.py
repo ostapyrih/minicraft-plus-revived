@@ -88,7 +88,7 @@ inline Climate climate(Field& f){'''
         h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
-ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick woodhoe wheatseeds wheat bread'.split()
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick woodhoe wheatseeds wheat bread shard obsidianheart'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
     rows=[];seen=set()
@@ -109,7 +109,7 @@ def recipes():
     return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'
 def dungeon_structures():
     source=(J/'level/Structure.java').read_text();rows=[]
-    for key,n in [('dungeonGate',5),('dungeonLock',5),('ornateLavaPool',7)]:
+    for key,n in [('dungeonGate',5),('dungeonLock',5),('dungeonBossRoom',9),('ornateLavaPool',7)]:
         block=source.split(key+'.setData("',1)[1].split(');',1)[0]
         data=re.findall(r'"([WODL]+)(?:\\n)?"',block)
         assert len(data)==n and all(len(row)==n for row in data),(key,data)
@@ -127,7 +127,11 @@ def spark_vectors():
             vec.append('{%d,%d}'%(round(math.cos(a)*k),round(math.sin(a)*k)))
         tiers.append('{'+','.join(vec)+'}')
     return '#pragma once\n#include <stdint.h>\nnamespace play { struct Velocity {int8_t x,y;}; inline constexpr Velocity sparkVector[3][121]={'+','.join(tiers)+'}; }\n'
+def knight_vectors():
+    import math
+    entries=','.join('{%d,%d}'%(round(16*math.cos(math.radians(i))),round(16*math.sin(math.radians(i)))) for i in range(360))
+    return '#pragma once\n#include <stdint.h>\nnamespace play { struct KnightVelocity{int8_t x,y;}; inline constexpr KnightVelocity knightVector[]={'+entries+'}; }\n'
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
-    for name,fn in [('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes),('spark_vectors',spark_vectors),('dungeon_structures',dungeon_structures)]:
+    for name,fn in [('knight_vectors',knight_vectors),('noise',noise),('world_types',world_types),('biomes',biomes),('recipes',recipes),('spark_vectors',spark_vectors),('dungeon_structures',dungeon_structures)]:
         output(ROOT/'arclet/src/generated'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)

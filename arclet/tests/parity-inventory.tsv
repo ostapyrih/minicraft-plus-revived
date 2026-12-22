@@ -155,7 +155,7 @@ minicraft.entity.furniture.Furniture#use(Player)	-	-	missing
 minicraft.entity.furniture.KnightStatue#<init>(int)	-	-	missing
 minicraft.entity.furniture.KnightStatue#copy()	-	-	missing
 minicraft.entity.furniture.KnightStatue#getBossHealth()	-	-	missing
-minicraft.entity.furniture.KnightStatue#interact(Player,Item,Direction)	-	-	missing
+minicraft.entity.furniture.KnightStatue#interact(Player,Item,Direction)	play::touchStatue	knightStatue	paired
 minicraft.entity.furniture.KnightStatue#tryPush(Player)	-	-	missing
 minicraft.entity.furniture.Lantern#<init>(Lantern.Type)	-	-	missing
 minicraft.entity.furniture.Lantern#copy()	-	-	missing
@@ -176,7 +176,7 @@ minicraft.entity.furniture.Tnt#tick()	-	-	missing
 minicraft.entity.mob.AirWizard#<init>()	-	-	missing
 minicraft.entity.mob.AirWizard#<init>(int)	-	-	missing
 minicraft.entity.mob.AirWizard#die()	-	-	missing
-minicraft.entity.mob.AirWizard#doHurt(int,Direction)	play::wizardHurt	wizardHurt	paired
+minicraft.entity.mob.AirWizard#doHurt(int,Direction)	play::bossHurt	wizardHurt	paired
 minicraft.entity.mob.AirWizard#getMaxLevel()	-	-	missing
 minicraft.entity.mob.AirWizard#tick()	-	-	missing
 minicraft.entity.mob.AirWizard#touchedBy(Entity)	-	-	missing
@@ -236,7 +236,7 @@ minicraft.entity.mob.MobAi#tick()	-	-	missing
 minicraft.entity.mob.ObsidianKnight#<init>(int)	-	-	missing
 minicraft.entity.mob.ObsidianKnight#calculateEntityDamage(Entity,int)	-	-	missing
 minicraft.entity.mob.ObsidianKnight#die()	-	-	missing
-minicraft.entity.mob.ObsidianKnight#doHurt(int,Direction)	-	-	missing
+minicraft.entity.mob.ObsidianKnight#doHurt(int,Direction)	play::bossHurt	knightHurt	paired
 minicraft.entity.mob.ObsidianKnight#tick()	-	-	missing
 minicraft.entity.mob.ObsidianKnight#touchedBy(Entity)	-	-	missing
 minicraft.entity.mob.PassiveMob#<init>(LinkedSprite[][])	-	-	missing

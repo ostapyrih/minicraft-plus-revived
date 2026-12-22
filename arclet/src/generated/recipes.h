@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 namespace play{
-enum Item:uint8_t{Iwood,Istone,Icoal,Iacorn,Iapple,Iironore,Igoldore,Igem,Islime,Iplank,Iworkbench,Itorch,Iplankwall,Iwooddoor,Iwoodfence,Iwoodpickaxe,Iwoodsword,Iwoodaxe,Iwoodshovel,Iboat,Irockpickaxe,Irocksword,Ifurnace,Ianvil,Iiron,Igold,Irockaxe,Iironpickaxe,Iironaxe,Iironsword,Igoldpickaxe,Igoldaxe,Igoldsword,Igempickaxe,Igemaxe,Igemsword,Ilapis,Irawpork,Icookedpork,Irawbeef,Isteak,Ileather,Ioven,Ichest,Icloudore,Iobsidianbrick,Iwoodhoe,Iwheatseeds,Iwheat,Ibread,ITEM_COUNT};
+enum Item:uint8_t{Iwood,Istone,Icoal,Iacorn,Iapple,Iironore,Igoldore,Igem,Islime,Iplank,Iworkbench,Itorch,Iplankwall,Iwooddoor,Iwoodfence,Iwoodpickaxe,Iwoodsword,Iwoodaxe,Iwoodshovel,Iboat,Irockpickaxe,Irocksword,Ifurnace,Ianvil,Iiron,Igold,Irockaxe,Iironpickaxe,Iironaxe,Iironsword,Igoldpickaxe,Igoldaxe,Igoldsword,Igempickaxe,Igemaxe,Igemsword,Ilapis,Irawpork,Icookedpork,Irawbeef,Isteak,Ileather,Ioven,Ichest,Icloudore,Iobsidianbrick,Iwoodhoe,Iwheatseeds,Iwheat,Ibread,Ishard,Iobsidianheart,ITEM_COUNT};
 struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;uint8_t station;};
 inline constexpr Recipe recipes[]={{Iworkbench,1,Iwood,10,Iwood,0,0},
 {Itorch,2,Iwood,1,Icoal,1,0},
@@ -37,5 +37,5 @@ inline constexpr Recipe recipes[]={{Iworkbench,1,Iwood,10,Iwood,0,0},
 {Ichest,1,Iwood,20,Iwood,0,1},
 {Iwoodhoe,1,Iwood,5,Iwood,0,1},
 {Ibread,1,Iwheat,4,Iwood,0,4}};
-inline constexpr const char* names[]={"wood","stone","coal","acorn","apple","ironore","goldore","gem","slime","plank","workbench","torch","plankwall","wooddoor","woodfence","woodpickaxe","woodsword","woodaxe","woodshovel","boat","rockpickaxe","rocksword","furnace","anvil","iron","gold","rockaxe","ironpickaxe","ironaxe","ironsword","goldpickaxe","goldaxe","goldsword","gempickaxe","gemaxe","gemsword","lapis","rawpork","cookedpork","rawbeef","steak","leather","oven","chest","cloudore","obsidianbrick","woodhoe","wheatseeds","wheat","bread"};
+inline constexpr const char* names[]={"wood","stone","coal","acorn","apple","ironore","goldore","gem","slime","plank","workbench","torch","plankwall","wooddoor","woodfence","woodpickaxe","woodsword","woodaxe","woodshovel","boat","rockpickaxe","rocksword","furnace","anvil","iron","gold","rockaxe","ironpickaxe","ironaxe","ironsword","goldpickaxe","goldaxe","goldsword","gempickaxe","gemaxe","gemsword","lapis","rawpork","cookedpork","rawbeef","steak","leather","oven","chest","cloudore","obsidianbrick","woodhoe","wheatseeds","wheat","bread","shard","obsidianheart"};
 }

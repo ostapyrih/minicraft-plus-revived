@@ -13,6 +13,10 @@ constexpr double roll(uint32_t n) {
     return n / 4294967296.0;
 }
 } // namespace
+Tile knightHallTile(int x,int y){
+    if(x < -4||x>4||y < -4||y>4)return obsidianwall;
+    return pattern(dungeonBossRoomTiles,4,x,y);
+}
 void createDungeonLock(play::Game &g, int entryX, int y) {
     // Represent the gate in the gem cave as ordinary edits at world creation, never add one to saved terrain.
     int x = entryX + 6;

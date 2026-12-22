@@ -10,6 +10,7 @@ Tile Game::tile(int x, int y, int d) {
 }
 
 bool Game::traversable(int x, int y) {
+    if(s.depth==KnightHall&&(x < -3||x>3||y < -3||y>3))return false;
     return x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 &&
            pass(tile(x, y, s.depth), s.items[Iboat]);
 }
@@ -17,7 +18,7 @@ bool Game::traversable(int x, int y) {
 
 namespace world {
 int connectedLayer(unsigned d, Tile t) {
-    if (!validLayer(d)) return -1;
+    if (d == KnightHall || !validLayer(d)) return -1;
     if (t == stairsup) return d == Sky ? -1 : d == Dungeon ? int(GemCave) : d == Surface ? int(Sky) : int(d) - 1;
     if (t == stairsdown) return d == Sky ? int(Surface) : d == GemCave ? int(Dungeon) : d == Dungeon ? -1 : int(d) + 1;
     return -1;
@@ -33,6 +34,7 @@ uint32_t mix(uint32_t s, int x, int y, int z) {
 }
 
 Tile natural(uint32_t seed, int x, int y, int depth) {
+    if(depth==KnightHall)return knightHallTile(x,y);
     Field f{{seed}, x, y};
     const Climate c = climate(f);
     static constexpr int surface[] = {BSurface, BDesert, BForest, BOcean, BRiver, BRiverBank, BRock};

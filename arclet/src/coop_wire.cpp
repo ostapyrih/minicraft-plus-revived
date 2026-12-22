@@ -2,6 +2,7 @@
 #include "coop/chest_codec.h"
 #include "coop/wizard_codec.h"
 #include "coop/farm_codec.h"
+#include "coop/knight_codec.h"
 
 namespace coop {
 bool View::forSeat(unsigned seat, State &out) const {
@@ -73,6 +74,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     writeChests(w, s);
     writeWizard(w, s.wizard);
     writePlots(w,s);
+    writeKnight(w,s.knight);
     return w.ok ? w.n : 0;
 }
 
@@ -159,6 +161,7 @@ bool decode(const uint8_t *p, int size, View &out) {
         return false;
     if (schema >= 5 && !readWizard(r,s.wizard)) return false;
     if(schema>=7 && !readPlots(r,s))return false;
+    if(schema>=8 && !readKnight(r,s.knight))return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

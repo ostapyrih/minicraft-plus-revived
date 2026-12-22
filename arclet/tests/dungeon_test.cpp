@@ -24,7 +24,7 @@ int main() {
     assert(g.tile(14, 4, Dungeon) == obsidiandoor && g.tile(14, 2, Dungeon) == obsidianwall);
     assert(!g.takeStairs(stairsdown, 12, 4));
     assert(g.takeStairs(stairsup, 12, 4) && g.s.depth == GemCave);
-    assert(elevation(Dungeon) == -4 && connectedLayer(Sky, stairsup) == -1 && !validLayer(6));
+    assert(elevation(Dungeon) == -4 && connectedLayer(Sky, stairsup) == -1 && validLayer(KnightHall) && !validLayer(7));
     puts("PASS: locked before wizard, gate requires mining after victory, native layer -4 and return only, "
          "canonical 5x5 gate openings.");
 }

@@ -83,6 +83,8 @@ bool Session::join(unsigned seat, uint64_t id) {
 void Session::leave(unsigned seat) {
     if (seat < 4 && seatMap[seat] != 255 && rev < UINT32_MAX) {
         seatMap[seat] = 255;
+        bool occupied=false;for(auto ix:seatMap)if(ix<4&&players[ix].depth==KnightHall)occupied=true;
+        if(!occupied)settleKnight(g);
         ++rev;
     }
 }
@@ -97,6 +99,8 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     if (seq != p.ack + 1u)
         return false;
     p.apply(g.s);
+    g.otherHallPlayers=false;
+    for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     switch (key) {
     case Left:
         g.move(-1, 0);

@@ -8,6 +8,12 @@ const char *Screen::message() const {
     if (hint)
         return hint;
     switch (game.notice) {
+    case Notice::KnightHallEntry:return "Obsidian Hall";
+    case Notice::StatueTapped:return "The statue stirs";
+    case Notice::StatueTouched:return "The statue shakes";
+    case Notice::KnightAwake:return "Knight awoken";
+    case Notice::KnightHit:return "Knight hit";
+    case Notice::KnightBeaten:return "Knight defeated";
     case Notice::NeedOven:
         return "Need oven";
     case Notice::AteFood:
@@ -237,6 +243,17 @@ void Screen::draw() {
                               0, x, y);
             }
         }
+        if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){
+            const auto&k=s.knight;int x=(k.x-s.x+cx)*cell,y=(k.y-s.y+cy)*cell;
+            if(x>=0&&y>=0&&x<W&&y<rows*cell){
+                if(k.phase==KnightPhase::Statue)arc::draw(mono?art::knight_statue:colorart::knight_statue,0,x,y);
+                else {const auto&sp=mono?(k.hp<=2500?art::obsidian_knight_broken:art::obsidian_knight_armored):
+                    (k.hp<=2500?colorart::obsidian_knight_broken:colorart::obsidian_knight_armored);
+                    arc::draw(sp,s.turn/4%sp.frames,x,y);arc::line(x,y,x+(cell-1)*k.hp/KnightHealth,y,7);}
+            }
+            for(const auto&p:k.fire)if(p.life){int xx=(p.x-s.x*256)*cell/256+cx*cell,yy=(p.y-s.y*256)*cell/256+cy*cell;
+                if(xx>=0&&yy>=0&&xx<W&&yy<rows*cell)arc::rect(xx,yy,2,2,7);}
+        }
         if (s.depth == Sky && s.wizard.phase == WizardPhase::Active) {
             const auto &w=s.wizard;
             int x=(w.x-s.x+cx)*cell,y=(w.y-s.y+cy)*cell;
@@ -270,6 +287,9 @@ void Screen::draw() {
         char hud[36];
         snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),
                  unsigned(s.items[Iwood]));
+        if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
+            snprintf(hud,sizeof hud,"Face north; A: hall");
+        if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
         arc::game_ui::Painter ui(arc::sys());

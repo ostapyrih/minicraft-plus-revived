@@ -3,7 +3,8 @@ from mechanics import H,method
 from native_build import source_args
 import itertools,subprocess
 SYMBOL='minicraft.entity.mob.AirWizard#doHurt(int,Direction)'
-def run(t,stats):
+KNIGHT='minicraft.entity.mob.ObsidianKnight#doHurt(int,Direction)'
+def run(t,stats,kind='AirWizard'):
     java=t/'WizardCases.java';code="""import java.util.*;class WizardCases{
 static class Direction{int x,y;int getX(){return x;}int getY(){return y;}}
 static class Player{int x=2,y=2;}
@@ -19,7 +20,7 @@ w.attackDelay=in.nextInt();w.attackTime=in.nextInt();int dmg=in.nextInt();var di
 dir.x=in.nextInt();dir.y=in.nextInt();w.doHurt(dmg,dir);
 System.out.println(w.health+" "+w.hurtTime+" "+w.xKnockback+" "+w.yKnockback+" "+w.attackDelay+" "+w.attackTime);
 }}}}"""
-    for key,clazz,access in [('MOB','Mob','protected'),('AI','MobAi','public'),('WIZ','AirWizard','public')]:
+    for key,clazz,access in [('MOB','Mob','protected'),('AI','MobAi','public'),('WIZ',kind,'public')]:
         code=code.replace(' '+key+'}', ' '+method('entity/mob/'+clazz+'.java',access+' void doHurt(int damage, Direction attackDir)')+'}')
     java.write_text(code);exe=t/'wizard'
     subprocess.run(['c++','-std=c++17','-O2',*source_args(),H/'wizard_driver.cpp','-o',exe],check=True)
@@ -29,4 +30,4 @@ System.out.println(w.health+" "+w.hurtTime+" "+w.xKnockback+" "+w.yKnockback+" "
     b=subprocess.check_output([exe],input=serial,text=True).splitlines()
     assert len(a)==len(b)==len(rows)
     for row,g,n in zip(rows,a,b):assert g==n,(row,g,n)
-    stats['wizardHurt']=len(rows);return len(rows)
+    stats['wizardHurt' if kind=='AirWizard' else 'knightHurt']=len(rows);return len(rows)
