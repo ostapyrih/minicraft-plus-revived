@@ -1,5 +1,5 @@
 #include "domain/initial_caves.h"
-#include "domain/level_random.h"
+#include "domain/initial_ore.h"
 #include "generated/noise.h"
 
 namespace world::initial {
@@ -48,18 +48,9 @@ void CaveRegion::generateChunk(int cx,int cy){
         put(x,y,t);
     }
     // Source deliberately leaves out its clip. Ores can replace rock placed by an earlier chunk.
-    for(int i=0;i<64*64/200;++i){
-        int x=ox+rng.bound(64),y=oy+rng.bound(64);
-        for(int j=0;j<30;++j){
-            int xx=x+rng.diff(5), yy=y+rng.diff(5);
-            if(code(xx,yy)==Stone)put(xx,yy,Ore);
-        }
-        for(int j=0;j<10;++j){
-            int a=rng.bound(3),xx=x+a-rng.bound(2);
-            int b=rng.bound(3),yy=y+b-rng.bound(2);
-            if(code(xx,yy)==Stone)put(xx,yy,Lapis);
-        }
-    }
+    scatterOres(rng,ox,oy,[&](int x,int y,bool lapisVein){
+        if(code(x,y)==Stone)put(x,y,lapisVein?Lapis:Ore);
+    });
     if(d==3)return;
     int count=0;
     for(int i=0;i<64*64/100 && count<64/32;++i){

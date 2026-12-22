@@ -7,6 +7,7 @@ import re,tempfile,subprocess,sys
 H=Path(__file__).resolve().parent
 sys.path.insert(0,str(H.parent/'tools'))
 from mechanics import method
+from generation_oracle import pool_oracle
 from rules import J,TILES,BIOMES
 PIN='65420db46b8a32fdc81182d1eb7468e959051671'
 SYMBOL='minicraft.level.biome.Biomes.BiomeCollection#getClosestBiome(LevelNoise,int,int)'
@@ -33,14 +34,7 @@ def run(stats=None):
 static final List<String> names=List.of("'''+ '","'.join(native_tiles)+'''");
 static final Tile[] tiles=new Tile[names.size()];static{for(int i=0;i<tiles.length;i++)tiles[i]=new Tile(i);}
 public static Tile get(String name){return get((short)names.indexOf(name.toLowerCase(Locale.ROOT).replace(" ","")));}public static Tile get(short id){return tiles[id];}}''')
-        struct='level/Structure.java';source=(J/struct).read_text()
-        pool=source[source.index('ornateLavaPool.setData('):];pool=pool[:pool.index(');')+2]
-        src('minicraft/level/Structure.java','''package minicraft.level;import java.util.*;import minicraft.level.tile.*;
-public class Structure{private HashSet<TilePoint> tiles=new HashSet<>(); static Boolean resolve=false;
-static final HashSet<Long> events=new HashSet<>();static long key(int x,int y){return ((long)x<<32)|(y&0xffffffffL);}
-public static final Structure ornateLavaPool=new Structure(){
-@Override public void draw(ChunkManager m,int x,int y){events.add(key(x,y));if(resolve)super.draw(m,x,y);}};
-static{'''+pool+'}'+method(struct,'static class TilePoint {')+method(struct,'public void setTile(int x, int y, Tile tile)')+method(struct,'public void setData(String keys, String data)')+method(struct,'public void draw(ChunkManager map, int xt, int yt)')+'}')
+        pool_oracle(src)
         src('minicraft/level/biome/FixedClock.java','''package minicraft.level.biome;
 public class FixedClock{
 public static void set(long seed,int level,int x,int y,int fixed){

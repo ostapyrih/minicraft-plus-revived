@@ -624,8 +624,8 @@ minicraft.level.LevelGen#<init>(int,int,int,int,int,int)	-	-	missing
 minicraft.level.LevelGen#advanceChunk(ChunkManager,int,int,int,long)	world::expansion::sample	-	partial: lazy per-tile calculation; no function pair
 minicraft.level.LevelGen#createAndValidateMap(int,int,int,long)	-	-	missing
 minicraft.level.LevelGen#generateChunk(ChunkManager,int,int,int,long)	-	-	missing
-minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)	-	-	missing
-minicraft.level.LevelGen#generateSkyChunk(ChunkManager,int,int)	-	-	missing
+minicraft.level.LevelGen#generateDungeonChunk(ChunkManager,int,int)	world::initial::ExtremeRegion::dungeonChunk	initialDungeon	paired
+minicraft.level.LevelGen#generateSkyChunk(ChunkManager,int,int)	world::initial::ExtremeRegion::skyChunk	initialSky	paired
 minicraft.level.LevelGen#generateTopChunk(ChunkManager,int,int)	world::initial::surface	initialSurface	paired
 minicraft.level.LevelGen#generateUndergroundChunk(ChunkManager,int,int,int)	world::initial::CaveRegion::generateChunk	initialCaves	paired
 minicraft.level.LevelGen#main(String[])	-	-	missing

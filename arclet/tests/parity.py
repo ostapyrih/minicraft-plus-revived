@@ -17,6 +17,8 @@ def pairs():
     for tag,(symbol,native) in construction_pairs.pairs.items():simple[symbol]=(native,tag)
     simple[expansion_pairs.SYMBOL]=("world::expansion::closest","closestBiome")
     simple[initial_surface_pairs.SYMBOL]=('world::initial::surface','initialSurface')
+    simple[initial_surface_pairs.SKY]=("world::initial::ExtremeRegion::skyChunk","initialSky")
+    simple[initial_surface_pairs.DUNGEON]=("world::initial::ExtremeRegion::dungeonChunk","initialDungeon")
     simple[initial_surface_pairs.CAVES]=("world::initial::CaveRegion::generateChunk","initialCaves")
     for k,i in [('Temperature',0),('Height',1),('Humidity',2)]:
         simple[f'minicraft.level.noise.LevelNoise#get{k}(int,int)']=('world::climate',f'cl{i}')

@@ -1,15 +1,23 @@
+#ifdef TEST_EXTREME
+#include "domain/initial_extremes.h"
+using TestedRegion=world::initial::ExtremeRegion;
+using TestedSpec=world::initial::ExtremeSpec;
+#else
 #include "domain/initial_caves.h"
+using TestedRegion=world::initial::CaveRegion;
+using TestedSpec=world::initial::CaveSpec;
+#endif
 #include <cinttypes>
 #include <cstdio>
 using namespace world;
 using namespace world::initial;
 int main(){
-    CaveRegion r;int64_t seed;int ox,oy,level,unused;
+    TestedRegion r;int64_t seed;int ox,oy,level,unused;
     while(std::scanf("%" SCNd64 "%d%d%d%d",&seed,&ox,&oy,&level,&unused)==5){
-        CaveSpec spec{uint64_t(seed),2,int8_t(level),int16_t(ox),int16_t(oy)};
+        TestedSpec spec{uint64_t(seed),2,int8_t(level),int16_t(ox),int16_t(oy)};
         Cell c{TILE_COUNT,255};
         if(r.read(spec,64*ox-1,64*oy,c)||c.tile!=TILE_COUNT||c.data!=255)return 2;
-        CaveSpec no=spec;no.generator=1;
+        TestedSpec no=spec;no.generator=1;
         if(r.read(no,64*ox,64*oy,c)||c.tile!=TILE_COUNT||c.data!=255)return 3;
         // Real controller can spread eager generation across frames. No tile is exposed
         // before ore spill from later chunks has been applied; repeated warm is safe.
