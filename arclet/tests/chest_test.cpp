@@ -83,7 +83,18 @@ int main() {
     assert(n && decode(bytes, n, v));
     // A v3 world adds a 4-byte high seed and at most 73 sparse ledger bytes; the physical
     // slot size and packet cap remain those of the old game (including a full lantern collection).
-    assert(n+4+73<=MAX_IMAGE);
+    assert(n+4+73<=KEEP_IMAGE);
+    // Upper-bound the village sparse ledger separately (some chest seeds have fewer than 8 actual entries).
+    // Fill every recoverable stack and all four markers with both armor and an extra carried lamp.
+    g.s.recoverOnDeath=true;
+    for(unsigned i=0;i<recovery::Graves;i++) {
+        auto&m=g.s.graves.markers[i];m.open=true;m.at={int16_t(i),12,IronCave};m.held=Lamp::Iron;m.armor={1,9,0,0};
+    }
+    for(unsigned i=0;i<recovery::Entries;i++)g.s.graves.stacks[i]={65535,0,uint8_t(i),uint8_t(i%4)};
+    int grave=encode(s,bytes,sizeof bytes);
+    assert(grave && decode(bytes,grave,v) && grave+4+73<=MAX_IMAGE && MAX_IMAGE==4094);
+    printf("PASS full recovery ledger: %d bytes; +4 seed and <=73 village ledger = <=%d/%d.\n",grave,grave+77,MAX_IMAGE);
+
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
            "%d/%d bytes.\n",
            n, MAX_IMAGE);

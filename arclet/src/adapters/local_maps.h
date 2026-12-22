@@ -22,7 +22,7 @@ struct Maps {
     bool checkpoint(int n);
     bool restore(int n);
     bool select(int n, Game &g);
-    bool createSeeded(int n, uint64_t seed, Game &g,unsigned generator=2);
+    bool createSeeded(int n, uint64_t seed, Game &g,unsigned generator=2,bool deathChest=false);
     bool put(const Session &s);
     bool save(const Game &g);
 };

@@ -5,6 +5,7 @@ import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
+import recovery_pairs
 import village_pairs
 import sapling_pairs,lantern_pairs,creeper_pairs,slime_pairs,natural_stairs_pairs,construction_pairs
 import expansion_pairs,initial_surface_pairs
@@ -127,6 +128,7 @@ def cov(inventory, counts,write=False):
         if not test and symbol.startswith('minicraft.entity.mob.Mob#move'):state='intentional difference: tile-step controls'
         if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
         if not test and symbol=='minicraft.level.Level#loadChunk(int,int)':native='world::stairs::landing';state='partial: local arrival map compared; reverse edits, full stage lifecycle and boss-room side effects not equivalent'
+        if not test and symbol=='minicraft.entity.furniture.DeathChest#touchedBy(Entity)':native='play::recovery::reclaim';state='partial: available-capacity recovery matches; bounded stacks, equipped armor and expiry differ'
         records.append((symbol,native or '-',test or '-',state))
     pin=HERE/'parity-inventory.tsv'
     table='upstream_Symbol\tnative\tfixture\tstatus\n'+''.join('\t'.join(r)+'\n' for r in records)
@@ -186,6 +188,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:extra=mechanics.run(Path(tmp),counts)+ore_tools.run(Path(tmp),counts)+level_pairs.run(Path(tmp),counts)+food_pairs.run(Path(tmp),counts)+chest_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts)+farm_pairs.run(Path(tmp),counts)+wizard_pairs.run(Path(tmp),counts,'ObsidianKnight')+knight_pairs.run(Path(tmp),counts)+armor_pairs.run(Path(tmp),counts)+heart_pairs.run(Path(tmp),counts)+sheep_pairs.run(Path(tmp),counts)+summon_pairs.run(Path(tmp),counts)+ranged_pairs.run(Path(tmp),counts)+daylight_pairs.run(Path(tmp),counts)+skeleton_pairs.run(Path(tmp),counts)+sleep_pairs.run(Path(tmp),counts)+fishing_pairs.run(Path(tmp),counts)+potato_pairs.run(Path(tmp),counts)+landscape_pairs.run(Path(tmp),counts)
     with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)+slime_pairs.run(Path(tmp),counts)+creeper_pairs.run(Path(tmp),counts)+lantern_pairs.run(Path(tmp),counts)+sapling_pairs.run(Path(tmp),counts)
     extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()+village_pairs.run()
+    with tempfile.TemporaryDirectory() as tmp:extra+=recovery_pairs.run(Path(tmp),counts)
     print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
     cov(inv,counts)
 if __name__=='__main__':main()

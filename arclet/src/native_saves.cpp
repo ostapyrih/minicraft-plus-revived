@@ -2,6 +2,15 @@
 #include "storage/local_roster.h"
 
 namespace localmaps {
+namespace {
+bool writeSlot(const char *key, const File &file) {
+    // Preserve the complete legacy on-disk image, including padding. Larger formats use
+    // a separate fixed size; the SDK write helper only commits after all bytes arrive.
+    auto capacity = file.bytes[0]>=RECOVERY_IMAGE ? MAX_IMAGE : KEEP_IMAGE;
+    if(file.size > capacity)return false;
+    return arc_save_write(&arc::sys(),key,&file,2+capacity)==0;
+}
+}
 const char *name(int n) {
     static const char *names[] = {"map_a", "map_b", "map_c"};
     return n >= 0 && n < 3 ? names[n] : "";
@@ -62,10 +71,11 @@ bool Maps::select(int n, Game &g) {
     return true;
 }
 
-bool Maps::createSeeded(int n, uint64_t seed, Game &g,unsigned generator) {
+bool Maps::createSeeded(int n, uint64_t seed, Game &g,unsigned generator,bool deathChest) {
     if(n<0 || n>=3 || exists(n) || (generator!=2&&generator!=3))return false;
     if(!select(n,g))return false; // reset local roster and choose an unused slot
     if(!g.startSeeded(seed,generator))return false;
+    g.s.recoverOnDeath=deathChest;
     return save(g);
 }
 
@@ -84,7 +94,7 @@ bool Maps::put(const Session &s) {
     for (unsigned i = unsigned(n); i < sizeof file.bytes; ++i)
         file.bytes[i] = 0;
     file.size = n;
-    return arc::saveWrite(name(slot), file);
+    return writeSlot(name(slot),file);
 }
 
 bool Maps::save(const Game &g) {
@@ -141,6 +151,6 @@ bool Maps::restore(int n) {
     for (unsigned i = size; i < sizeof file.bytes; i++)
         file.bytes[i] = 0;
     // Do not touch the restore point even after success, and don't write a single byte before validation.
-    return arc::saveWrite(name(n), file);
+    return writeSlot(name(n),file);
 }
 } // namespace localmaps

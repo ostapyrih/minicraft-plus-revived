@@ -10,7 +10,7 @@ int main(int argc, char **argv) {
         return 2;
     bool cow = !strcmp(argv[3], "cow");
     auto cooked = cow ? Isteak : Icookedpork;
-    uint8_t bytes[2 + MAX_IMAGE]{};
+    uint8_t bytes[2 + KEEP_IMAGE]{};
     if (!strcmp(argv[1], "seed")) {
         Session s;
         s.open(0x100);
@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
         s.g.s.mobs[0] = {0, 1, 0, uint8_t(cow ? Cow : Pig), 1};
         set(s.g.s, 1, 0, 0, ovenstation);
         s.players[0].read(s.g.s);
-        int n = encode(s, bytes + 2, MAX_IMAGE);
+        int n = encode(s, bytes + 2, KEEP_IMAGE);
         bytes[0] = n & 255;
         bytes[1] = n >> 8;
         FILE *f = fopen(argv[2], "wb");

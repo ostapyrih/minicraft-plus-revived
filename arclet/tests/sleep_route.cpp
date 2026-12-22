@@ -5,7 +5,7 @@
 using namespace coop;
 int main(int argc, char **argv) {
     assert(argc == 3);
-    uint8_t raw[MAX_IMAGE + 2]{};
+    uint8_t raw[KEEP_IMAGE + 2]{};
     Session s;
     s.open(256);
     auto &g = s.g;
@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
             g.s.items[Iwhitewool] = 3;
         }
         s.players[0].read(g.s);
-        int n = encode(s, raw + 2, MAX_IMAGE);
+        int n = encode(s, raw + 2, KEEP_IMAGE);
         assert(n);
         raw[0] = n;
         raw[1] = n >> 8;

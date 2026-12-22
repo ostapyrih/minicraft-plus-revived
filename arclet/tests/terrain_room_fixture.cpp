@@ -16,9 +16,9 @@ int main(int argc, char **argv) {
             for (int y = 0; y < 8; y++)
                 assert(recordHarvestChange(g.s, 8 * group + x, y, Surface, grass));
     s.players[0].read(g.s);
-    uint8_t bytes[2 + MAX_IMAGE]{};
-    int n = encode(s, bytes + 2, MAX_IMAGE);
-    assert(n > CHUNK * 9 && n <= MAX_IMAGE);
+    uint8_t bytes[2 + KEEP_IMAGE]{};
+    int n = encode(s, bytes + 2, KEEP_IMAGE);
+    assert(n > CHUNK * 9 && n <= KEEP_IMAGE);
     bytes[0] = uint8_t(n);
     bytes[1] = uint8_t(n >> 8);
     auto *f = fopen(argv[1], "wb");

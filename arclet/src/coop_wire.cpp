@@ -1,6 +1,7 @@
 #include "coop/wire.h"
 #include "coop/village_codec.h"
 #include "domain/chests.h"
+#include "coop/recovery_codec.h"
 #include "domain/food.h"
 #include "coop/chest_codec.h"
 #include "coop/archery_codec.h"
@@ -27,7 +28,9 @@ int encode(const Session &t, uint8_t *out, int limit) {
     Write w{out, limit};
     auto &s = t.g.s;
     if(s.generator<1 || s.generator>3 || s.count>MAX_EDITS || !validPlots(s) || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
-    w.u8(hasSapling(s) ? SAPLING_IMAGE : s.generator==3 ? VILLAGE_IMAGE : BASE_IMAGE);
+    if(!recovery::valid(s.graves))return 0;
+    if(!s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open)return 0;
+    w.u8(s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : s.generator==3 ? VILLAGE_IMAGE : BASE_IMAGE);
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
@@ -112,6 +115,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     for (const auto &a : t.players)
         w.u8(unsigned(a.heldLamp));
     if(s.generator==3)writeVillage(w,s.villages);
+    if(s.recoverOnDeath)writeRecovery(w,s);
     return w.ok ? w.n : 0;
 }
 
@@ -121,8 +125,8 @@ bool decode(const uint8_t *p, int size, View &out) {
     Read r{p, size};
     unsigned schema = r.u8();
     unsigned generator=r.u8();
-    if (!schema || schema>SAPLING_IMAGE || !generator ||
-        (schema==SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
+    if (!schema || schema>RECOVERY_IMAGE || !generator ||
+        (schema>=SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
         return false;
     View v{};
     auto &s = v.state;
@@ -233,7 +237,8 @@ bool decode(const uint8_t *p, int size, View &out) {
         for(auto &a:v.players){a.heldLamp=Lamp(r.u8());if(!a.valid())return false;}
     }
     if(generator==3 && !readVillage(r,s.villages))return false;
-    if ((schema==SAPLING_IMAGE) != hasSapling(s)) return false;
+    if (schema<RECOVERY_IMAGE && (schema==SAPLING_IMAGE) != hasSapling(s)) return false;
+    if(schema==RECOVERY_IMAGE && (!readRecovery(r,s)||!s.recoverOnDeath))return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

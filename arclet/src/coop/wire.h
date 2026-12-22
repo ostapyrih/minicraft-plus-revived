@@ -7,11 +7,13 @@ enum {
     BASE_IMAGE = 24,  // Canonical body for generator 1/2: no village bytes.
     VILLAGE_IMAGE = 25, // Generator 3 without a growing sapling.
     SAPLING_IMAGE = 26, // Any generator with a live sapling plot.
-    WIRE = 26,          // Current command/page protocol; not necessarily the image body byte.
+    RECOVERY_IMAGE = 27,
+    WIRE = 27,          // Current command/page protocol; not necessarily the image body byte.
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,
-    MAX_IMAGE = 3584,
+    KEEP_IMAGE = 3584,  // historical fixed disk-slot payload capacity for Keep bodies through 26
+    MAX_IMAGE = 4094,
     MAX_PAGE = (MAX_IMAGE + CHUNK - 1) / CHUNK
 };
 static_assert(MAX_PAGE < 32, "snapshot page bitmask");

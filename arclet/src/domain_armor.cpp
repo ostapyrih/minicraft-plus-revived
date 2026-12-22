@@ -19,7 +19,7 @@ bool equipArmor(Armor &a, int &count, int &stamina, unsigned rank, bool creative
         --count;
     return true;
 }
-bool absorbDamage(Armor &a,uint8_t &hp,int damage) {
+bool absorbDamage(Armor &a,uint8_t &hp,int damage, Armor *unbrokenAtDeath) {
     if (a.invuln || damage <= 0)
         return false;
     int healthDamage = damage;
@@ -39,15 +39,17 @@ bool absorbDamage(Armor &a,uint8_t &hp,int damage) {
         hp -= healthDamage;
         return false;
     }
+    if(unbrokenAtDeath){*unbrokenAtDeath=a;unbrokenAtDeath->invuln=0;}
     hp=10; a={};return true;
 }
 bool protectPlayer(Game &g, int damage) {
-    auto &s=g.s; if(!absorbDamage(s.armor,s.hp,damage))return false;
+    auto &s=g.s;Armor intact{}; if(!absorbDamage(s.armor,s.hp,damage,&intact))return false;
+    claimOnDefeat(g,g.activeActor,intact);
     bool hall = s.depth == KnightHall;
     s.hp = 10;
     respawnAtHome(g,g.activeActor);
     s.fishingLine = {};
-    s.armor = {};
+    if(!s.recoverOnDeath)s.armor = {};
     g.notice = Notice::Respawned;
     if (hall && !g.otherHallPlayers)
         settleKnight(g);

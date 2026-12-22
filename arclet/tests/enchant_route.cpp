@@ -12,8 +12,8 @@ int recipe(Item item) {
     abort();
 }
 void file(const char *path, const Session &w) {
-    uint8_t b[2 + MAX_IMAGE]{};
-    int n = encode(w, b + 2, MAX_IMAGE);
+    uint8_t b[2 + KEEP_IMAGE]{};
+    int n = encode(w, b + 2, KEEP_IMAGE);
     assert(n);
     b[0] = n;
     b[1] = n >> 8;
@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
                int(Iobsidianpoppet), NR, int(ITEM_COUNT));
         return 0;
     }
-    uint8_t raw[2 + MAX_IMAGE];
+    uint8_t raw[2 + KEEP_IMAGE];
     auto *f = fopen(argv[2], "rb");
     assert(f && fread(raw, sizeof raw, 1, f));
     fclose(f);

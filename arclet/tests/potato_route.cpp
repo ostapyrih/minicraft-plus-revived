@@ -47,7 +47,7 @@ void seed(Game &v) {
 }
 int main(int argc, char **argv) {
     assert(argc == 3);
-    uint8_t raw[MAX_IMAGE + 2]{};
+    uint8_t raw[KEEP_IMAGE + 2]{};
     auto mode = argv[1];
     if (!strcmp(mode, "verify") || !strcmp(mode, "roomdone")) {
         auto *f = fopen(argv[2], "rb");
@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
     s.open(256);
     s.g.s = g.s;
     s.players[0].read(g.s);
-    int n = encode(s, raw + 2, MAX_IMAGE);
+    int n = encode(s, raw + 2, KEEP_IMAGE);
     assert(n);
     raw[0] = n;
     raw[1] = n >> 8;

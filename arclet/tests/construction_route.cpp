@@ -12,7 +12,7 @@ int recipe(Item i) {
 }
 int main(int argc, char **argv) {
     assert(argc == 3);
-    uint8_t bytes[MAX_IMAGE + 2]{};
+    uint8_t bytes[KEEP_IMAGE + 2]{};
     if (!strcmp(argv[1], "seed")) {
         Session s;
         s.open(256);
@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
         g.s.items[Iwood] = 7;
         g.s.items[Igemaxe] = 1;
         s.players[0].read(g.s);
-        int n = encode(s, bytes + 2, MAX_IMAGE);
+        int n = encode(s, bytes + 2, KEEP_IMAGE);
         assert(n);
         bytes[0] = n;
         bytes[1] = n >> 8;

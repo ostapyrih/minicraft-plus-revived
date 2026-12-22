@@ -20,9 +20,11 @@ void contactDamage(Game &g, unsigned actor, int amount) {
     auto a = g.body(actor);
     if (!a.x)
         return;
+    Armor intact{};
     if (actor == g.activeActor)
         protectPlayer(g, amount);
-    else if (absorbDamage(*a.armor, *a.hp, amount)) {
+    else if (absorbDamage(*a.armor, *a.hp, amount,&intact)) {
+        claimOnDefeat(g,actor,intact);
         respawnAtHome(g, actor);
         if (a.line)
             *a.line = {};

@@ -11,9 +11,9 @@ int recipe(Item item) {
     return -1;
 }
 void slot(Session &s, const char *path) {
-    uint8_t bytes[2 + MAX_IMAGE]{};
+    uint8_t bytes[2 + KEEP_IMAGE]{};
     s.players[0].read(s.g.s);
-    int n = encode(s, bytes + 2, MAX_IMAGE);
+    int n = encode(s, bytes + 2, KEEP_IMAGE);
     assert(n);
     bytes[0] = uint8_t(n);
     bytes[1] = uint8_t(n >> 8);
@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
                int(ITEM_COUNT));
         return 0;
     }
-    uint8_t b[2 + MAX_IMAGE];
+    uint8_t b[2 + KEEP_IMAGE];
     auto *f = fopen(argv[2], "rb");
     assert(f && fread(b, sizeof b, 1, f));
     fclose(f);

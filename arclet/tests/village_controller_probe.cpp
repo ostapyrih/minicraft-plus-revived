@@ -10,11 +10,11 @@ using namespace coop;
 constexpr uint64_t Solo = 0x80000001000004beull, Room = 0x8000000100000707ull;
 View readView(const char *file) {
     auto *f = fopen(file, "rb");
-    uint8_t bytes[MAX_IMAGE + 2];
+    uint8_t bytes[KEEP_IMAGE + 2];
     assert(f && fread(bytes, 1, sizeof bytes, f) == sizeof bytes && fgetc(f) == EOF);
     fclose(f);
     unsigned n = bytes[0] + bytes[1]*256;
-    View v; assert(n && n<=MAX_IMAGE && decode(bytes+2,n,v));
+    View v; assert(n && n<=KEEP_IMAGE && decode(bytes+2,n,v));
     for (auto &c:v.state.chests) assert(!c.anchor); // no crafted slots occupied
     return v;
 }
@@ -64,10 +64,10 @@ int main(int argc,char **argv){
         // Replay each already-acknowledged command against its restored authority. This
         // is separate from the real four controller presses, never packet injection.
         Session replay;localroster::loadDiskRoster(v,replay);
-        uint8_t a[MAX_IMAGE],b[MAX_IMAGE];int n=encode(replay,a,MAX_IMAGE);
+        uint8_t a[KEEP_IMAGE],b[KEEP_IMAGE];int n=encode(replay,a,KEEP_IMAGE);
         assert(n>0);
         for(unsigned i=0;i<4;++i)assert(!replay.cmd(i,6,Withdraw,Ibook));
-        assert(encode(replay,b,MAX_IMAGE)==n && !memcmp(a,b,n));
+        assert(encode(replay,b,KEEP_IMAGE)==n && !memcmp(a,b,n));
         // Actual persisted state, new room with every guest on a different seat.
         // Old command receipts belong to the characters, not the radio seats.
         Session rebound;localroster::startHost(replay,v.state,rebound);

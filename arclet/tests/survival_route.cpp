@@ -467,8 +467,8 @@ void writeExpected(const char *path) {
     reference.open(g.s.seed);
     reference.g.s = g.s;
     reference.players[0].read(g.s);
-    uint8_t bytes[2 + MAX_IMAGE]{};
-    int n = encode(reference, bytes + 2, MAX_IMAGE);
+    uint8_t bytes[2 + KEEP_IMAGE]{};
+    int n = encode(reference, bytes + 2, KEEP_IMAGE);
     assert(n);
     bytes[0] = n & 255;
     bytes[1] = n >> 8;
@@ -527,7 +527,7 @@ void fillCapacity(unsigned seed, const char *path) {
 int main(int argc, char **argv) {
     if(argc==2 && !strcmp(argv[1],"counts")){printf("%u %u\n",unsigned(NR),unsigned(ITEM_COUNT));return 0;}
     if (argc == 4 && !strcmp(argv[1], "growOld")) {
-        uint8_t bytes[2 + MAX_IMAGE]{};
+        uint8_t bytes[2 + KEEP_IMAGE]{};
         auto *f = fopen(argv[2], "rb");
         assert(f);
         const auto n = fread(bytes, 1, sizeof bytes, f);
@@ -556,7 +556,7 @@ int main(int argc, char **argv) {
     }
     bool full = argc >= 2 && std::strstr(argv[1], "End");
     if (argc == 3 && (!strcmp(argv[1], "#wizard") || !strcmp(argv[1], "#knight"))) {
-        uint8_t bytes[2 + MAX_IMAGE];
+        uint8_t bytes[2 + KEEP_IMAGE];
         auto *f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
         fclose(f);
@@ -571,7 +571,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 3 && (!strcmp(argv[1], "verify") || !strcmp(argv[1], "verifyEnd") || !strcmp(argv[1],"verifyLamp"))) {
-        uint8_t bytes[2 + MAX_IMAGE];
+        uint8_t bytes[2 + KEEP_IMAGE];
         auto *f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
         fclose(f);

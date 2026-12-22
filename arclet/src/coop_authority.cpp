@@ -118,7 +118,7 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     g.activeActor=seatMap[seat];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine};
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp};
     }
     if(key!=Use)cancelRest(g,g.activeActor);
     switch (key) {

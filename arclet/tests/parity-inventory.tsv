@@ -132,7 +132,7 @@ minicraft.entity.furniture.DeathChest#<init>(Player)	-	-	missing
 minicraft.entity.furniture.DeathChest#getInventory()	-	-	missing
 minicraft.entity.furniture.DeathChest#take(Player)	-	-	missing
 minicraft.entity.furniture.DeathChest#tick()	-	-	missing
-minicraft.entity.furniture.DeathChest#touchedBy(Entity)	-	-	missing
+minicraft.entity.furniture.DeathChest#touchedBy(Entity)	play::recovery::reclaim	-	partial: available-capacity recovery matches; bounded stacks, equipped armor and expiry differ
 minicraft.entity.furniture.DeathChest#use(Player)	-	-	missing
 minicraft.entity.furniture.DungeonChest#<init>(Random)	-	-	missing
 minicraft.entity.furniture.DungeonChest#<init>(Random,boolean)	-	-	missing

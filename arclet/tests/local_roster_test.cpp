@@ -3,7 +3,7 @@
 #include <cstdio>
 using namespace localroster;
 static void roundtrip(const Session &s, View &v) {
-    uint8_t bytes[MAX_IMAGE];
+    uint8_t bytes[KEEP_IMAGE];
     int n = encode(s, bytes, sizeof bytes);
     assert(n > 0 && decode(bytes, n, v));
 }
@@ -12,8 +12,8 @@ int main(int argc, char **argv) {
     saved.open(256);
     if (argc == 2) { // Studio input fixture only: place two trees; never seed anyone's inventory or identity.
         assert(set(saved.g.s, 1, 0, 0, grass) && set(saved.g.s, 2, 0, 0, tree));
-        uint8_t bytes[2 + MAX_IMAGE]{};
-        int n = encode(saved, bytes + 2, MAX_IMAGE);
+        uint8_t bytes[2 + KEEP_IMAGE]{};
+        int n = encode(saved, bytes + 2, KEEP_IMAGE);
         assert(n > 0);
         bytes[0] = n & 255;
         bytes[1] = n >> 8;

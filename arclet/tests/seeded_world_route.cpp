@@ -131,7 +131,7 @@ struct Plan {
 };
 View loadFile(const char *p) {
     FILE *f = fopen(p, "rb");
-    uint8_t raw[MAX_IMAGE + 2];
+    uint8_t raw[KEEP_IMAGE + 2];
     assert(f && fread(raw, sizeof raw, 1, f));
     fclose(f);
     View v;
@@ -146,8 +146,8 @@ void saveActorView(const char *file, View v, unsigned who, uint64_t seed) {
     s.g.s.seedHigh = uint32_t(seed >> 32);
     s.players[0] = v.players[who];
     s.players[0].apply(s.g.s);
-    uint8_t bytes[MAX_IMAGE + 2]{};
-    int n = encode(s, bytes + 2, MAX_IMAGE);
+    uint8_t bytes[KEEP_IMAGE + 2]{};
+    int n = encode(s, bytes + 2, KEEP_IMAGE);
     assert(n);
     bytes[0] = n;
     bytes[1] = n >> 8;

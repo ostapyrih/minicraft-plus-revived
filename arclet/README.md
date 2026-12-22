@@ -2,6 +2,8 @@
 
 Upstream: [Minicraft+ main at 65420db4](https://github.com/MinicraftPlus/minicraft-plus-revived/tree/65420db46b8a32fdc81182d1eb7468e959051671). The original Java game, artwork, credits and license remain in the fork. This is native C++17 for the Arclet game ABI; **not a Java wrapper or a complete recreation of desktop Minicraft+**.
 
+New seeded worlds can use [optional shared death chests](RECOVERY.md). Existing worlds keep their inventory rules and on-disk format.
+
 ## Play / build
 
 Open **`arclet/`** in Arclet Studio, not the Java project root. With the Arclet SDK 0.2.1 payload and toolchain installed:

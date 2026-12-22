@@ -20,8 +20,8 @@ void snapshot(const char *dir, const char *tag) {
     room.open(g.s.seed);
     room.g.s = g.s;
     room.players[0].read(g.s);
-    uint8_t bytes[2 + MAX_IMAGE]{};
-    int n = encode(room, bytes + 2, MAX_IMAGE);
+    uint8_t bytes[2 + KEEP_IMAGE]{};
+    int n = encode(room, bytes + 2, KEEP_IMAGE);
     bytes[0] = n & 255;
     bytes[1] = n >> 8;
     auto f = fopen((std::string(dir) + "/" + tag).c_str(), "wb");
@@ -32,7 +32,7 @@ void snapshot(const char *dir, const char *tag) {
 int main(int argc, char **argv) {
     assert(argc == 3 || argc == 4);
     if (!strcmp(argv[1], "room-held") || !strcmp(argv[1], "room-left")) {
-        uint8_t bytes[2 + MAX_IMAGE];
+        uint8_t bytes[2 + KEEP_IMAGE];
         auto f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
         fclose(f);
@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(argv[1], "legacy")) {
-        uint8_t bytes[2 + MAX_IMAGE];
+        uint8_t bytes[2 + KEEP_IMAGE];
         auto f = fopen(argv[2], "rb");
         assert(f && fread(bytes, sizeof bytes, 1, f));
         fclose(f);

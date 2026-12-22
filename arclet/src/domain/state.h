@@ -1,4 +1,5 @@
 #pragma once
+#include "recovery.h"
 #include "world.h"
 #include "lantern.h"
 #include "fishing.h"
@@ -49,6 +50,7 @@ struct State {
     uint32_t seedHigh=0;
     uint8_t generator=1; // v1 is permanent for pre-v21 saves. Separate from starter-layout version.
     uint64_t fullSeed() const { return (uint64_t(seedHigh)<<32)|seed; }
+    recovery::Ledger graves{};bool recoverOnDeath=false;
     HomeTile home{};
     Lamps lamps{};
     Lamp heldLamp=Lamp::None;
@@ -75,7 +77,7 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 2696 + sizeof(world::village::VillageLedger), "small persistent state");
+static_assert(sizeof(State) <= 2696 + sizeof(recovery::Ledger)+8 + sizeof(world::village::VillageLedger), "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);

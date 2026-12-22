@@ -43,17 +43,23 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
     if(mode==Slots && (l || (r && !maps.hasCheckpoint(selection))) && !maps.exists(selection)){
         chosenGenerator=r?3:2;
         backupSlot=selection; chosenSeed=0x100u+uint32_t(selection)*0x10001u;
-        codeIndex=15;page(WorldSeed);return;
+        codeIndex=15;deathChestChoice=false;page(WorldSeed);return;
+    }
+    if(mode==DeathChoice){
+        if(b){page(Slots);selection=backupSlot;return;}
+        if(u||d)selection=1-selection;
+        if(a){deathChestChoice=selection==1;page(WorldSeed);}
+        return;
     }
     if(mode==WorldSeed){
-        if(b){page(Slots);selection=backupSlot;return;}
+        if(b){page(DeathChoice);selection=deathChestChoice?1:0;return;}
         if(l||r)codeIndex=(codeIndex+(r?1:15))%16;
         unsigned shift=(15-unsigned(codeIndex))*4;
         if(u||d){uint64_t mask=uint64_t(15)<<shift;
             unsigned digit=unsigned((chosenSeed>>shift)&15u);
             chosenSeed=(chosenSeed&~mask)|(uint64_t((digit+(u?1:15))%16)<<shift);}
         if(a){
-            if(!maps.createSeeded(backupSlot,chosenSeed,game,chosenGenerator)){info("World not created",Slots);return;}
+            if(!maps.createSeeded(backupSlot,chosenSeed,game,chosenGenerator,deathChestChoice)){info("World not created",Slots);return;}
             loadedWorld=true;game.dirty=false;
             if(hostingSlot)startConnection(0);else page(0);
         }

@@ -14,6 +14,7 @@ bool Game::move(int dx, int dy) {
         s.x = x;
         s.y = y;
         ++s.steps;
+        collectAtFeet(*this);
         s.damage = 0;
     }
     tick();
@@ -36,6 +37,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
     s.depth = d;
     s.x = x;
     s.y = y;
+    collectAtFeet(*this);
     s.damage = 0;
     notice = d == Dungeon ? Notice::EnteredDungeon
              : d == Sky   ? Notice::ReachedSky
@@ -48,6 +50,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
 bool Game::action() {
     if(s.fishingLine.active){notice=Notice::LineOut;tick();return true;}
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
+    if(collectFrom(*this,s.x,s.y)||collectFrom(*this,x,y)){tick();return true;}
     if(s.heldLamp!=Lamp::None || lampAt(s.lamps,x,y,d)>=0) return placeOrTakeLamp(*this,x,y);
     if((s.bedVotes & (1u<<activeActor)) || tile(x,y,d)==whitebedtile)return useBed(*this);
     if (s.archery.equipped)

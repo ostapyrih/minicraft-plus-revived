@@ -151,6 +151,7 @@ void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
     const char *title = mode == Home         ? "MINICRAFT+"
+                        : mode == DeathChoice ? "ON DEATH"
                         : mode == WorldSeed  ? (chosenGenerator==3 ? "V3: VILLAGES" : "V2: SEEDED WORLD")
                         : mode == Slots      ? "LOCAL WORLDS"
                         : mode == Multi      ? "MULTIPLAYER"
@@ -171,13 +172,20 @@ void Screen::menuDraw() {
         ui.softkeys({0, H - 8, W, 8}, "", "B:back");
         return;
     }
+    if(mode==DeathChoice){
+        ui.label({1,14,W-2,7},selection==0?"> Keep inventory":"  Keep inventory");
+        ui.label({1,24,W-2,7},selection==1?"> Drop a chest":"  Drop a chest");
+        ui.label({1,37,W-2,7},"Anyone may recover it");
+        ui.softkeys({0,H-8,W,8},"A:select","B:cancel map");return;
+    }
     if(mode==WorldSeed){
         const char*digits="0123456789ABCDEF"; char seed[17],caret[17];
         for(unsigned i=0;i<16;++i){seed[i]=digits[(chosenSeed>>(60-4*i))&15u];caret[i]=int(i)==codeIndex?'^':' ';}
         seed[16]=caret[16]=0;
         ui.label({1,14,W-2,8},seed); ui.label({1,23,W-2,8},caret);
         ui.label({1,35,W-2,8},"<> digit  ^v value");
-        ui.softkeys({0,H-8,W,8},"A:create","B:back");return;
+        ui.label({1,45,W-2,7},deathChestChoice?"Death: drop kit":"Death: keep kit");
+        ui.softkeys({0,H-8,W,8},"A:create","B:rules/back");return;
     }
     if (mode == JoinCode) {
         ui.label({2, 16, W - 4, 9}, code);
@@ -307,6 +315,13 @@ void Screen::draw() {
                 }
                 arc::draw(sp, t == water || t == lava ? (s.turn / 4) % sp.frames : 0, col * cell, row * cell);
             }
+        if(s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open&&marker.at.depth==s.depth){
+            int x=(marker.at.x-s.x+cx)*cell,y=(marker.at.y-s.y+cy)*cell;
+            if(x>=0&&x<W&&y>=0&&y<rows*cell){
+                arc::draw(mono?art::chest:colorart::chest,0,x,y);
+                arc::line(x+2,y+cell-2,x+cell-3,y+cell-2,7);
+            }
+        }
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth) {
                 int x = (m.x - s.x + cx) * cell, y = (m.y - s.y + cy) * cell;

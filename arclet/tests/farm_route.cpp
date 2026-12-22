@@ -38,7 +38,7 @@ void move(int d) {
 int main(int argc, char **argv) {
     if (argc != 3)
         return 2;
-    uint8_t bytes[2 + MAX_IMAGE]{};
+    uint8_t bytes[2 + KEEP_IMAGE]{};
     if (!strcmp(argv[1], "verify")) {
         auto *f = fopen(argv[2], "rb");
         assert(f);
@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
     room.open(g.s.seed);
     room.g.s = g.s;
     room.players[0].read(g.s);
-    int n = encode(room, bytes + 2, MAX_IMAGE);
+    int n = encode(room, bytes + 2, KEEP_IMAGE);
     bytes[0] = n & 255;
     bytes[1] = n >> 8;
     auto *f = fopen(argv[2], "wb");

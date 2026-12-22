@@ -66,6 +66,7 @@ struct TargetBody {
     Armor *armor=nullptr;
     HomeTile *home=nullptr;
     fishing::Line *line=nullptr;
+    uint16_t *items=nullptr,*wear=nullptr;Archery *archery=nullptr;Lamp *heldLamp=nullptr;
 };
 
 struct Game;

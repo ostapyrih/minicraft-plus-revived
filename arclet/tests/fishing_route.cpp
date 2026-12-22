@@ -10,9 +10,9 @@ int recipe(Item item) {
     return -1;
 }
 void slot(Session &s, const char *path) {
-    uint8_t bytes[2 + MAX_IMAGE]{};
+    uint8_t bytes[2 + KEEP_IMAGE]{};
     s.players[0].read(s.g.s);
-    int n = encode(s, bytes + 2, MAX_IMAGE);
+    int n = encode(s, bytes + 2, KEEP_IMAGE);
     assert(n);
     bytes[0] = n;
     bytes[1] = n >> 8;
@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
         printf("E %u %u %u\n", g.s.hunger, unsigned(g.s.wear[Iwoodfishingrod]), g.s.turn);
         return 0;
     }
-    uint8_t bytes[2 + MAX_IMAGE]{};
+    uint8_t bytes[2 + KEEP_IMAGE]{};
     auto *f = fopen(argv[2], "rb");
     assert(f && fread(bytes, sizeof bytes, 1, f));
     fclose(f);

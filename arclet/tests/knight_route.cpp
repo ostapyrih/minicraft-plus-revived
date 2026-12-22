@@ -59,7 +59,7 @@ void enter() {
 }
 int main(int argc, char **argv) {
     assert(argc == 3);
-    uint8_t raw[2 + MAX_IMAGE]{};
+    uint8_t raw[2 + KEEP_IMAGE]{};
     if (!strcmp(argv[1], "verify")) {
         auto *f = fopen(argv[2], "rb");
         assert(f && fread(raw, sizeof raw, 1, f));
@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
     room.open(256);
     room.g.s = g.s;
     room.players[0].read(g.s);
-    int n = encode(room, raw + 2, MAX_IMAGE);
+    int n = encode(room, raw + 2, KEEP_IMAGE);
     raw[0] = n & 255;
     raw[1] = n >> 8;
     auto *f = fopen(argv[2], "wb");

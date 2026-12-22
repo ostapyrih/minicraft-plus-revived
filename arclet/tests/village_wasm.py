@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as d:
             call('arc_event',1,i,8,data=struct.pack('<Q',100+i))
         def send(line):
             seat,seq,action,item=map(int,line.split())
-            packet=struct.pack('<BBIBB',0xc1,26,seq,action,item)
+            packet=struct.pack('<BBIBB',0xc1,27,seq,action,item)
             call('arc_event',2,seat,len(packet),data=packet)
         for row in rows[:-1]:send(row)
         send(rows[-4]) # replay one already-accepted command, must not advance revision
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as d:
         parts={}
         for _ in range(32):
             n,p=call('arc_event',3,0,0);tag,ver,rev,total,page=struct.unpack_from('<BBIHB',p)
-            assert n==len(p) and tag==0xc2 and ver==26;parts[page]=p[9:]
+            assert n==len(p) and tag==0xc2 and ver==27;parts[page]=p[9:]
             if sum(map(len,parts.values()))==total:break
         assert b''.join(parts[k] for k in sorted(parts))==expect
         print(f'PASS official Studio WASM fixture: native and WASM snapshots byte-identical after {len(rows)-1} public commands from spawn, four withdrawals against the one Java book, retry unchanged.')
