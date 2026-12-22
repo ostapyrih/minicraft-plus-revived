@@ -18,7 +18,7 @@ With a saved checkout but no Python imaging package, the pinned generated header
 
 - D-pad: move or turn toward an obstacle. A: harvest/attack, use stairs or a door. B: crafting/bag, or close. Left/right switches tabs, up/down chooses, A crafts/uses.
 - Walk one tile down from spawn, then press A facing the tree until it drops wood. In crafting, choose **plank** to make two planks from one wood. In the bag you can place a plank on open ground in front of you. A workbench takes 10 wood; place it and stand adjacent for pickaxes, swords or a boat.
-- Stairs two tiles right of spawn lead to the first cave. D-pad facing blocked terrain + A mines; a pickaxe is needed for ore. Surface, iron, gold and gem/lava cave levels have native terrain rules; sky and dungeon progression are not playable.
+- In new maps the stairs two tiles right of spawn lead to iron; a short cleared passage there leads to gold, then a second passage to the gem/lava layer. Walk back along the same stairs. Existing saves are not rewritten. These guaranteed starter paths are a handheld adaptation, not upstream staircase-seed parity. D-pad facing blocked terrain + A mines; a pickaxe is needed for ore. Surface, iron, gold and gem/lava cave levels have native terrain rules; sky and dungeon progression are not playable.
 - Local saves include position/depth, inventory, terrain edits, mobs and RNG. Exiting and restarting reloads them; game IDs/save namespace are shared on both displays. The pre-Color checkpoint's v1 save is migrated, not deleted. These are **not desktop Java saves**.
 
 ## Displays / assets
@@ -40,6 +40,7 @@ python arclet/tests/parity.py                    # real Java vs native units + s
 python arclet/tests/native_build.py             # game, progression, co-op and persistence
 python arclet/tests/architecture.py
 python arclet/tests/profiles.py PATH/TO/STUDIO_GAME_SIMULATOR
+python arclet/tests/depth_studio.py PATH/TO/STUDIO_GAME_SIMULATOR   # new slot, descend, reopen, return
 ```
 
 `parity.py` needs JDK 17+ (the compiler module), C++17 and Python/Pillow. It parses the pinned Java client source **before** checking the inventory, compiles upstream code, feeds the same serialized inputs/states to native functions, and checks return values plus relevant mutations. The separate `mechanics.py` harness compiles unmodified selected Java method bodies with controlled clock/RNG and recording level/inventory/platform boundaries. It does not claim the whole Java client ran. Numeric climate comparisons use an explicit tolerance; inventory, tile/data, loot events, health/cooldown and knockback compare exactly. Missing expected pairs or inventory drift fail the command. Regeneration is a separate explicit `--inventory` action.
@@ -67,6 +68,6 @@ python arclet/tests/nearby_studio.py PATH/TO/SIMULATOR --players 4
 
 ## Progression checkpoint
 
-The survival loop now supports tree → workbench → wood pick → rock and coal → furnace → iron ingots → anvil → iron tools → deeper gold/gem progression. Tool tier and remaining durability affect the running game; each type has one active tool plus fresh spares. Auto-selection is a deliberate port/UI difference. Ore hardness and drops, tool durability, damage and attack bonus are checked against the pinned Java methods. Current function coverage: **37 / 1169**, 3139 same-input rows, 800 SDK replacements and 80 non-client declarations separate. Full source-game parity, named saved hotbar slots, all recipes, farms, final bosses, live cloud worlds and physical timing are not established.
+The survival loop now supports tree → workbench → wood pick → rock and coal → furnace → iron ingots → anvil → iron tools → deeper gold/gem progression. Tool tier and remaining durability affect the running game; each type has one active tool plus fresh spares. Auto-selection is a deliberate port/UI difference. Ore hardness and drops, tool durability, damage and attack bonus are checked against the pinned Java methods. Current function coverage: **41 / 1169**, 3333 same-input rows, 800 SDK replacements and 80 non-client declarations separate. Full source-game parity, named saved hotbar slots, all recipes, farms, final bosses, live cloud worlds and physical timing are not established.
 
 `tests/progression_test.cpp` uses real game rules from zero inventory on controlled deposits (not a natural-seed journey); `python arclet/tests/smelt_studio.py <simulator>` demonstrates actual controller selection, costs and saved outcome in both profiles from a declared mid-game fixture. Wire schema 2 persists tool wear; old 22-item, pre-metal saves are accepted and seed/owned resources are retained.

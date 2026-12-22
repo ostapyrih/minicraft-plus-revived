@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/level_features.h"
 #include "domain/state.h"
 
 namespace play {
@@ -61,7 +62,7 @@ void Game::start(uint32_t seed) {
     for (int x = -1; x <= 1; x++)
         set(s, x, 2, 0, tree);
     set(s, 2, 0, 0, stairsdown);
-    set(s, 2, 0, 1, stairsup);
+    world::createStarterLandings(*this);
     s.mobs[0] = {-2, 0, 0, 0, 3};
     dirty = true;
 }

@@ -602,9 +602,9 @@ minicraft.level.Level#printTileLocs(Tile)	-	-	missing
 minicraft.level.Level#regenerateBossRoom()	-	-	missing
 minicraft.level.Level#remove(Entity)	-	-	missing
 minicraft.level.Level#removeAllEnemies()	-	-	missing
-minicraft.level.Level#setAreaTiles(int,int,int,Tile,int)	-	-	missing
-minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,TileCheck)	-	-	missing
-minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,boolean)	-	-	missing
+minicraft.level.Level#setAreaTiles(int,int,int,Tile,int)	world::areaTiles	levelD	paired
+minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,TileCheck)	world::areaTiles	levelF	paired
+minicraft.level.Level#setAreaTiles(int,int,int,Tile,int,boolean)	world::areaTiles	levelB	paired
 minicraft.level.Level#setData(int,int,int)	-	-	missing
 minicraft.level.Level#setTile(int,int,String)	-	-	missing
 minicraft.level.Level#setTile(int,int,Tile)	-	-	missing
@@ -836,7 +836,7 @@ minicraft.level.tile.SignTile#interact(Level,int,int,Player,Item,Direction)	-	-	
 minicraft.level.tile.SignTile#onTileSet(Level,int,int)	-	-	missing
 minicraft.level.tile.StairsTile#<init>(String,boolean)	-	-	missing
 minicraft.level.tile.StairsTile#interact(Level,int,int,Player,Item,Direction)	-	-	missing
-minicraft.level.tile.StairsTile#mayPass(Level,int,int,Entity)	-	-	missing
+minicraft.level.tile.StairsTile#mayPass(Level,int,int,Entity)	world::stairsPass	levelP	paired
 minicraft.level.tile.Tile#<init>(String,SpriteAnimation)	-	-	missing
 minicraft.level.tile.Tile#bumpedInto(Level,int,int,Entity)	-	-	missing
 minicraft.level.tile.Tile#connectsToFluid(Level,int,int)	-	-	missing

@@ -1,5 +1,6 @@
 #include "domain/game.h"
 #include "domain/world.h"
+#include "domain/level_features.h"
 #include "generated/biomes.h"
 
 namespace play {
@@ -53,7 +54,8 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
 
 bool pass(Tile t, bool boat) {
     return t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
-           t == opendoor || t == torch || t == stairsdown || t == stairsup || (boat && t == water);
+           t == opendoor || t == torch || ((t == stairsdown || t == stairsup) && stairsPass(false)) ||
+           (boat && t == water);
 }
 
 void Cache::clear() {

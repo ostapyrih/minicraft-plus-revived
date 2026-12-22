@@ -6,6 +6,7 @@
 #include "../src/domain_harvest.cpp"
 #include "../src/domain_interactions.cpp"
 #include "../src/domain_items.cpp"
+#include "../src/domain_level_features.cpp"
 #include "../src/domain_state.cpp"
 #include "../src/domain_tools.cpp"
 #include "../src/domain_world.cpp"
