@@ -115,6 +115,7 @@ const char *Screen::label(int page, int i) {
         return near[i];
     case OnlineMenu:
         return online[i];
+    case MapBackup:return i?"Restore checkpoint":"Make checkpoint";
     case TestRooms:
         return tests[i];
     case Pause:
@@ -134,9 +135,14 @@ void Screen::menuDraw() {
                         : mode == OnlineMenu ? "ONLINE"
                         : mode == JoinCode   ? "INVITE ROOM CODE"
                         : mode == TestRooms  ? "TEMPORARY PRACTICE"
+                        : mode == MapBackup || mode == ConfirmBackup || mode == ConfirmRestore || (mode == Info && returnTo == MapBackup) ? "LOCAL CHECKPOINT"
                         : mode == Pause      ? "PAUSED"
                                              : "ONLINE WORLDS";
     ui.label({1, 1, W - 2, 7}, title);
+    if(mode==ConfirmBackup || mode==ConfirmRestore){
+        ui.label({1,17,W-1,8},mode==ConfirmRestore?"Replace this world?":"Replace checkpoint?");
+        ui.softkeys({0,H-8,W,8},"A:confirm","B:cancel");return;
+    }
     if (mode == Info) {
         ui.label({1, 17, W - 1, 8}, detail);
         ui.softkeys({0, H - 8, W, 8}, "", "B:back");
@@ -163,6 +169,7 @@ void Screen::menuDraw() {
             snprintf(txt, sizeof txt, "%s", label(mode, i));
         ui.button({1, 12 + (i - first) * (mono ? 10 : 17), W - 2, mono ? 10 : 17}, txt, i == selection);
     }
+    if(mode==Slots && !hostingSlot)ui.label({1,H-15,W-1,7},"> Checkpoint");
     if (mode == TestRooms)
         ui.label({1, H - 15, W - 1, 7}, "No online save");
     if (mode == Pause && network.playing && network.wasOnline)

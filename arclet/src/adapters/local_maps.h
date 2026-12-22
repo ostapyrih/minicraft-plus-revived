@@ -18,6 +18,9 @@ struct Maps {
     bool damaged = false;
     bool contains(const char *key) const;
     bool exists(int n) const;
+    bool hasCheckpoint(int n) const;
+    bool checkpoint(int n);
+    bool restore(int n);
     bool select(int n, Game &g);
     bool put(const Session &s);
     bool save(const Game &g);

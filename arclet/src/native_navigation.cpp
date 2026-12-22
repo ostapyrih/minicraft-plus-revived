@@ -40,6 +40,32 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(returnTo);
         return;
     }
+    if(mode==Slots && r && !hostingSlot){
+        backupSlot=selection;page(MapBackup);return;
+    }
+    if(mode==MapBackup){
+        if(b){page(Slots);selection=backupSlot;return;}
+        if(u||d)selection=1-selection;
+        if(a){
+            if(!selection){
+                if(!maps.exists(backupSlot))info("No saved world",MapBackup);
+                else if(maps.hasCheckpoint(backupSlot))page(ConfirmBackup);
+                else info(maps.checkpoint(backupSlot)?"Checkpoint saved":"Save unreadable",MapBackup);
+            } else if(!maps.hasCheckpoint(backupSlot))info("No checkpoint",MapBackup);
+            else page(ConfirmRestore);
+        }
+        return;
+    }
+    if(mode==ConfirmRestore || mode==ConfirmBackup){
+        if(b){page(MapBackup);return;}
+        if(a){
+            const bool recovering=mode==ConfirmRestore;
+            const bool ok=recovering?maps.restore(backupSlot):maps.checkpoint(backupSlot);
+            if(ok && recovering){game.dirty=false;maps.slot=-1;loadedWorld=false;}
+            info(ok?(recovering?"World restored":"Checkpoint saved"):"Failed; kept old",MapBackup);
+        }
+        return;
+    }
     if (mode == JoinCode) {
         if (b) {
             page(OnlineMenu);

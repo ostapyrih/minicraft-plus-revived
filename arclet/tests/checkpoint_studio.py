@@ -1,0 +1,34 @@
+"""Drive local recovery via real controller UI; corrupt only disposable synthetic test files."""
+from pathlib import Path
+import tempfile,subprocess,sys,zlib
+sim=Path(sys.argv[1]).resolve();H=Path(__file__).parent
+def run(d,mode,keys):
+    pad=d/'in';pad.write_text(''.join(f'{3*i} {k}\n{3*i+1} -\n' for i,k in enumerate(keys,1)))
+    subprocess.run([sim,'--display',mode,'--input',pad,'--saves',d,'--frames',str(len(keys)*3+6)],check=True)
+def named(d,s):return d/(s.encode().hex()+'.named')
+with tempfile.TemporaryDirectory() as work:
+    for mode in ('mono','color'):
+        d=Path(work)/mode;d.mkdir()
+        a=named(d,'map_a');b=named(d,'map_b');restore=named(d,'restore_a')
+        def use(keys):run(d,mode,keys)
+        subprocess.run([sim,'--display',mode,'--input',H/'mono.input','--saves',d,'--frames','48'],check=True)
+        old=a.read_bytes();assert not restore.exists()
+        use(['A','DOWN','A','DOWN']);other=b.read_bytes()
+        use(['A','RIGHT','A']);stamp=restore.read_bytes();n=int.from_bytes(stamp[6:8],'little')
+        assert stamp[:6]==b'MCBK\x01\x00' and n==len(stamp)-12 and stamp[12:]==old[2:2+n]
+        assert int.from_bytes(stamp[8:12],'little')==zlib.crc32(stamp[12:])
+        use(['A','A','LEFT','UP','UP']);new=a.read_bytes();assert old!=new and restore.read_bytes()==stamp
+        # Both destructive choices require a separate confirmation; B leaves BOTH objects untouched.
+        use(['A','RIGHT','A','B']);use(['A','RIGHT','DOWN','A','B'])
+        assert a.read_bytes()==new and restore.read_bytes()==stamp
+        # Damaged backup and other-slot backup never replace a good primary.
+        broken=bytearray(stamp);broken[-1]^=1;restore.write_bytes(broken)
+        use(['A','RIGHT','DOWN','A','A']);assert a.read_bytes()==new
+        backupB=named(d,'restore_b');backupB.write_bytes(stamp)
+        use(['A','DOWN','RIGHT','DOWN','A','A']);assert b.read_bytes()==other
+        # Damaged current save won't overwrite a valid restore point. An explicit restore repairs it.
+        restore.write_bytes(stamp);a.write_bytes(b'damaged test primary')
+        use(['A','RIGHT','A','A']);assert restore.read_bytes()==stamp and a.read_bytes()==b'damaged test primary'
+        use(['A','RIGHT','DOWN','A','A']);assert a.read_bytes()==old and b.read_bytes()==other
+        use(['A','A']);assert a.read_bytes()==old and restore.read_bytes()==stamp
+        print(f'PASS {mode}: checkpoint from earned real save, independent later progress, both cancels, damaged backup, wrong-slot backup, broken primary recovery and durable reopen.',flush=True)
