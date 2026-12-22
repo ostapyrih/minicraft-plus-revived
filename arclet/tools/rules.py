@@ -1,0 +1,101 @@
+"""Derive the small native terrain tables/methods and supported recipe definitions.
+Only the pinned upstream grammar is accepted; generated output is reviewable and checked in.
+"""
+from pathlib import Path
+import argparse,re,struct
+from assets import ROOT,output
+J=ROOT/'src/client/java/minicraft'
+def body(s,decl):
+    i=s.index('{',s.index(decl));level=1
+    for j in range(i+1,len(s)):
+        level+=(s[j]=='{')-(s[j]=='}')
+        if not level:return s[i+1:j]
+    raise ValueError(decl)
+def clean(s):return re.sub(r'/\*[\s\S]*?\*/|//[^\n]*','',s)
+def f32(n):return struct.unpack('f',struct.pack('f',n))[0]
+def ident(n):return n.lower().replace(' ','')
+def noise():
+    s=clean((J/'util/Simplex.java').read_text())
+    grad=[f32(f32(float(n[:-1]))/0.07969837668935331) for n in re.findall(r'[-\d.]+f',body(s,'float[] grad3 ='))]
+    grad=(grad*50)[:1024];assert len(grad)==1024
+    h='''#pragma once
+#include <stdint.h>
+namespace world {
+struct Noise {
+uint64_t seed;
+static constexpr uint64_t PRIME_X=0x5205402B9270C86FULL,PRIME_Y=0x598CD327003817B5ULL,PRIME_Z=0x5BCC226E9FA0BACBULL,SEED_FLIP_3D=uint64_t(0)-0x52D547B2E96ED629ULL,HASH_MULTIPLIER=0x53A3F72DEEC546F5ULL;
+inline static constexpr float table[]={GRAD};
+static constexpr double ROOT3OVER3=0.577350269189626, ROTATE_3D_ORTHOGONALIZER=-0.21132486540518713;
+static constexpr float RSQUARED_3D=0.6f;
+static int fastRound(double x){return x<0?int(x-0.5):int(x+0.5);}
+float grad(uint64_t a,uint64_t b,uint64_t c,float x,float y,float z)const{
+uint64_t h=(seed^a^b^c)*HASH_MULTIPLIER;
+uint64_t shift=h>>58;if(h>>63)shift|=~uint64_t(0)<<6;
+unsigned i=unsigned(h^shift)&1020;return table[i]*x+table[i+1]*y+table[i+2]*z;}
+'''.replace('GRAD',','.join(v.hex()+'f' for v in grad))
+    for src,dst in [('private float noise3_UnrotatedBase','float noise3_UnrotatedBase(double xr,double yr,double zr)'),('public float noise3_ImproveXY','float sample(double x,double y,double z)')]:
+        h+=dst+'{'+body(s,src).replace('long ','uint64_t ')+'}\n'
+    return h+'};}\n'
+TILES='grass dirt water rock tree sand stairsdown ironore goldore gemore lava asheddirt lapis lavastone hardrock flower cactus cloud cloudcactus infinitefall obsidian obsidianwall rawobsidian'.split()
+BIOMES='Surface Desert Forest Ocean River RiverBank Rock IronCave GoldCave GemCave LavaStoneCave Sky'.split()
+def biomes():
+    h='''#pragma once
+#include "noise.h"
+namespace world{
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','TILE_COUNT'])+'};\n'
+    h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
+    h+='''struct Field{
+Noise noise; int x,y;
+double n(int scale,int layer){
+static constexpr int scales[]={1,4,8,16,32,64,128,512,2048,8192};
+int i=0;while(scales[i]!=scale)++i;return noise.sample(double(x)/scale,double(y)/scale,(layer+10*i)*100);}
+double octave(int layer,const double *c){constexpr int scales[]={1,4,8,16,32,64,128,512,2048,8192};double v=0;for(int i=0;i<10;i++)v+=n(scales[i],layer)*c[i];return v;}
+};
+struct Climate{float t,h,u;};
+inline Climate climate(Field& f){'''
+    weather=clean((J/'level/noise/LevelNoise.java').read_text())
+    for i,k in enumerate(['Temperature','Height','Humidity']):
+        coef=body(weather,'public double get'+k).split('layers - ')[1].split(',',1)[1].split(');')[0]
+        h+=f'static constexpr double w{i}[]={{'+coef+'};\n'
+    h+='return {float(f.octave(9,w0)),float(f.octave(8,w1)),float(f.octave(7,w2))};}\n'
+    h+='inline double ab(double x){return x<0?-x:x;} inline float mn(float a,float b){return a<b?a:b;}\n'
+    files=[clean((J/f'level/biome/{b}Biome.java').read_text()) for b in BIOMES]
+    def conv(t):
+        t=t.replace('noise.getLayers()','10').replace('Math.abs','ab').replace('Math.min','mn').replace('noise.getHeight(x, y)','cl.h')
+        t=re.sub(r'noise.getScale(\d+)Noise\(x, y, ',r'f.n(\1,',t).replace('noise.getTileNoise(x, y, ','f.n(1,')
+        return t.replace('Math.pow(-cl.h*4, 5)','(((-cl.h*4)*(-cl.h*4))*((-cl.h*4)*(-cl.h*4))*(-cl.h*4))')
+    h+='inline float weight(int b,Field &f,Climate cl){switch(b){\n'
+    for b,s in zip(BIOMES,files):
+        if 'float getGenerationWeight' in s: t=conv(body(s,'float getGenerationWeight'))
+        else:
+            p=re.search(r'super\(([^)]+)\)',s)[1].replace('f','').split(',')
+            tt,hh,uu=map(float,p[:3]);rr=float(p[3]) if len(p)==4 else 1.
+            t=f'float a=cl.t-float({tt}),c=cl.h-float({hh}),d=cl.u-float({uu});return float({rr})/(a*a+c*c+d*d);'
+        h+=f'case B{b}:{{{t}}}\n'
+    h+='}return 0;}\ninline Tile biomeTile(int b,Field &f,Climate cl,double roll){switch(b){\n'
+    for b,s in zip(BIOMES,files):
+        t=conv(body(s,'public void generate')).replace('LevelNoise noise = map.getTileNoise(x, y);','').replace('new Random(System.nanoTime()).nextDouble()','roll')
+        t=re.sub(r'map.setTile\(x, y, Tiles.get\("([^"]+)"\), .*?\);',lambda m:'result='+ident(m[1])+';',t)
+        h+=f'case B{b}:{{Tile result=grass;{t}return result;}}\n'
+    h+='}return grass;}\n}\n'
+    return h
+ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword'.split()
+def recipes():
+    src=clean((J/'item/Recipes.java').read_text())
+    rows=[];seen=set()
+    for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',src):
+        if shelf not in ('craft','workbench'):continue
+        parsed=[(ident(k),int(q)) for k,q in re.findall(r'"([^"_]+)_(\d+)"',token)]
+        if not parsed or any(k not in ITEMS for k,q in parsed) or parsed[0][0] in seen:continue
+        seen.add(parsed[0][0]);needs=parsed[1:];assert 0<len(needs)<=2
+        if len(needs)==1:needs.append(('wood',0))
+        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s}'%(parsed[0]+needs[0]+needs[1]+(str(shelf=='workbench').lower(),)))
+    h='enum Item:uint8_t{'+','.join('I'+k for k in ITEMS)+',ITEM_COUNT};\n'
+    h+='struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;bool station;};\n'
+    h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'
+    h+='inline constexpr const char* names[]={'+','.join('"'+s+'"' for s in ITEMS)+'};\n'
+    return '#pragma once\n#include <stdint.h>\nnamespace play{\n'+h+'}\n'
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');a=p.parse_args()
+    for name,fn in [('noise',noise),('biomes',biomes),('recipes',recipes)]:
+        output(ROOT/'arclet'/f'{name}.h','// Generated from pinned Minicraft+ Java sources; see tools/rules.py.\n'+fn(),a.check)

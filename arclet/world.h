@@ -1,0 +1,25 @@
+#pragma once
+#include "biomes.h"
+namespace world {
+inline uint32_t mix(uint32_t s,int x,int y,int z){uint32_t h=s^uint32_t(x)*0x9e3779b9u^uint32_t(y)*0x85ebca6bu^uint32_t(z)*0xc2b2ae35u; h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;return h^(h>>16);}
+inline Tile natural(uint32_t seed,int x,int y,int depth){
+    Field f{{seed},x,y};const Climate c=climate(f);
+    static constexpr int surface[]={BSurface,BDesert,BForest,BOcean,BRiver,BRiverBank,BRock};
+    static constexpr int gold[]={BIronCave,BGoldCave},gem[]={BGemCave,BLavaStoneCave,BGoldCave};
+    const int *candidates=surface;int n=7,b=BIronCave;
+    if(depth==1){n=0;}else if(depth==2){candidates=gold;n=2;}else if(depth==3){candidates=gem;n=3;}
+    float best=-1e30f;for(int i=0;i<n;++i){float w=weight(candidates[i],f,c);if(w>best){best=w;b=candidates[i];}}
+    return biomeTile(b,f,c,mix(seed,x,y,depth)/4294967296.0);
+}
+inline bool pass(Tile t,bool boat){return t==grass||t==sand||t==dirt||t==flower||t==asheddirt||t==floorplank||t==opendoor||t==torch||t==stairsdown||t==stairsup||(boat&&t==water);}
+struct Cache {
+ struct Cell{int32_t x,y;int8_t d;Tile t;bool used;};
+ Cell cells[16*8]{};
+ void clear(){for(auto &c:cells)c.used=false;}
+ Tile read(uint32_t seed,int x,int y,int d){
+   Cell &c=cells[(uint32_t(x)&15)+16*(uint32_t(y)&7)];
+   if(!c.used||c.x!=x||c.y!=y||c.d!=d)c={x,y,int8_t(d),natural(seed,x,y,d),true};
+   return c.t;
+ }
+};
+}
