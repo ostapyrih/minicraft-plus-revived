@@ -58,6 +58,10 @@ int main() {
             slot.wear = 9;
             slot.quantity = 1;
         }
+    for(unsigned i=0;i<MAX_PLOTS;i++){
+        assert(set(g.s,-9,int(i),0,wheatcrop));
+        g.s.plots[i]={uint8_t(findEdit(g.s,-9,int(i),0)+1),uint16_t(0x7f3f)};
+    }
     for (int i = 0; g.s.count < MAX_EDITS; i++)
         assert(set(g.s, 50 + i, 50, 0, rock));
     for (auto &p : s.players)

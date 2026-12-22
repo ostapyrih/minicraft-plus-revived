@@ -63,7 +63,7 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
 }
 
 bool pass(Tile t, bool boat) {
-    return t == obsidian || t == rawobsidian || t == ornateobsidian || t == openobsidiandoor || t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
+    return t == farmland || t == wheatcrop || t == obsidian || t == rawobsidian || t == ornateobsidian || t == openobsidiandoor || t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
            t == opendoor || t == torch || ((t == stairsdown || t == stairsup) && stairsPass(false)) ||
            (boat && t == water);
 }

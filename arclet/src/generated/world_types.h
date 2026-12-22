@@ -2,6 +2,6 @@
 #pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{grass,dirt,water,rock,tree,sand,stairsdown,ironore,goldore,gemore,lava,asheddirt,lapis,lavastone,hardrock,flower,cactus,cloud,cloudcactus,infinitefall,obsidian,obsidianwall,rawobsidian,stairsup,workbench,floorplank,wallplank,door,fence,torch,opendoor,furnacestation,anvilstation,ovenstation,chesttile,ornateobsidian,obsidiandoor,openobsidiandoor,TILE_COUNT};
+enum Tile:uint8_t{grass,dirt,water,rock,tree,sand,stairsdown,ironore,goldore,gemore,lava,asheddirt,lapis,lavastone,hardrock,flower,cactus,cloud,cloudcactus,infinitefall,obsidian,obsidianwall,rawobsidian,stairsup,workbench,floorplank,wallplank,door,fence,torch,opendoor,furnacestation,anvilstation,ovenstation,chesttile,ornateobsidian,obsidiandoor,openobsidiandoor,farmland,wheatcrop,TILE_COUNT};
 enum Biome:uint8_t{BSurface,BDesert,BForest,BOcean,BRiver,BRiverBank,BRock,BIronCave,BGoldCave,BGemCave,BLavaStoneCave,BSky,BDungeon};
 }

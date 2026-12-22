@@ -37,6 +37,7 @@ Gear gear(Item i) {
         return {Axe, 3};
     case Igemaxe:
         return {Axe, 4};
+    case Iwoodhoe: return {Hoe,0};
     case Iwoodshovel:
         return {Shovel, 0};
     default:
@@ -116,6 +117,7 @@ bool Game::make(unsigned i) {
 bool Game::useItem(Item item) {
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if(item==Iwoodhoe || item==Iwheatseeds)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
         if (!rules::eat(count, h, st, feed, false, false))

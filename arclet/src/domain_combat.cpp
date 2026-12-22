@@ -45,6 +45,7 @@ void Game::tick() {
         }
     }
     tickWizard(*this);
+    tickPlots(*this);
     if (s.turn % 3)
         return;
     for (auto &m : s.mobs) {

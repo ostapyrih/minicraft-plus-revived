@@ -66,6 +66,7 @@ bool Game::action() {
         notice = Notice::BCrafting;
         return false;
     }
+    if(t==wheatcrop) return harvestCrop(*this,x,y);
     return harvest(t, x, y, d);
 }
 } // namespace play

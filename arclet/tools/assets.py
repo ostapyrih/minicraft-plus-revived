@@ -14,6 +14,8 @@ TILES = {
  'lava':('lava',8,16),'ashed':('ashed_dirt',2,12),'lapis':('lapis_ore',0,16),
  'lavastone':('lava_stone',1,12),'hardrock':('hardrock',2,12),
  'flower':('white_lily',0,16),'cactus':('cactus',0,16),
+ 'farmland':('farmland',0,16),'moistsoil':('farmland_moist',0,16),
+ **{'wheat'+str(i):('wheat_stage'+str(i),0,16) for i in range(6)},
  'ornateobsidian':('ornate_obsidian',1,12),'obsidiandoor':('obsidian_door',0,16),'openobsidiandoor':('obsidian_door_opened',0,16),
  'floorplank':('wood_floor',0,16),'wallplank':('wood_wall',0,16),
  'door':('wood_door',0,16),'fence':('wood_fence',0,16),

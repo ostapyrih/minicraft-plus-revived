@@ -17,7 +17,7 @@ bool valid(const State &s) {
     for (auto &m : s.mobs)
         if (!validLayer(m.depth) || m.kind > 3 || m.hp > 20)
             return false;
-    return validChests(s) && validWizard(s.wizard);
+    return validChests(s) && validWizard(s.wizard) && validPlots(s);
 }
 
 int findEdit(const State &s, int x, int y, int d) {
@@ -31,6 +31,7 @@ bool set(State &s, int x, int y, int d, Tile t) {
     int i = findEdit(s, x, y, d);
     if (i >= 0 && s.edits[i].tile == chesttile && t != chesttile)
         return false; // never discard stored items
+    if (i>=0 && (s.edits[i].tile==farmland || s.edits[i].tile==wheatcrop) && s.edits[i].tile!=t) return false;
     if (i < 0) {
         if (s.count >= MAX_EDITS)
             return false;

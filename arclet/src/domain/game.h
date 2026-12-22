@@ -28,6 +28,7 @@ enum class Notice {
     ReachedSky,
     WizardHit,
     WizardBeaten,
+    Tilled, Planted, Harvested,
     DungeonLocked,
     EnteredDungeon,
     NeedGemPick,

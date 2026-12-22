@@ -55,7 +55,7 @@ int main() {
     n = encode(s, bytes, sizeof bytes);
     assert(n && decode(bytes, n, v));
     assert(v.state.wizard.phase == WizardPhase::Beaten && v.players[v.map[1]].items[Icloudore] == loot);
-    bytes[n - 1] = 99;
+    bytes[n - 2] = 99;
     assert(!decode(bytes, n, v));
     puts("PASS: half/tenth HP boundaries, sparks and death, no revived boss, contested last hit + retry + "
          "reconnect without duplicate ore.");

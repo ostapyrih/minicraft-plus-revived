@@ -1,6 +1,7 @@
 #pragma once
 #include "world.h"
 #include "wizard.h"
+#include "farming.h"
 #include "../generated/recipes.h"
 #include "interaction.h"
 #include "tool_rules.h"
@@ -41,6 +42,7 @@ struct State {
     Chest chests[MAX_CHESTS]{};
     Mob mobs[MAX_MOBS];
     Wizard wizard{};
+    Plot plots[MAX_PLOTS]{};
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps, hunger, stamina;
 };
