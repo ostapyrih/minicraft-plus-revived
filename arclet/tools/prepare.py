@@ -5,7 +5,7 @@ p=argparse.ArgumentParser()
 p.add_argument('action',choices=['prepare','check','build','bundle'])
 a=p.parse_args()
 here=Path(__file__).resolve().parent
-for src in ('assets.py','rules.py'):
+for src in ('assets.py','color_assets.py','rules.py'):
     subprocess.run([sys.executable,str(here/src)]+(['--check'] if a.action=='check' else []),check=True)
 if a.action=='build':
     from arclet_sdk import Project

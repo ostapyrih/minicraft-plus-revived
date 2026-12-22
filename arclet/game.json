@@ -2,14 +2,15 @@
   "sdk": "0.2.1",
   "id": "minicraft-plus-mono",
   "name": {
-    "en": "Minicraft+ Mono",
-    "uk": "Minicraft+ Mono"
+    "en": "Minicraft+ Arclet",
+    "uk": "Minicraft+ Arclet"
   },
   "type": "native",
   "version": "0.1.0",
   "author": "Minicraft+ contributors",
   "display": [
-    "mono"
+    "mono",
+    "color"
   ],
   "license": "GPL-3.0",
   "flash_xip": true

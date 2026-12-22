@@ -1,0 +1,35 @@
+"""Real Arclet Studio Mono + Color simulation, six-button controls and portable saves."""
+from pathlib import Path
+import tempfile,subprocess,sys
+from PIL import Image
+here=Path(__file__).resolve().parent
+sim=Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as tmp:
+    t=Path(tmp);exe=t/'probe'
+    subprocess.run(['c++','-std=c++17',str(here/'save_probe.cpp'),'-o',exe],check=True)
+    records=[]
+    for profile,W,H in [('mono',128,64),('color',160,120)]:
+        work=t/profile;work.mkdir();saves=work/'saves';saves.mkdir()
+        def run(out,frames,extra):
+            out.mkdir()
+            subprocess.run([sim,'--display',profile,'--buttons','core','--frames',str(frames),'--saves',saves,'--snap',extra[0],'--out',out,*extra[1:]],check=True)
+        run(work/'first',40,('2,14,17,23,26,40','--input',here/'mono.input'))
+        files=sorted((work/'first').glob('*.png'))
+        assert len(files)==6 and len({f.read_bytes() for f in files})>=5
+        with Image.open(files[0]) as im:
+            panel=(W,H) if profile=='mono' else (320,240)
+            assert im.size==panel,(profile,im.size)
+            if profile=='color':
+                # 160x120 logical canvas appears on the 320x240 panel using exact 2x scaling.
+                a=im.convert('RGB'); small=a.resize((W,H),Image.Resampling.NEAREST)
+                assert a.tobytes()==small.resize(panel,Image.Resampling.NEAREST).tobytes()
+            unique=len(set(im.convert('RGB').getdata()))
+            assert (unique==2 if profile=='mono' else unique>=10),(profile,unique)
+        state=next(saves.glob('*.named'));prior=state.read_bytes();records.append(prior)
+        subprocess.run([exe,state],check=True)
+        run(work/'again',3,('2',));assert state.read_bytes()==prior
+        assert Image.open(work/'again/frame_00002.png').tobytes()==Image.open(files[-1]).tobytes()
+        print(f'PASS: {profile}, {W}x{H}, {unique} colors in world frame, harvest/craft and resume')
+    assert records[0]==records[1], 'different gameplay/save results between profiles'
+    print('PASS: identical save bytes from the same input on both profiles.')
+

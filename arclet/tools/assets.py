@@ -42,13 +42,15 @@ def frames(im, cols=None, rows=None):
     cols=im.width//16 if cols is None else cols;rows=im.height//16 if rows is None else rows
     if cols*16>im.width or rows*16>im.height:raise ValueError('frame window exceeds sheet')
     return [im.crop((x*16,y*16,x*16+16,y*16+16)) for y in range(rows) for x in range(cols)]
-def render():
+def specs():
     specs=[(name,TEX/'tile'/f'{file}.png',None,None,lo,hi) for name,(file,lo,hi) in TILES.items()]
     specs += [(n,TEX/'entity'/f'{n}.png',c,r,0,16) for n,c,r in
               [('workbench',1,1),('zombie',4,1),('pig',4,1),('slime',2,1),('boat',1,1)]]
     specs.append(('hero',ROOT/'src/client/resources/resources/textures/skins.png',4,1,0,16))
+    return specs
+def render():
     out=['// Generated from upstream artwork by tools/assets.py. Do not edit.','#pragma once','#include <arclet/arclet.h>','namespace art {']
-    for name,file,c,r,lo,hi in specs:
+    for name,file,c,r,lo,hi in specs():
         with Image.open(file) as im: cells=frames(im,c,r)
         buf=[]
         for cell in cells:

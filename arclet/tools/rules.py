@@ -51,13 +51,13 @@ static constexpr int scales[]={1,4,8,16,32,64,128,512,2048,8192};
 int i=0;while(scales[i]!=scale)++i;return noise.sample(double(x)/scale,double(y)/scale,(layer+10*i)*100);}
 double octave(int layer,const double *c){constexpr int scales[]={1,4,8,16,32,64,128,512,2048,8192};double v=0;for(int i=0;i<10;i++)v+=n(scales[i],layer)*c[i];return v;}
 };
-struct Climate{float t,h,u;};
+struct Climate{double t,h,u;};
 inline Climate climate(Field& f){'''
     weather=clean((J/'level/noise/LevelNoise.java').read_text())
     for i,k in enumerate(['Temperature','Height','Humidity']):
         coef=body(weather,'public double get'+k).split('layers - ')[1].split(',',1)[1].split(');')[0]
         h+=f'static constexpr double w{i}[]={{'+coef+'};\n'
-    h+='return {float(f.octave(9,w0)),float(f.octave(8,w1)),float(f.octave(7,w2))};}\n'
+    h+='return {f.octave(9,w0),f.octave(8,w1),f.octave(7,w2)};}\n'
     h+='inline double ab(double x){return x<0?-x:x;} inline float mn(float a,float b){return a<b?a:b;}\n'
     files=[clean((J/f'level/biome/{b}Biome.java').read_text()) for b in BIOMES]
     def conv(t):
@@ -70,14 +70,14 @@ inline Climate climate(Field& f){'''
         else:
             p=re.search(r'super\(([^)]+)\)',s)[1].replace('f','').split(',')
             tt,hh,uu=map(float,p[:3]);rr=float(p[3]) if len(p)==4 else 1.
-            t=f'float a=cl.t-float({tt}),c=cl.h-float({hh}),d=cl.u-float({uu});return float({rr})/(a*a+c*c+d*d);'
+            t=f'float a=float(cl.t)-float({tt}),c=float(cl.h)-float({hh}),d=float(cl.u)-float({uu});return float({rr})/(a*a+c*c+d*d);'
         h+=f'case B{b}:{{{t}}}\n'
-    h+='}return 0;}\ninline Tile biomeTile(int b,Field &f,Climate cl,double roll){switch(b){\n'
+    h+='}return 0;}\nstruct TileCell{Tile t;int data;};inline TileCell biomeCell(int b,Field &f,Climate cl,double roll){switch(b){\n'
     for b,s in zip(BIOMES,files):
         t=conv(body(s,'public void generate')).replace('LevelNoise noise = map.getTileNoise(x, y);','').replace('new Random(System.nanoTime()).nextDouble()','roll')
-        t=re.sub(r'map.setTile\(x, y, Tiles.get\("([^"]+)"\), .*?\);',lambda m:'result='+ident(m[1])+';',t)
-        h+=f'case B{b}:{{Tile result=grass;{t}return result;}}\n'
-    h+='}return grass;}\n}\n'
+        t=re.sub(r'map.setTile\(x, y, Tiles.get\("([^"]+)"\), (.*?)\);',lambda m:'result={'+ident(m[1])+','+m[2]+'};',t)
+        h+=f'case B{b}:{{TileCell result={{grass,0}};{t}return result;}}\n'
+    h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
 ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword'.split()
 def recipes():

@@ -3,6 +3,7 @@
 #include <arclet/game_ui.h>
 #include <stdio.h>
 #include "art.h"
+#include "colorart.h"
 #include "game.h"
 namespace {
 using namespace play;
@@ -11,27 +12,28 @@ Game game;
 State loaded;
 struct Screen {
  int mode=0,selection=0;
- static const ArcSprite& sprite(Tile t){
-   static const ArcSprite* const a[]={&art::grass,&art::dirt,&art::water,&art::rock,&art::tree,&art::sand,&art::stairsdown,&art::ironore,&art::goldore,&art::gemore,&art::lava,&art::ashed,&art::lapis,&art::lavastone,&art::hardrock,&art::flower,&art::cactus,&art::cloud,&art::cloudcactus,&art::fall,&art::obsidian,&art::obsidianwall,&art::rawobsidian,&art::stairsup,&art::workbench,&art::floorplank,&art::wallplank,&art::door,&art::fence,&art::torch,&art::floorplank};static_assert(sizeof(a)/sizeof(*a)==TILE_COUNT);return *a[unsigned(t)];
+ bool mono=true;int cell=8;
+ const ArcSprite& sprite(Tile t){
+   static const ArcSprite* const a[]={&art::grass,&art::dirt,&art::water,&art::rock,&art::tree,&art::sand,&art::stairsdown,&art::ironore,&art::goldore,&art::gemore,&art::lava,&art::ashed,&art::lapis,&art::lavastone,&art::hardrock,&art::flower,&art::cactus,&art::cloud,&art::cloudcactus,&art::fall,&art::obsidian,&art::obsidianwall,&art::rawobsidian,&art::stairsup,&art::workbench,&art::floorplank,&art::wallplank,&art::door,&art::fence,&art::torch,&art::floorplank};   static const ArcSprite* const colors[]={&colorart::grass,&colorart::dirt,&colorart::water,&colorart::rock,&colorart::tree,&colorart::sand,&colorart::stairsdown,&colorart::ironore,&colorart::goldore,&colorart::gemore,&colorart::lava,&colorart::ashed,&colorart::lapis,&colorart::lavastone,&colorart::hardrock,&colorart::flower,&colorart::cactus,&colorart::cloud,&colorart::cloudcactus,&colorart::fall,&colorart::obsidian,&colorart::obsidianwall,&colorart::rawobsidian,&colorart::stairsup,&colorart::workbench,&colorart::floorplank,&colorart::wallplank,&colorart::door,&colorart::fence,&colorart::torch,&colorart::floorplank};static_assert(sizeof(colors)==sizeof(a));static_assert(sizeof(a)/sizeof(*a)==TILE_COUNT);return *(mono?a[unsigned(t)]:colors[unsigned(t)]);
  }
  void draw(){
-  const auto&s=game.s;arc::clear(0);
+  const auto&s=game.s;arc::clear(0);int W=arc::width(),H=arc::height(),cols=W/cell,rows=(H-8)/cell,cx=cols/2,cy=rows/2;
   if(!mode){
-   for(int row=0;row<7;row++)for(int col=0;col<16;col++){
-    int x=s.x+col-8,y=s.y+row-3;auto t=game.tile(x,y,s.depth);
-    auto&sp=sprite(t);arc::draw(sp,t==water||t==lava?(s.turn/4)%sp.frames:0,col*8,row*8);
+   for(int row=0;row<rows;row++)for(int col=0;col<cols;col++){
+    int x=s.x+col-cx,y=s.y+row-cy;auto t=game.tile(x,y,s.depth);
+    auto&sp=sprite(t);arc::draw(sp,t==water||t==lava?(s.turn/4)%sp.frames:0,col*cell,row*cell);
    }
-   for(auto&m:s.mobs){if(m.hp&&m.depth==s.depth){int x=(m.x-s.x+8)*8,y=(m.y-s.y+3)*8;
-    if(x>=0&&x<128&&y>=0&&y<56)arc::draw(m.kind==0?art::pig:m.kind==1?art::zombie:art::slime,0,x,y);}}
+   for(auto&m:s.mobs){if(m.hp&&m.depth==s.depth){int x=(m.x-s.x+cx)*cell,y=(m.y-s.y+cy)*cell;
+    if(x>=0&&x<W&&y>=0&&y<rows*cell)arc::draw(mono?(m.kind==0?art::pig:m.kind==1?art::zombie:art::slime):(m.kind==0?colorart::pig:m.kind==1?colorart::zombie:colorart::slime),0,x,y);}}
    unsigned fr=s.dy>0?0:s.dy<0?1:2+(s.steps&1);unsigned flip=(s.dx<0||(!s.dx&&(s.steps&1)))?ARC_FLIP_X:0;
-   arc::draw(art::hero,fr,64,24,flip);
-   arc::game_ui::Painter ui(arc::sys());char hud[36];snprintf(hud,sizeof hud,"HP:%u  L:%d  W:%u",unsigned(s.hp),-int(s.depth),unsigned(s.items[Iwood]));ui.label({1,57,126,7},hud);
+   arc::draw(mono?art::hero:colorart::hero,fr,cx*cell,cy*cell,flip);
+   arc::game_ui::Painter ui(arc::sys());char hud[36];snprintf(hud,sizeof hud,"HP:%u  L:%d  W:%u",unsigned(s.hp),-int(s.depth),unsigned(s.items[Iwood]));ui.label({1,H-7,W-2,7},hud);
   }else{
-   arc::game_ui::Painter ui(arc::sys());ui.label({0,0,128,8},mode==1?"CRAFT    > BAG":"BAG    < CRAFT");int n=mode==1?NR:int(ITEM_COUNT);int first=selection<2?0:selection-2;if(first+4>n)first=n-4;
+   arc::game_ui::Painter ui(arc::sys());ui.label({0,0,W,8},mode==1?"CRAFT    > BAG":"BAG    < CRAFT");int n=mode==1?NR:int(ITEM_COUNT);int first=selection<2?0:selection-2;if(first+4>n)first=n-4;
    for(int j=first;j<first+4;j++){char line[45];if(mode==1){const auto&r=recipes[j];snprintf(line,sizeof line,"%s%s",names[r.out],craftable(s,r)&&(!r.station||game.station())?" +":"");}
     else snprintf(line,sizeof line,"%s %u",names[j],unsigned(s.items[j]));
-    ui.button({1,10+(j-first)*9,126,9},line,j==selection);}
-   ui.label({1,48,127,7},game.msg);ui.softkeys({0,56,128,8},"A:use","B:back");
+    ui.button({1,10+(j-first)*(mono?9:17),W-2,mono?9:17},line,j==selection);}
+   ui.label({1,H-16,W-1,7},game.msg);ui.softkeys({0,H-8,W,8},"A:use","B:back");
   }
   arc::endFrame();
  }
@@ -52,8 +54,10 @@ struct Screen {
 };
 }
 extern "C" int game_main(const ArcSys*sys){
- if(arc::openCanvas(128,64,128,64)!=0)return -1;
- arc::frameRate(20);Screen screen;game.start();
+ bool mono=arc::monoPanel();
+ if(arc::openCanvas(mono?128:160,mono?64:120,mono?128:160,mono?64:120,1u<<(mono?ARC_CANVAS_INDEX4:ARC_CANVAS_INDEX8))!=0)return -1;
+ if(!mono)sys->gfx->palette(16,sizeof(colorart::palette)/sizeof(*colorart::palette),colorart::palette);
+ arc::frameRate(20);Screen screen;screen.mono=mono;screen.cell=mono?8:16;game.start();
  if(arc::saveRead("world1",loaded)&&valid(loaded)){game.s=loaded;game.cache.clear();game.dirty=false;}
  unsigned idle=0;
  while(arc::running()){arc::nextFrame();screen.input();screen.draw();

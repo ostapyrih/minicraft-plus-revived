@@ -1,0 +1,107 @@
+"""Run one typed corpus through real upstream Java and native rules, then derive coverage."""
+from pathlib import Path
+import tempfile,sys,subprocess,re,shutil,math,json,random
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent/'tools'))
+from rules import ITEMS,BIOMES,J,ident
+def check(cmd,**opts):return subprocess.check_output(cmd,text=True,**opts)
+def compile_java(files,classes):check(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-d',str(classes),*map(str,files)])
+def pairs():
+    simple={'minicraft.util.Simplex#noise3(double,double,double)':('world::Noise::sample','noise'),
+          'minicraft.item.Recipe#checkCanCraft(Player)':('play::craftable','can'),
+          'minicraft.item.Recipe#craft(Player)':('play::craft','craft')}
+    for k,i in [('Temperature',0),('Height',1),('Humidity',2)]:
+        simple[f'minicraft.level.noise.LevelNoise#get{k}(int,int)']=('world::climate',f'cl{i}')
+    for b in BIOMES:
+        simple[f'minicraft.level.biome.{b}Biome#generate(ChunkManager,int,int)']=('world::biomeCell','tile'+b)
+        weight=b+'Biome' if b in ('Ocean','Rock','River','RiverBank') else 'Biome'
+        simple[f'minicraft.level.biome.{weight}#getGenerationWeight(LevelNoise,int,int)']=('world::weight','w'+weight)
+    return simple
+def read_recs():
+    s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
+    for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',s):
+        if shelf not in ('craft','workbench'):continue
+        kv=re.findall(r'"([^"_]+)_(\d+)"',token)
+        if not kv or not all(ident(k) in ITEMS for k,_ in kv) or ident(kv[0][0]) in seen:continue
+        seen.add(ident(kv[0][0]));ret.append(kv)
+    return ret
+def build_oracle(t):
+    pkg=t/'src';classes=t/'classes';classes.mkdir();files=[]
+    def src(path,s):
+        f=pkg/path;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(s);files.append(f)
+    # Only boundaries are replaced: clock, tile store, inventory, game mode, secondary effects.
+    # Compile the real, unmodified implementations as source, not a second model of the rules.
+    for p in ['util/Simplex.java','level/noise/LevelNoise.java','level/biome/Biome.java','item/Recipe.java']+[f'level/biome/{b}Biome.java' for b in BIOMES]:files.append(J/p)
+    src('minicraft/level/biome/FixedClock.java','package minicraft.level.biome; public class FixedClock{public static void set(long x){System.t=x;}} class System{static long t;static long nanoTime(){return t;}}')
+    src('minicraft/level/tile/Tiles.java','package minicraft.level.tile;public class Tiles{public static String get(String s){return s;}}')
+    src('minicraft/level/ChunkManager.java','package minicraft.level;import minicraft.level.noise.LevelNoise;public class ChunkManager{public String tile="";public int data;LevelNoise n;public ChunkManager(LevelNoise n){this.n=n;}public LevelNoise getTileNoise(int x,int y){return n;}public void setTile(int x,int y,String tile,int data){this.tile=tile;this.data=data;}}')
+    src('minicraft/core/Game.java','package minicraft.core;public class Game{public static boolean isMode(String s){return false;}}')
+    src('minicraft/item/Item.java','package minicraft.item;public class Item{public String id;public Item(String s){id=s.toLowerCase(java.util.Locale.ROOT).replace(" ","");}}')
+    src('minicraft/item/Items.java','package minicraft.item;public class Items{public static Item get(String s){return new Item(s);}}')
+    src('minicraft/entity/mob/Player.java',"""package minicraft.entity.mob;import minicraft.item.Item;import java.util.*;
+public class Player{public int x,y;public Bag inv=new Bag();public Bag getInventory(){return inv;}
+public Floor getLevel(){return new Floor();}public static class Floor{public void dropItem(int x,int y,Item i){throw new AssertionError("unexpected overflow");}}
+public static class Bag{public Map<String,Integer> values=new HashMap<>();public int count(Item i){return values.getOrDefault(i.id,0);}public void removeItems(Item i,int n){values.put(i.id,count(i)-n);}public Item add(Item i){values.put(i.id,count(i)+1);return null;}}}""")
+    compile_java(files+[HERE/'Oracle.java'],classes);return classes
+def inventory():
+    symbols=check(['java',str(HERE/'Inventory.java'),str(J)]).splitlines()
+    def gameplay(s):
+        return s.startswith(('minicraft.level.','minicraft.entity.','minicraft.item.','minicraft.saveload.','minicraft.core.World#','minicraft.core.Updater#','minicraft.util.Simplex#')) and not s.startswith('minicraft.entity.particle.') and not re.search(r'#(render|renderHUD|renderLight|renderBody|renderText|compileMobSpriteAnimations|compileSpriteList)\(',s)
+    return [s for s in symbols if gameplay(s)]
+def cov(inventory, counts,write=False):
+    mappings=pairs();source=set(inventory)
+    if set(mappings)-source:raise ValueError(f'No such pinned Java symbol: {set(mappings)-source}')
+    # Maintain useful distinctions inside a deliberately conservative denominator.
+    records=[]
+    for symbol in inventory:
+        native,test=mappings.get(symbol,('',''))
+        state='paired' if test else 'missing'
+        if not test and symbol.startswith('minicraft.saveload.'):state='intentional difference: native save format'
+        if not test and symbol.startswith('minicraft.entity.mob.Mob#move'):state='intentional difference: tile-step controls'
+        if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
+        if not test and symbol.startswith('minicraft.level.LevelGen#advanceChunk'):state='partial: lazy per-tile calculation; no function pair'
+        records.append((symbol,native or '-',test or '-',state))
+    pin=HERE/'parity-inventory.tsv'
+    table='upstream_Symbol\tnative\tfixture\tstatus\n'+''.join('\t'.join(r)+'\n' for r in records)
+    if write:pin.write_text(table);return
+    if pin.read_text()!=table:raise AssertionError('Inventory drift: inspect then explicitly regenerate --inventory.')
+    missing=[test for _,test in mappings.values() if not counts.get(test)]
+    if missing:raise AssertionError(f'Expected pairs not executed: {missing}')
+    print(f'{len(mappings)}/{len(inventory)} upstream gameplay declarations have a passing differential pair. {len(inventory)-len(mappings)} not verified. See parity-inventory.tsv.')
+def main():
+    inv=inventory()
+    if sys.argv[1:]==['--inventory']:return cov(inv,{},True)
+    recs=read_recs();inputs=[];info=[]
+    rng=random.Random(236)
+    for b,name in enumerate(BIOMES):
+        for x,y,seed,clock in [(0,0,0,0),(-64,-1,256,1),(63,64,256,5),(1003,-201,1234567,42)]+[(rng.randrange(-512,513),rng.randrange(-512,513),rng.randrange(65536),rng.randrange(1<<24)) for _ in range(72)]:
+            inputs.append(f'G {seed} {x} {y} {b} {clock}');info.append(('G',name))
+    for idx,kv in enumerate(recs):
+        cost={ident(k):int(n) for k,n in kv[1:]}
+        for v in [0,-1,1,2]:  # no stock, one short, exact budget and surplus
+            stock={k:(0 if v==0 else max(0,n-1) if v==-1 else n*v) for k,n in cost.items()}
+            inputs.append('C '+str(idx)+' '+' '.join(str(stock.get(k,0)) for k in ITEMS));info.append(('C',idx))
+    with tempfile.TemporaryDirectory() as tmp:
+        t=Path(tmp);classes=build_oracle(t);exe=t/'native'
+        check(['c++','-std=c++17','-O2','-ffp-contract=off',str(HERE/'parity_driver.cpp'),'-o',str(exe)])
+        serialized='\n'.join(inputs)+'\n'
+        j=check(['java','-cp',str(classes),'Oracle',','.join(ITEMS),*[';'.join(k+'_'+q for k,q in r) for r in recs]],input=serialized).splitlines()
+        n=check([str(exe)],input=serialized).splitlines()
+    assert len(inputs)==len(j)==len(n)
+    counts={}
+    def eq(label,cond,i):
+        if not cond: raise AssertionError(f'{label}: {inputs[i]}\n Java {j[i]}\n  C++ {n[i]}')
+        counts[label]=counts.get(label,0)+1
+    for i,(op,k) in enumerate(info):
+        a,b=j[i].split(),n[i].split()
+        if op=='C':
+            eq('can',a[0]==b[0],i);eq('craft',a[1:]==b[1:],i)
+        else:
+            assert len(a)==len(b)==7
+            eq('noise',math.isclose(float(a[0]),float(b[0]),rel_tol=1e-7,abs_tol=1e-8),i)
+            for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
+            eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
+            eq('tile'+k,a[5:]==b[5:],i)
+    print(f'{len(inputs)} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
+    cov(inv,counts)
+if __name__=='__main__':main()
