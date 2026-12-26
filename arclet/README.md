@@ -42,7 +42,7 @@ With a saved checkout but no Python imaging package, the pinned generated header
 
 ## Displays / assets
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the shared domain, native composition root and adapters. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Pixel coverage and contrast are reduced **per source frame** with static dithering and transparency. Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. Only the sprites used by this port are built; the untouched originals remain in the upstream tree.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the shared domain, native composition root and adapters. Drawing and HUD use Arclet SDK `ArcSprite`, `gfx`, and `game_ui` (no upstream Sprite/Rectangle/Screen renderer). Mono renders 8px sprites on a native 128×64 canvas. Mono uses dedicated 8×8 masks in `tools/mono_art.py`, with dark outlines around foreground objects and sparse ground marks anchored to the map. Every visual change requires [simultaneous Mono and Color review](ACCEPTANCE.md#simultaneous-mono-and-color-review). Color keeps the original 16px artwork with exact RGB565-quantized colors on a 160×120 logical canvas (2× on the Studio 320×240 panel). Assets are generated into separate headers, never over the upstream PNGs. Only the sprites used by this port are built; the untouched originals remain in the upstream tree.
 
 ## What matches, and what does not
 

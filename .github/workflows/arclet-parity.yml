@@ -32,5 +32,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow
+      - run: python arclet/tools/prepare.py check
+      - run: python arclet/tests/assets_test.py
       - run: python arclet/tests/test_acceptance.py
       - run: python -u arclet/tests/parity.py

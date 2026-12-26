@@ -32,3 +32,26 @@ The first command tests the decision rules. The second isolates movement. The ne
 The focused test executes the upstream Mob and Entity movement bodies, tile-boundary calculation and direction selection on controlled cardinal lanes. It exercises production Game::walk and compares displacements in Java pixels, movement success, facing, walk counters and changes in the walking pose for a constant facing. The test extracts both pose decisions from the respective renderers. The driver combines the tile coordinate with the signed sub-tile offset. Each trace starts at the centre of tile (0,0). Open lanes, adjacent solid tiles, reversals and turns are covered.
 
 Entities are absent and tile callbacks are inert in these fixtures. Full Player.tick scheduling, held input timing, moving entities, camera scrolling, swimming, knockback, special tiles, rendered pixels and save/reopen remain separate evidence requirements. Passing the focused test grants no automatic credit for whole Java methods.
+
+## Simultaneous Mono and Color review
+
+Every visible change needs both presentations in the same review. Reject a missing Mono sprite, a Color-only gameplay cue, or a proposed follow-up for the second display. Check each changed state at native size, including a stationary scene and a scrolling one when applicable.
+
+- On Mono (128×64) inspect silhouettes against light and dark tiles, foreground outlines, direction, adjacent obstacles, animation phases, growth stages, and text clipping. Background detail must stay fixed to world coordinates during scrolling.
+- On Color (160×120 logical) check the corresponding states and the scaled panel. Use identical input and save data. Pixel identity between different resolutions is unnecessary. Verify identical gameplay results and persistence.
+- Run the commands below. Inspect matching captures for the changed scenes. Include the results and any untested hardware in the review. Check frame time and memory on affected devices or emulators when renderer cost changes.
+
+```sh
+python arclet/tools/prepare.py check
+python arclet/tests/assets_test.py
+python arclet/tests/profiles.py PATH_TO_SIMULATOR
+python arclet/tests/walk_studio.py PATH_TO_SIMULATOR
+```
+
+### Mono reference frames
+
+Studio 128×64 captures from the classic starting world using `tests/mono.input`. Inspect the helmet against grass, the animal near the shore, the stair direction and the tree line. Repeat with the same input on Color.
+
+| Frame 8 | Frame 13 |
+| --- | --- |
+| ![Starting position on Mono](docs/mono-start.png) | ![Walking south on Mono](docs/mono-walk.png) |

@@ -305,8 +305,14 @@ void Screen::draw() {
                 int x = s.x + col - cx, y = s.y + row - cy;
                 auto t = game.tile(x, y, s.depth);
                 if(dark&&t==lava)light.add(x,y,6);
+                if (mono && (t == grass || t == treesapling)) {
+                    // Stable visual variation without consuming gameplay RNG.
+                    const unsigned variant = (unsigned(x)*0x9e3779b9u + unsigned(y)*0x729a1b3du) >> 30;
+                    arc::draw(art::grass, variant, col*cell-ox, row*cell-oy);
+                    if (t == grass) continue;
+                }
                 if(t==treesapling) {
-                    arc::draw(sprite(grass),0,col*cell-ox,row*cell-oy);
+                    if (!mono) arc::draw(sprite(grass),0,col*cell-ox,row*cell-oy);
                     arc::draw(mono?art::sapling:colorart::sapling,0,col*cell-ox,row*cell-oy);
                     continue;
                 }
@@ -325,7 +331,10 @@ void Screen::draw() {
                     }
                     continue;
                 }
-                arc::draw(sp, t == water || t == lava ? (s.turn / 4) % sp.frames : 0, col * cell - ox, row * cell - oy);
+                unsigned frame = t == water || t == lava ? (s.turn / 4) % sp.frames : 0;
+                if (mono && t == water)
+                    frame = (frame + ((unsigned(x)*13u ^ unsigned(y)*7u) >> 2)) & 7;
+                arc::draw(sp, frame, col * cell - ox, row * cell - oy);
             }
         if(s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open&&marker.at.depth==s.depth){
             int x=(marker.at.x-s.x+cx)*cell-ox,y=(marker.at.y-s.y+cy)*cell-oy;

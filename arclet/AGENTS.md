@@ -22,3 +22,8 @@ These rules apply to `arclet/`. Keep the upstream Java project, assets, GPL noti
 - The owner must explicitly approve each simplification **before implementation**. Record the scope and approval reference in the review. Silence, device limits, existing deviations and previous test results grant no permission. Approved deviations still count as deviations.
 - Run `python arclet/tests/parity.py` from the repository root. Missing evidence, partial coverage, differences, skipped cases and changed inventories block acceptance. Do not remove a test, narrow the input set, change the Java baseline, weaken a comparison or reclassify gameplay as SDK code to make a run green.
 - Report actual comparisons, untested paths and release status separately. A passing build, native replay, Java fixture subset, simulator or multiplayer test cannot establish full gameplay parity.
+
+## Mono and Color must ship together
+- In the same change as any new or changed visible asset, animation, HUD, menu or effect, design and verify its Mono and Color presentations. Never defer the Mono pass. Keep gameplay, timing, facing and interaction cues consistent on both profiles.
+- Author readable 8×8 masks in `tools/mono_art.py` for the native 128×64 display. Use shape, negative space and contrast for cues conveyed by color. Preserve original source files and generate headers through the asset tools. A missing Mono design blocks the change.
+- Follow the dual-display checks in [ACCEPTANCE.md](ACCEPTANCE.md). Record the screens and states inspected on both profiles, plus memory or frame-time costs for renderer changes.
