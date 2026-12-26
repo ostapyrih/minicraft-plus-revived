@@ -15,7 +15,7 @@ Tile natural(uint32_t seed, int x, int y, int depth);
 bool pass(Tile t, bool boat);
 struct Cache {
     struct Cell {
-        int32_t x, y;
+        int16_t x, y;
         int8_t d;
         Tile t;
         bool used;

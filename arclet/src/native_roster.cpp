@@ -6,7 +6,7 @@ void Client::syncRoster() {
     for (unsigned i = 0; i < 4; i++)
         if (!(link.players & (1u << i))) {
             if (priorMask & (1u << i))
-                authority.leave(i);
+                state->authority.leave(i);
             declined &= ~(1u << i);
             if (assignment == i) {
                 assignment = 0;
@@ -14,18 +14,18 @@ void Client::syncRoster() {
             }
         }
     priorMask = link.players;
-    if ((link.players & 1) && authority.seatMap[0] == 255)
-        authority.join(0, localroster::key(0));
+    if ((link.players & 1) && state->authority.seatMap[0] == 255)
+        state->authority.join(0, localroster::key(0));
     for (unsigned i = 1; i < 4; i++)
-        if ((link.players & (1u << i)) && authority.seatMap[i] == 255 && !(declined & (1u << i))) {
-            if (localroster::hasReserved(authority) || !localroster::firstVacant(authority)) {
+        if ((link.players & (1u << i)) && state->authority.seatMap[i] == 255 && !(declined & (1u << i))) {
+            if (localroster::hasReserved(state->authority) || !localroster::firstVacant(state->authority)) {
                 if (!assignment) {
                     assignment = i;
-                    choice = localroster::firstVacant(authority) ? localroster::New : localroster::Deny;
+                    choice = localroster::firstVacant(state->authority) ? localroster::New : localroster::Deny;
                     confirmProfile = false;
                 }
             } else
-                localroster::bind(authority, i, localroster::New);
+                localroster::bind(state->authority, i, localroster::New);
         }
     // A disconnect/admission, without any further gameplay, is itself durable.
     if (!store()) {
@@ -36,7 +36,7 @@ void Client::syncRoster() {
 }
 void Client::guestSelection(int direction) {
     if (assignment && !confirmProfile)
-        choice = localroster::nextChoice(authority, choice, direction);
+        choice = localroster::nextChoice(state->authority, choice, direction);
 }
 void Client::guestDecision(bool accept) {
     if (!host || step != Nearby || !assignment || !(link.players & (1u << assignment)))
@@ -52,7 +52,7 @@ void Client::guestDecision(bool accept) {
             confirmProfile = true;
             return;
         }
-        if (!localroster::bind(authority, assignment, choice))
+        if (!localroster::bind(state->authority, assignment, choice))
             return;
         if (!store()) {
             step = Failed;
@@ -68,7 +68,7 @@ const char *Client::guestDetail(char (&out)[48]) const {
         return "New: empty profile";
     if (choice == localroster::Deny)
         return "Don't admit";
-    const auto &p = authority.players[choice];
+    const auto &p = state->authority.players[choice];
     // Compact reminder for a human decision, never an identity credential.
     for (unsigned i = 0; i < ITEM_COUNT; i++)
         if (p.items[i]) {

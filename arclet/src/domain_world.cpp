@@ -110,7 +110,9 @@ Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
             if(generator==1 || ((generator==2 || generator==3) && d==KnightHall))value=natural(uint32_t(seed),x,y,d);
             else value=rock; // Bad coordinates/IDs never silently switch a seeded map to v1.
         }
-        c={x,y,int8_t(d),value,true};
+        // Do not alias distant coordinates when packing the handheld cache.
+        if (x != int16_t(x) || y != int16_t(y) || d != int8_t(d)) return value;
+        c={int16_t(x),int16_t(y),int8_t(d),value,true};
     }
     return c.t;
 }

@@ -6,9 +6,12 @@
 #include <stdio.h>
 #include <string.h>
 namespace coop {
-struct LocalFile {
-    uint16_t size = 0;
-    uint8_t bytes[MAX_IMAGE]{};
+// Singleplayer never needs the network snapshots or the host's world copy.
+struct RoomState {
+    Session authority{};
+    Publisher pub{};
+    Subscriber sub{};
+    State solo{};
 };
 struct Client {
     localmaps::Maps *maps = nullptr;
@@ -31,11 +34,8 @@ struct Client {
     bool host = false, playing = false, wasOnline = false, waiting = false;
     ArcLocal link{};
     arc::Sessions sessions;
-    Session authority{};
-    Publisher pub{};
-    Subscriber sub{};
-    LocalFile disk{};
-    State solo{};
+    RoomState *state = nullptr;
+    const View &remoteView() const { return state->sub.view; }
     bool soloDirty = false;
     uint32_t seq = 0, sendAt = 0, frame = 0, diskRev = 0;
     uint8_t key = 0, arg = 0;

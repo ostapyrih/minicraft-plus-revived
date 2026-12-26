@@ -2,8 +2,6 @@
 
 namespace coop {
 void Client::resetView() {
-    sub = {};
-    pub = {};
     link = {};
     priorMask = declined = 0;
     assignment=choice=0; confirmProfile=false;
@@ -15,16 +13,16 @@ void Client::resetView() {
 }
 
 bool Client::store() {
-    if (authority.rev == diskRev)
+    if (state->authority.rev == diskRev)
         return true;
-    if (!maps || !maps->put(authority))
+    if (!maps || !maps->put(state->authority))
         return false;
-    diskRev = authority.rev;
+    diskRev = state->authority.rev;
     return true;
 }
 
 void Client::hostCommand(unsigned seat, const uint8_t *p, int n) {
-    if (!applyPacket(authority, seat, p, n))
+    if (!applyPacket(state->authority, seat, p, n))
         return;
     if (!store()) {
         set("Host save failed; stopped");
@@ -109,20 +107,20 @@ void Client::poll(Game &g) {
             hostCommand(link.sender, link.data, link.size);
         if (step != Nearby)
             return;
-        int n = pub.next(authority, link.data);
+        int n = state->pub.next(state->authority, link.data);
         if (n) {
-            sub.recv(link.data, n);
+            state->sub.recv(link.data, n);
             link.size = n;
             arc::local::send(link);
         }
     } else if (link.size && link.sender == (wasOnline ? 255 : 0))
-        sub.recv(link.data, link.size);
+        state->sub.recv(link.data, link.size);
     unsigned seat = link.slot;
-    if (!sub.view.forSeat(seat, g.s))
+    if (!state->sub.view.forSeat(seat, g.s))
         return;
     g.dirty = false;
     playing = true;
-    auto &actor = sub.view.players[sub.view.map[seat]];
+    auto &actor = state->sub.view.players[state->sub.view.map[seat]];
     if (waiting && actor.ack >= seq)
         waiting = false;
     if (!waiting && qSize && actor.ack != UINT32_MAX) {
@@ -149,7 +147,7 @@ void Client::poll(Game &g) {
 }
 
 bool Client::send(Action a, uint8_t argument) {
-    if (!playing || link.slot >= 4 || sub.view.map[link.slot] >= 4 || qSize >= InputCapacity)
+    if (!playing || link.slot >= 4 || state->sub.view.map[link.slot] >= 4 || qSize >= InputCapacity)
         return false;
     queue[(qHead + qSize) % InputCapacity] = {uint8_t(a), argument};
     ++qSize;

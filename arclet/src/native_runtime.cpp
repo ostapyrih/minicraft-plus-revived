@@ -6,6 +6,7 @@ coop::Client network;
 localmaps::Maps maps;
 } // namespace
 int handheld::run(const ArcSys *sys) {
+    sys->core->log("[minicraft] opening canvas");
     bool mono = arc::monoPanel();
     if (arc::openCanvas(mono ? 128 : 160, mono ? 64 : 120, mono ? 128 : 160, mono ? 64 : 120,
                         1u << (mono ? ARC_CANVAS_INDEX4 : ARC_CANVAS_INDEX8)) != 0)
@@ -20,6 +21,7 @@ int handheld::run(const ArcSys *sys) {
     network.maps = &maps;
     game.dirty = false;
     unsigned idle = 0;
+    bool firstFrame = true;
     while (arc::running()) {
         arc::nextFrame();
         network.poll(game);
@@ -31,6 +33,10 @@ int handheld::run(const ArcSys *sys) {
             screen.page(Screen::Home);
         screen.input();
         screen.draw();
+        if (firstFrame) {
+            sys->core->log("[minicraft] first frame drawn");
+            firstFrame = false;
+        }
         if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && ++idle >= 20) {
             if (maps.save(game))
                 game.dirty = false;

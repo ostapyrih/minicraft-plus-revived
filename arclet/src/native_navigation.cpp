@@ -26,15 +26,26 @@ void Screen::info(const char *msg, int back) {
 }
 
 void Screen::startConnection(int choice) {
-    if (network.begin(game, choice)) {
+    network.begin(game, choice);
+    if (network.step == coop::Client::Solo)
+        info(network.status(), Home);
+    else
         mode = 4;
-    } else {
-        mode = 4;
-    }
 }
 
 void Screen::menuInput(bool u, bool d, bool l, bool r) {
     bool a = arc::pressed(ARC_BTN_A), b = arc::pressed(ARC_BTN_B);
+    if (mode == Temporary) {
+        if (b) page(Home);
+        else if (a) {
+            maps.slot = -1;
+            game.start(0x100u);
+            game.dirty = false;
+            loadedWorld = true;
+            page(0);
+        }
+        return;
+    }
     if (mode == Info) {
         if (b || a)
             page(returnTo);
@@ -136,7 +147,9 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(Multi);
         else {
             hostingSlot = false;
-            page(Slots);
+            // USB Run has no named save volume. Never treat a read error as an empty slot.
+            ArcSaveEntry entry{};
+            page(arc::sys().saves->list(0, &entry) < 0 ? Temporary : Slots);
         }
         break;
     case Multi:
@@ -147,7 +160,11 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             startConnection(1);
         else {
             hostingSlot = true;
-            page(Slots);
+            ArcSaveEntry entry{};
+            if (arc::sys().saves->list(0, &entry) < 0)
+                info("Install to host", Near);
+            else
+                page(Slots);
         }
         break;
     case Slots:
@@ -198,7 +215,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             network.stop(game);
             page(network.step == coop::Client::Solo ? Home : 4);
         } else {
-            if (game.dirty && !maps.save(game)) {
+            if (maps.slot >= 0 && game.dirty && !maps.save(game)) {
                 info("Save failed", Pause);
                 break;
             }

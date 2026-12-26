@@ -1,3 +1,4 @@
+#include <new>
 #include "adapters/coop_client.h"
 #include "storage/local_roster.h"
 
@@ -13,7 +14,14 @@ void Client::set(const char *s) {
 bool Client::begin(Game &g, int option) {
     if (step != Solo)
         return false;
-    solo = g.s;
+    auto *memory = arc::sys().memory;
+    void *block = memory->alloc(sizeof(RoomState), 1);
+    if (!block) {
+        set("Low memory");
+        return false;
+    }
+    state = new (block) RoomState{};
+    state->solo = g.s;
     soloDirty = g.dirty;
     resetView();
     host = option == 0;
@@ -29,7 +37,7 @@ bool Client::begin(Game &g, int option) {
         if (host) {
             if(!maps || maps->slot<0){step=Failed;set("No host world");return false;}
             diskRev=0;
-            localroster::startHost(maps->stage,g.s,authority);
+            localroster::startHost(maps->stage,g.s,state->authority);
         }
         return true;
     }
@@ -65,12 +73,15 @@ bool Client::begin(Game &g, int option) {
 void Client::done(Game &g) {
     if (!wasOnline)
         arc::local::leave(link);
-    g.s = solo;
+    g.s = state->solo;
     g.cache.clear();
     g.dirty = soloDirty;
     if (host && maps && maps->slot >= 0 && diskRev)
         maps->select(maps->slot, g);
     resetView();
+    state->~RoomState();
+    arc::sys().memory->free(state);
+    state = nullptr;
     step = Solo;
     host = false;
     set("");
@@ -115,7 +126,7 @@ const char *Client::status() const {
     case ARC_LOCAL_LOBBY:
         return host ? "A: start when ready" : "A: mark ready";
     case ARC_LOCAL_PLAYING:
-        if(!host && sub.view.rev && link.slot<4 && sub.view.map[link.slot]>=4)
+        if(!host && state->sub.view.rev && link.slot<4 && state->sub.view.map[link.slot]>=4)
             return "Host assigns profile";
         return "Sync nearby game";
     default:

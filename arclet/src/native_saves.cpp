@@ -49,7 +49,7 @@ bool Maps::select(int n, Game &g) {
         g.dirty = false;
     } else if (n == 0 && contains("world2")) {
         V2State old;
-        State prev;
+        auto &prev = view.state;
         if (!arc::saveRead("world2", old) || !migrate(old, prev)) {
             damaged = true;
             slot = -1;
@@ -58,7 +58,7 @@ bool Maps::select(int n, Game &g) {
         g.s = prev;
     } else if (n == 0 && contains("world1")) {
         V1State old;
-        State prev;
+        auto &prev = view.state;
         if (!arc::saveRead("world1", old) || !migrate(old, prev)) {
             damaged = true;
             slot = -1;

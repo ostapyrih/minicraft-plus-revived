@@ -150,6 +150,12 @@ const char *Screen::label(int page, int i) {
 void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
+    if (mode == Temporary) {
+        ui.label({1, 1, W - 2, 7}, "SAVES UNAVAILABLE");
+        ui.label({1, 17, W - 2, 8}, "Play without saving?");
+        ui.softkeys({0, H - 8, W, 8}, "A:play", "B:back");
+        return;
+    }
     const char *title = mode == Home         ? "MINICRAFT+"
                         : mode == DeathChoice ? "ON DEATH"
                         : mode == WorldSeed  ? (chosenGenerator==3 ? "V3: VILLAGES" : "V2: SEEDED WORLD")
@@ -204,6 +210,8 @@ void Screen::menuDraw() {
         char txt[30];
         if (mode == Slots)
             snprintf(txt, sizeof txt, "Local %d: %s", i + 1, maps.exists(i) ? "Continue" : "Create");
+        else if (mode == Pause && i == 1 && maps.slot < 0 && network.step == coop::Client::Solo)
+            snprintf(txt, sizeof txt, "Leave without saving");
         else
             snprintf(txt, sizeof txt, "%s", label(mode, i));
         ui.button({1, 12 + (i - first) * (mono ? 10 : 17), W - 2, mono ? 10 : 17}, txt, i == selection);
@@ -282,8 +290,8 @@ void Screen::draw() {
         if(dark){
             light.add(s.x,s.y,carriedRadius(lampRadius(s.heldLamp)));
             if(network.playing)for(unsigned j=0;j<4;j++){
-                auto ix=network.sub.view.map[j];if(j==network.link.slot||ix>=4)continue;
-                auto &p=network.sub.view.players[ix];if(p.depth==s.depth)light.add(p.x,p.y,carriedRadius(lampRadius(p.heldLamp)));
+                auto ix=network.remoteView().map[j];if(j==network.link.slot||ix>=4)continue;
+                auto &p=network.remoteView().players[ix];if(p.depth==s.depth)light.add(p.x,p.y,carriedRadius(lampRadius(p.heldLamp)));
             }
             for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lampRadius(a.kind));}
             for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,5);}
@@ -372,9 +380,9 @@ void Screen::draw() {
         drawArrow(s.archery.shot);
         if (network.playing) {
             for (unsigned seat = 0; seat < 4; seat++) {
-                if (seat == network.link.slot || network.sub.view.map[seat] >= 4)
+                if (seat == network.link.slot || network.remoteView().map[seat] >= 4)
                     continue;
-                const auto &peer = network.sub.view.players[network.sub.view.map[seat]];
+                const auto &peer = network.remoteView().players[network.remoteView().map[seat]];
                 drawArrow(peer.archery.shot);
                 if (peer.depth != s.depth)
                     continue;
@@ -407,8 +415,8 @@ void Screen::draw() {
         else if(game.notice==Notice::FishLanded)snprintf(hud,sizeof hud,"Caught: %s",names[game.resultItem]);
         if(s.bedVotes && network.playing && network.link.slot<4){
             unsigned ready=0,total=0;
-            for(auto ix:network.sub.view.map)if(ix<4){++total;if(s.bedVotes&(1u<<ix))++ready;}
-            auto ix=network.sub.view.map[network.link.slot];bool me=ix<4 && (s.bedVotes&(1u<<ix));
+            for(auto ix:network.remoteView().map)if(ix<4){++total;if(s.bedVotes&(1u<<ix))++ready;}
+            auto ix=network.remoteView().map[network.link.slot];bool me=ix<4 && (s.bedVotes&(1u<<ix));
             snprintf(hud,sizeof hud,me?"Bed %u/%u A:cancel":"Bed %u/%u: use bed",ready,total);
         } else if(game.tile(s.x+s.dx,s.y+s.dy,s.depth)==whitebedtile){
             const auto time=dayAt(s.turn);auto allow=bedPermission(false,time.ticks,time.pastFirst);
