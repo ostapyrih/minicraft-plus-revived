@@ -70,6 +70,7 @@ bool knightPassage(Game &g) {
         g.notice = Notice::EnteredDungeon;
     } else
         return false;
+    s.pixelX = s.pixelY = 0;
     s.damage = 0;
     g.tick();
     return true;

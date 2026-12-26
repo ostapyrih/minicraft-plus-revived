@@ -18,9 +18,9 @@ int main() {
         for (int i = 0; i < length; ++i) {
             int dx, dy;
             if (!(std::cin >> dx >> dy)) return 5;
-            bool moved = game.move(dx, dy);
-            // The port currently stores whole tiles. Compare displacements in Java pixels.
-            std::cout << moved << ' ' << s.x * 16 << ' ' << s.y * 16 << ' '
+            bool moved = game.walk(dx, dy);
+            // Add the signed sub-tile offset to the world coordinate.
+            std::cout << moved << ' ' << s.x * 16 + s.pixelX << ' ' << s.y * 16 + s.pixelY << ' '
                       << int(s.dx) << ' ' << int(s.dy) << ' ' << int(s.steps) << ' ' << pose(s) << '\n';
         }
     }

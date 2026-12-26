@@ -16,15 +16,19 @@ Use a full Git checkout, JDK 21, C++17, Python 3 and Pillow. For a shallow check
 ```sh
 python arclet/tests/test_acceptance.py
 python arclet/tests/parity.py --movement
+python arclet/tests/native_build.py walk_test
+python arclet/tests/walk_studio.py PATH_TO_SIMULATOR
+python arclet/tests/nearby_studio.py PATH_TO_SIMULATOR
+python arclet/tests/wasm_session.py PATH_TO_STUDIO arclet/build/minicraft-plus-mono.server.wasm --walk
 python -u arclet/tests/parity.py
 ```
 
-The first command tests the decision rules. The second isolates movement. Only the last runs the full comparison suite. The GitHub Actions job runs the decision tests and full suite. Inventory regeneration (`--inventory`) only writes reviewable metadata. Review both TSV diffs. The Java source fingerprint is independent of these files.
+The first command tests the decision rules. The second isolates movement. The next four test save and network boundaries, Studio controls, four nearby clients and WASM authority. Only the last runs the full comparison suite. The GitHub Actions job runs the decision tests and full suite. Inventory regeneration (`--inventory`) only writes reviewable metadata. Review both TSV diffs. The Java source fingerprint is independent of these files.
 
 **Release requires a successful full run and review of the evidence above.** A nonzero exit blocks acceptance. Missing, partial, blocked and unpaired declarations remain open even if every registered fixture passes. The inventory includes unimplemented Java methods because there is no verified boundary between absent and partially ported behavior. A blocked count therefore measures unresolved declarations, not broken features. Never infer completion from a ratio of cases or lines.
 
 ## Movement scope
 
-The focused test executes the upstream Mob and Entity movement bodies, tile-boundary calculation and direction selection on controlled cardinal lanes. It exercises production Game::move and compares displacements in Java pixels, movement success, facing, walk counters and changes in the walking pose for a constant facing. The test extracts both pose decisions from the respective renderers. Each trace starts at the centre of tile (0,0). Open lanes, adjacent solid tiles, reversals and turns are covered.
+The focused test executes the upstream Mob and Entity movement bodies, tile-boundary calculation and direction selection on controlled cardinal lanes. It exercises production Game::walk and compares displacements in Java pixels, movement success, facing, walk counters and changes in the walking pose for a constant facing. The test extracts both pose decisions from the respective renderers. The driver combines the tile coordinate with the signed sub-tile offset. Each trace starts at the centre of tile (0,0). Open lanes, adjacent solid tiles, reversals and turns are covered.
 
 Entities are absent and tile callbacks are inert in these fixtures. Full Player.tick scheduling, held input timing, moving entities, camera scrolling, swimming, knockback, special tiles, rendered pixels and save/reopen remain separate evidence requirements. Passing the focused test grants no automatic credit for whole Java methods.

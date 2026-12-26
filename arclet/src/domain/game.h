@@ -67,6 +67,7 @@ struct TargetBody {
     HomeTile *home=nullptr;
     fishing::Line *line=nullptr;
     uint16_t *items=nullptr,*wear=nullptr;Archery *archery=nullptr;Lamp *heldLamp=nullptr;
+    int8_t *pixelX=nullptr, *pixelY=nullptr;
 };
 
 struct Game;
@@ -92,7 +93,8 @@ struct Game {
     Mob *mob(int x, int y);
     bool traversable(int x, int y);
     void tick();
-    bool move(int dx, int dy);
+    bool move(int dx, int dy); // legacy whole-tile command
+    bool walk(int dx, int dy); // one simulation pixel
     bool make(unsigned i);
     bool useItem(Item item);
     bool takeStairs(Tile t, int x, int y);

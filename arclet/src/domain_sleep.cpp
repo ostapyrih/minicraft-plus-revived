@@ -89,6 +89,7 @@ void respawnAtHome(Game &g, unsigned actor) {
     if (!body.x)
         return;
     cancelRest(g, actor);
+    if (body.pixelX && body.pixelY) *body.pixelX = *body.pixelY = 0;
     *body.depth = Surface;
     auto &h = *body.home;
     if (h.set && spawnable(g, h.x, h.y)) {

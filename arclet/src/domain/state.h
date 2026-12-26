@@ -74,6 +74,7 @@ struct State {
     Knight knight{};
     Plot plots[MAX_PLOTS]{};
     int16_t hitX, hitY;
+    int8_t pixelX = 0, pixelY = 0; // Relative to tile centre, -8 through +7.
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.

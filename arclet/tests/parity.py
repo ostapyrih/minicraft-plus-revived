@@ -127,7 +127,7 @@ def cov(inventory, counts,write=False):
         if not test and symbol.startswith('minicraft.level.LevelGen#advanceChunk'):native='world::expansion::sample';state='partial: all raw cell/biome/data and structure emissions paired under controlled time; not the Java staging or resolved map'
         if not test and symbol.startswith('minicraft.saveload.'):state='unpaired semantic persistence; native format is not parity evidence'
         if not test and symbol.startswith(('minicraft.entity.mob.Mob#move(', 'minicraft.entity.Entity#move(', 'minicraft.entity.Entity#moveX(', 'minicraft.entity.Entity#moveY(')):
-            native='play::Game::move'
+            native='play::Game::walk'
             state='blocked: movement_pairs.py exercises the movement chain only, individual methods unverified'
         if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
         if not test and symbol=='minicraft.level.Level#loadChunk(int,int)':native='world::stairs::landing';state='partial: local arrival map compared; reverse edits, full stage lifecycle and boss-room side effects not equivalent'

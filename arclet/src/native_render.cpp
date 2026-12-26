@@ -286,7 +286,11 @@ void Screen::draw() {
     } else if (!mode) {
         const bool night = s.depth==Surface && dayAt(s.turn).phase==DayPhase::Night;
         const bool dark = (s.depth!=Surface&&s.depth!=Sky)||night;
-        LightWindow light{int(s.x)-cx,int(s.y)-cy,cols,rows,{}};
+        const int ox = s.pixelX * cell / 16, oy = s.pixelY * cell / 16;
+        const int left = ox < 0 ? -1 : 0, top = oy < 0 ? -1 : 0;
+        const int right = cols + (ox > 0), bottom = rows + (oy > 0);
+        arc::sys().gfx->clip(0, 0, W, rows * cell);
+        LightWindow light{int(s.x)-cx+left,int(s.y)-cy+top,right-left,bottom-top,{}};
         if(dark){
             light.add(s.x,s.y,carriedRadius(lampRadius(s.heldLamp)));
             if(network.playing)for(unsigned j=0;j<4;j++){
@@ -296,44 +300,44 @@ void Screen::draw() {
             for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lampRadius(a.kind));}
             for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,5);}
         }
-        for (int row = 0; row < rows; row++)
-            for (int col = 0; col < cols; col++) {
+        for (int row = top; row < bottom; row++)
+            for (int col = left; col < right; col++) {
                 int x = s.x + col - cx, y = s.y + row - cy;
                 auto t = game.tile(x, y, s.depth);
                 if(dark&&t==lava)light.add(x,y,6);
                 if(t==treesapling) {
-                    arc::draw(sprite(grass),0,col*cell,row*cell);
-                    arc::draw(mono?art::sapling:colorart::sapling,0,col*cell,row*cell);
+                    arc::draw(sprite(grass),0,col*cell-ox,row*cell-oy);
+                    arc::draw(mono?art::sapling:colorart::sapling,0,col*cell-ox,row*cell-oy);
                     continue;
                 }
                 auto &sp = sprite(t);
                 if(isCrop(t) || t==farmland) {
                     const auto *plot=plotAt(s,x,y,s.depth);
                     const int data=plot?plot->data:0;
-                    arc::draw((data&7) ? (mono?art::moistsoil:colorart::moistsoil) : (mono?art::farmland:colorart::farmland),0,col*cell,row*cell);
+                    arc::draw((data&7) ? (mono?art::moistsoil:colorart::moistsoil) : (mono?art::farmland:colorart::farmland),0,col*cell-ox,row*cell-oy);
                     if(isCrop(t)){
                         static const ArcSprite* const a[]={&art::wheat0,&art::wheat1,&art::wheat2,&art::wheat3,&art::wheat4,&art::wheat5};
                         static const ArcSprite* const c[]={&colorart::wheat0,&colorart::wheat1,&colorart::wheat2,&colorart::wheat3,&colorart::wheat4,&colorart::wheat5};
                         static const ArcSprite* const pa[]={&art::potato0,&art::potato1,&art::potato2,&art::potato3,&art::potato4,&art::potato5};
                         static const ArcSprite* const pc[]={&colorart::potato0,&colorart::potato1,&colorart::potato2,&colorart::potato3,&colorart::potato4,&colorart::potato5};
                         auto stages=t==potatocrop?(mono?pa:pc):(mono?a:c);
-                        arc::draw(*stages[((data>>3)&7)*5/7],0,col*cell,row*cell);
+                        arc::draw(*stages[((data>>3)&7)*5/7],0,col*cell-ox,row*cell-oy);
                     }
                     continue;
                 }
-                arc::draw(sp, t == water || t == lava ? (s.turn / 4) % sp.frames : 0, col * cell, row * cell);
+                arc::draw(sp, t == water || t == lava ? (s.turn / 4) % sp.frames : 0, col * cell - ox, row * cell - oy);
             }
         if(s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open&&marker.at.depth==s.depth){
-            int x=(marker.at.x-s.x+cx)*cell,y=(marker.at.y-s.y+cy)*cell;
-            if(x>=0&&x<W&&y>=0&&y<rows*cell){
+            int x=(marker.at.x-s.x+cx)*cell-ox,y=(marker.at.y-s.y+cy)*cell-oy;
+            if(x>-cell&&x<W&&y>-cell&&y<rows*cell){
                 arc::draw(mono?art::chest:colorart::chest,0,x,y);
                 arc::line(x+2,y+cell-2,x+cell-3,y+cell-2,7);
             }
         }
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth) {
-                int x = (m.x - s.x + cx) * cell, y = (m.y - s.y + cy) * cell;
-                if (x >= 0 && x < W && y >= 0 && y < rows * cell)
+                int x = (m.x - s.x + cx) * cell - ox, y = (m.y - s.y + cy) * cell - oy;
+                if (x > -cell && x < W && y > -cell && y < rows * cell)
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
                                       : m.kind == Creeper ? art::creeper : m.kind == 6 ? art::skeleton : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
@@ -346,32 +350,32 @@ void Screen::draw() {
             }
         }
         if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){
-            const auto&k=s.knight;int x=(k.x-s.x+cx)*cell,y=(k.y-s.y+cy)*cell;
-            if(x>=0&&y>=0&&x<W&&y<rows*cell){
+            const auto&k=s.knight;int x=(k.x-s.x+cx)*cell-ox,y=(k.y-s.y+cy)*cell-oy;
+            if(x>-cell&&y>-cell&&x<W&&y<rows*cell){
                 if(k.phase==KnightPhase::Statue)arc::draw(mono?art::knight_statue:colorart::knight_statue,0,x,y);
                 else {const auto&sp=mono?(k.hp<=2500?art::obsidian_knight_broken:art::obsidian_knight_armored):
                     (k.hp<=2500?colorart::obsidian_knight_broken:colorart::obsidian_knight_armored);
                     arc::draw(sp,s.turn/4%sp.frames,x,y);arc::line(x,y,x+(cell-1)*k.hp/KnightHealth,y,7);}
             }
-            for(const auto&p:k.fire)if(p.life){int xx=(p.x-s.x*256)*cell/256+cx*cell,yy=(p.y-s.y*256)*cell/256+cy*cell;
+            for(const auto&p:k.fire)if(p.life){int xx=(p.x-s.x*256)*cell/256+cx*cell-ox,yy=(p.y-s.y*256)*cell/256+cy*cell-oy;
                 if(xx>=0&&yy>=0&&xx<W&&yy<rows*cell)arc::rect(xx,yy,2,2,7);}
         }
         if (s.depth == Sky && s.wizard.phase == WizardPhase::Active) {
             const auto &w=s.wizard;
-            int x=(w.x-s.x+cx)*cell,y=(w.y-s.y+cy)*cell;
-            if(x>=0 && y>=0 && x<W && y<rows*cell) {
+            int x=(w.x-s.x+cx)*cell-ox,y=(w.y-s.y+cy)*cell-oy;
+            if(x>-cell && y>-cell && x<W && y<rows*cell) {
                 arc::draw(mono ? art::air_wizard : colorart::air_wizard, (s.turn/4)%4, x,y);
                 arc::line(x,y,x+(w.hp*(cell-1))/WizardHealth,y,7);
             }
             for(const auto &p:w.sparks) if(p.life) {
-                int px=(p.x-(s.x-cx)*256)*cell/256,py=(p.y-(s.y-cy)*256)*cell/256;
+                int px=(p.x-(s.x-cx)*256)*cell/256-ox,py=(p.y-(s.y-cy)*256)*cell/256-oy;
                 if(px>=0 && py>=0 && px<W-1 && py<rows*cell-1) arc::rect(px,py,2,2,7);
             }
         }
         auto drawArrow = [&](const ArrowFlight &p) {
             if (!p.life || p.depth != s.depth)
                 return;
-            int x = (p.x - (s.x - cx) * 16) * cell / 16, y = (p.y - (s.y - cy) * 16) * cell / 16;
+            int x = (p.x - (s.x - cx) * 16) * cell / 16 - ox, y = (p.y - (s.y - cy) * 16) * cell / 16 - oy;
             if (x < 1 || y < 1 || x >= W - 1 || y >= rows * cell - 1)
                 return;
             arc::line(x, y, x - 2 * p.dx, y - 2 * p.dy, 7);
@@ -386,18 +390,23 @@ void Screen::draw() {
                 drawArrow(peer.archery.shot);
                 if (peer.depth != s.depth)
                     continue;
-                int x = (peer.x - s.x + cx) * cell, y = (peer.y - s.y + cy) * cell;
-                if (x >= 0 && x < W && y >= 0 && y < rows * cell) {
-                    arc::draw(mono ? art::hero : colorart::hero, peer.dy > 0 ? 0 : peer.dy < 0 ? 1 : 2, x, y);
+                int x = (peer.x - s.x + cx) * cell - ox, y = (peer.y - s.y + cy) * cell - oy;
+                x += peer.pixelX * cell / 16;
+                y += peer.pixelY * cell / 16;
+                if (x > -cell && x < W && y > -cell && y < rows * cell) {
+                    unsigned phase = (peer.steps >> 3) & 1;
+                    arc::draw(mono ? art::hero : colorart::hero, peer.dy > 0 ? 0 : peer.dy < 0 ? 1 : 2 + phase, x, y,
+                              peer.dx < 0 || (!peer.dx && phase) ? ARC_FLIP_X : 0);
                     arc::rect(x, y, cell, cell, 7);
                 }
             }
         }
-        unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + (s.steps & 1);
-        unsigned flip = (s.dx < 0 || (!s.dx && (s.steps & 1))) ? ARC_FLIP_X : 0;
+        unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + ((s.steps >> 3) & 1);
+        unsigned flip = (s.dx < 0 || (!s.dx && ((s.steps >> 3) & 1))) ? ARC_FLIP_X : 0;
         arc::draw(mono ? art::hero : colorart::hero, fr, cx * cell, cy * cell, flip);
-        if(dark)for(int y=0;y<rows;y++)for(int x=0;x<cols;x++)if(!light.sees(x,y))
-            for(int j=1;j<cell;j+=3)arc::line(x*cell,y*cell+j,(x+1)*cell-1,y*cell+j,0);
+        if(dark)for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)if(!light.sees(x-left,y-top))
+            for(int j=1;j<cell;j+=3)arc::line(x*cell-ox,y*cell+j-oy,(x+1)*cell-1-ox,y*cell+j-oy,0);
+        arc::sys().gfx->clip(0, 0, W, H);
         arc::game_ui::Painter ui(arc::sys());
         char hud[36];
         snprintf(hud, sizeof hud, "HP:%u  L:%d  W:%u", unsigned(s.hp), elevation(s.depth),

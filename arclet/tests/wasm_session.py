@@ -21,7 +21,7 @@ def call(name,*args,data=b''):
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
     data=struct.pack('<BBIBB',0xc1,27,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
-def raw_snapshot():
+def raw_snapshot(walking=False):
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
@@ -31,6 +31,9 @@ def raw_snapshot():
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
+    if walking:
+        assert b[0]==28 and b[5:7]==bytes((24,1)) and struct.unpack_from('<I',b,7)[0]==rev
+        return b
     assert b[0:2]==bytes((24,1)) and struct.unpack_from('<I',b,2)[0]==rev
     return b
 def snap():
@@ -60,6 +63,16 @@ try:
         assert call('arc_accept',100+i,i,data=b'\0')[0]==1
         call('arc_event',1,i,8,data=struct.pack('<Q',100+i))
     assert call('arc_accept',105,4,data=b'\0')[0]==0
+    if sys.argv[3:]==['--walk']:
+        for seat in range(4):
+            command(seat,1,seat+1,3)
+        first=raw_snapshot(True)
+        assert first[1:5]==bytes((0x85,0x8b,0x58,0xb8)), first[:7]
+        command(1,1,2,3)  # retransmission
+        command(1,2,2,4)  # impossible speed
+        assert first==raw_snapshot(True)
+        print('PASS four independent WASM offsets, duplicate and excessive stride rejected')
+        sys.exit(0)
     if check_lamp:
         from native_build import source_args
         import tempfile

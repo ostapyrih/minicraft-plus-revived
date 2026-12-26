@@ -4,6 +4,10 @@ Upstream: [Minicraft+ main at 65420db4](https://github.com/MinicraftPlus/minicra
 
 New seeded worlds can use [optional shared death chests](RECOVERY.md). Existing worlds keep their inventory rules and on-disk format.
 
+## Movement compatibility
+
+Use the same build on all peers and on the WASM server. A directional command carries one to three pixel steps. A zero argument retains the legacy whole-tile command. Snapshot and save body 28 adds four packed sub-tile positions in front of a version 24–27 body. At tile centres the old body can still be emitted. Older saves start centred. Older clients cannot read body 28. Back up saves before downgrading.
+
 ## Gameplay acceptance
 
 See [required evidence and commands](ACCEPTANCE.md). The full comparison must fail while any gameplay declaration is unresolved. A successful build or replay alone cannot establish equivalence.
@@ -30,6 +34,7 @@ The console package is `arclet/build/minicraft-plus-mono.arc` (tested on Arclet 
 With a saved checkout but no Python imaging package, the pinned generated headers already work for **standard Studio Build/Run**. To refresh after changing source art, use the project build command above. The source bundle alone can be built with the SDK's standard build action; original-art regeneration requires the full fork. Use a developer/test key offline; no production signing or Store upload is needed.
 
 - New maps: **A** on an empty slot creates a classic map; **Left** chooses a seeded v2 world, **Right** a seeded v3 world with finite surface villages. Both open the 16-digit hexadecimal editor. Face a natural chest and press **A** to see its quantities; **A** takes one selected item. An emptied natural chest stays empty and does not occupy a player-made chest slot. See [Seeded worlds](INITIAL-WORLDS.md) for what matches upstream and where the world extends. Existing maps retain their own generator.
+- Hold the D-pad to walk. Each simulation step moves one logical pixel within a 16-unit tile. The camera follows the player, with two world pixels per Mono display pixel. Movement checks both edges of the leading side against terrain. The legacy action clock advances once per 16 movement attempts.
 - D-pad: move or turn toward an obstacle. A: harvest/attack, use stairs or a door. B: crafting/bag, or close. Left/right switches tabs, up/down chooses, A crafts/uses.
 - Walk one tile down from spawn, then press A facing the tree until it drops wood. In crafting, choose **plank** to make two planks from one wood. In the bag you can place a plank on open ground in front of you. A workbench takes 10 wood; place it and stand adjacent for pickaxes, swords or a boat.
 - In new maps the stairs two tiles right of spawn lead to iron; a short cleared passage there leads to gold, then a second passage to the gem/lava layer. Walk back along the same stairs. Existing saves are not rewritten. These guaranteed starter paths are a handheld adaptation, not upstream staircase-seed parity. D-pad facing blocked terrain + A mines; a pickaxe is needed for ore. Sky stairs lead to the Air Wizard; defeating it opens the deeper Dungeon route to the Obsidian Knight.

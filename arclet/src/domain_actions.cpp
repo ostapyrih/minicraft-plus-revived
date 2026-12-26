@@ -3,6 +3,46 @@
 #include "domain/construction.h"
 
 namespace play {
+// Resolve the leading edge against every tile touched by the body. Keeping
+// offsets centred makes existing tile queries and negative positions agree.
+bool Game::walk(int dx, int dy) {
+    if (dx * dx + dy * dy != 1) return false;
+    s.dx = dx;
+    s.dy = dy;
+    ++s.steps;
+    if (s.fishingLine.active) s.fishingLine = fishing::Line{};
+    int px = s.pixelX + dx, py = s.pixelY + dy;
+    auto tileDelta = [](int v) { return (v >= 8) - (v < -8); };
+    auto open = [&](int x, int y) {
+        if (x == s.x && y == s.y) return true;
+        if (x < -32000 || x > 32000 || y < -32000 || y > 32000) return false;
+        if (!traversable(x,y) && (s.depth == KnightHall || tile(x,y,s.depth) != hole)) return false;
+        return !mob(x,y) && !wizardAt(*this,x,y) && !knightAt(*this,x,y);
+    };
+    bool moved = true;
+    const int front = dx ? tileDelta(px + dx * 4) : tileDelta(py + dy * 3);
+    if (front) {
+        int side = dx ? py : px, radius = dx ? 3 : 4;
+        for (int i = tileDelta(side - radius); i <= tileDelta(side + radius); ++i)
+            if (!open(s.x + (dx ? front : i), s.y + (dx ? i : front))) moved = false;
+    }
+    if (moved) {
+        int tx = tileDelta(px), ty = tileDelta(py);
+        s.pixelX = int8_t(px - tx * 16);
+        s.pixelY = int8_t(py - ty * 16);
+        s.x += tx;
+        s.y += ty;
+        if (tx || ty) {
+            collectAtFeet(*this);
+            s.damage = 0;
+        }
+    }
+    dirty = true;
+    // Keep survival time in units of tile travel, including blocked attempts.
+    if (!(s.steps & 15)) tick();
+    return moved;
+}
+
 bool Game::move(int dx, int dy) {
     if(s.fishingLine.active)s.fishingLine=fishing::Line{};
     s.dx = dx;
@@ -11,6 +51,7 @@ bool Game::move(int dx, int dy) {
     bool canStep=traversable(x,y) || (x>=-32000&&x<=32000&&y>=-32000&&y<=32000&&s.depth!=KnightHall&&tile(x,y,s.depth)==hole);
     bool ok = canStep && !mob(x, y) && !wizardAt(*this, x, y) && !knightAt(*this,x,y);
     if (ok) {
+        s.pixelX = s.pixelY = 0;
         s.x = x;
         s.y = y;
         ++s.steps;
@@ -35,6 +76,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
         return false;
     }
     s.depth = d;
+    s.pixelX = s.pixelY = 0;
     s.x = x;
     s.y = y;
     collectAtFeet(*this);

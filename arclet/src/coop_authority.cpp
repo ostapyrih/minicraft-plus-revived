@@ -15,6 +15,7 @@ void Actor::read(const State &s) {
     dy = s.dy;
     depth = s.depth;
     hp = s.hp;
+    pixelX = s.pixelX; pixelY = s.pixelY;
     steps = s.steps;
     hunger = s.hunger;
     stamina = s.stamina;
@@ -37,6 +38,7 @@ void Actor::apply(State &s) const {
     s.dy = dy;
     s.depth = depth;
     s.hp = hp;
+    s.pixelX = pixelX; s.pixelY = pixelY;
     s.steps = steps;
     s.hunger = hunger;
     s.stamina = stamina;
@@ -106,7 +108,7 @@ void Session::leave(unsigned seat) {
 
 bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Withdraw ||
-        (key == Craft   ? arg >= unsigned(NR)
+        (key <= Down ? arg > 3 : key == Craft   ? arg >= unsigned(NR)
          : key >= Place ? arg >= ITEM_COUNT
                         : arg != 0))
         return false;
@@ -118,22 +120,19 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     g.activeActor=seatMap[seat];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp};
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY};
     }
     if(key!=Use)cancelRest(g,g.activeActor);
     switch (key) {
     case Left:
-        g.move(-1, 0);
-        break;
     case Right:
-        g.move(1, 0);
-        break;
     case Up:
-        g.move(0, -1);
+    case Down: {
+        int dx = (key == Right) - (key == Left), dy = (key == Down) - (key == Up);
+        if (!arg) g.move(dx, dy); // legacy packets
+        else for (unsigned i = 0; i < arg; ++i) g.walk(dx, dy);
         break;
-    case Down:
-        g.move(0, 1);
-        break;
+    }
     case Use:
         g.action();
         break;

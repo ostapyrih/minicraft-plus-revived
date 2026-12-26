@@ -8,6 +8,7 @@ enum {
     VILLAGE_IMAGE = 25, // Generator 3 without a growing sapling.
     SAPLING_IMAGE = 26, // Any generator with a live sapling plot.
     RECOVERY_IMAGE = 27,
+    WALK_IMAGE = 28, // wraps a canonical body with four packed offsets
     WIRE = 27,          // Current command/page protocol; not necessarily the image body byte.
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,

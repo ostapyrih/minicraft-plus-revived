@@ -55,12 +55,18 @@ void Screen::input() {
                 hint = selection==Iobsidianheart && game.notice==Notice::HealthLimit ? nullptr : "Cannot use here";
         }
     } else {
+        l |= arc::held(ARC_BTN_LEFT);
+        r |= arc::held(ARC_BTN_RIGHT);
+        u |= arc::held(ARC_BTN_UP);
+        d |= arc::held(ARC_BTN_DOWN);
         if (l || r || u || d) {
             hint = nullptr;
+            // Three 60 Hz simulation steps per 20 Hz display frame.
             if (network.playing)
-                network.send(l ? coop::Left : r ? coop::Right : u ? coop::Up : coop::Down);
+                network.send(l ? coop::Left : r ? coop::Right : u ? coop::Up : coop::Down, 3);
             else
-                game.move(l ? -1 : r ? 1 : 0, (l || r) ? 0 : u ? -1 : 1);
+                for (int i = 0; i < 3; ++i)
+                    game.walk(l ? -1 : r ? 1 : 0, (l || r) ? 0 : u ? -1 : 1);
         }
         if (arc::pressed(ARC_BTN_A)) {
             hint = nullptr;

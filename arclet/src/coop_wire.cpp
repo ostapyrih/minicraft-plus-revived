@@ -30,6 +30,15 @@ int encode(const Session &t, uint8_t *out, int limit) {
     if(s.generator<1 || s.generator>3 || s.count>MAX_EDITS || !validPlots(s) || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
     if(!recovery::valid(s.graves))return 0;
     if(!s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open)return 0;
+    bool walking = false;
+    for (const auto &a : t.players) {
+        if (a.pixelX < -8 || a.pixelX > 7 || a.pixelY < -8 || a.pixelY > 7) return 0;
+        walking |= a.pixelX || a.pixelY;
+    }
+    if (walking) {
+        w.u8(WALK_IMAGE);
+        for (const auto &a : t.players) w.u8((a.pixelX + 8) | ((a.pixelY + 8) << 4));
+    }
     w.u8(s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : s.generator==3 ? VILLAGE_IMAGE : BASE_IMAGE);
     w.u8(s.generator);
     w.u32(t.rev);
@@ -124,6 +133,13 @@ bool decode(const uint8_t *p, int size, View &out) {
         return false;
     Read r{p, size};
     unsigned schema = r.u8();
+    const bool walking = schema == WALK_IMAGE;
+    if (walking) {
+        if (size < 7) return false;
+        r.pos += 4;
+        schema = r.u8();
+        if (schema < BASE_IMAGE) return false;
+    }
     unsigned generator=r.u8();
     if (!schema || schema>RECOVERY_IMAGE || !generator ||
         (schema>=SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
@@ -239,6 +255,12 @@ bool decode(const uint8_t *p, int size, View &out) {
     if(generator==3 && !readVillage(r,s.villages))return false;
     if (schema<RECOVERY_IMAGE && (schema==SAPLING_IMAGE) != hasSapling(s)) return false;
     if(schema==RECOVERY_IMAGE && (!readRecovery(r,s)||!s.recoverOnDeath))return false;
+    if (walking) {
+        for (int i = 0; i < 4; ++i) {
+            v.players[i].pixelX = int(p[1+i] & 15) - 8;
+            v.players[i].pixelY = int(p[1+i] >> 4) - 8;
+        }
+    }
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;
@@ -309,7 +331,12 @@ bool Subscriber::recv(const uint8_t *p, int n) {
     mask |= 1u << pg;
     if (mask != (1u << ((total + CHUNK - 1) / CHUNK)) - 1u)
         return false;
-    Read head{bytes + 2, total - 2};
+    const int revisionOffset = bytes[0] == WALK_IMAGE ? 7 : 2;
+    if (total < revisionOffset + 4) {
+        mask = 0;
+        return false;
+    }
+    Read head{bytes + revisionOffset, total - revisionOffset};
     if (head.u32() != rev || !decode(bytes, total, view)) {
         mask = 0;
         return false;

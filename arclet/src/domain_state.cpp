@@ -11,11 +11,12 @@ TargetBody Game::body(unsigned index) {
     if (index >= 4)
         return {};
     if (index == activeActor)
-        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.home, &s.fishingLine,s.items,s.wear,&s.archery,&s.heldLamp};
+        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.home, &s.fishingLine,s.items,s.wear,&s.archery,&s.heldLamp,&s.pixelX,&s.pixelY};
     return peers[index];
 }
 
 bool valid(const State &s) {
+    if (s.pixelX < -8 || s.pixelX > 7 || s.pixelY < -8 || s.pixelY > 7) return false;
     if(!recovery::valid(s.graves))return false;
     if(!s.recoverOnDeath)for(const auto &m:s.graves.markers)if(m.open)return false;
     if (!validLamps(s.lamps) || s.heldLamp>Lamp::Gold || s.generator<1 || s.generator>3 || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||

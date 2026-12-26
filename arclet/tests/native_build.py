@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import subprocess,sys,tempfile
 HERE=Path(__file__).resolve().parent
 SRC=HERE.parent/'src'
-TESTS=('recovery_test','sapling_village_test','sapling_test','village_world_test','lantern_test','creeper_test','slime_test','game_test','progression_test','coop_test','cloud_worlds_test','food_test','chest_test','wizard_test','dungeon_test','farm_test','knight_test','landmark_test','armor_test','heart_test','terrain_test','wool_test','summon_test','daylight_test','ranged_test','sleep_test','skeleton_test','fishing_test','landscape_test','potato_test','local_roster_test','construction_test','cloud_import_test','generator_identity_test')
+TESTS=('walk_test','recovery_test','sapling_village_test','sapling_test','village_world_test','lantern_test','creeper_test','slime_test','game_test','progression_test','coop_test','cloud_worlds_test','food_test','chest_test','wizard_test','dungeon_test','farm_test','knight_test','landmark_test','armor_test','heart_test','terrain_test','wool_test','summon_test','daylight_test','ranged_test','sleep_test','skeleton_test','fishing_test','landscape_test','potato_test','local_roster_test','construction_test','cloud_import_test','generator_identity_test')
 _objects = None
 
 

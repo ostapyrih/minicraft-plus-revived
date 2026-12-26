@@ -5,9 +5,13 @@ H=Path(__file__).resolve().parent
 sim=Path(sys.argv[1]).resolve()
 def run(root,profile,name,keys):
     actions=[]
-    for f,k in enumerate(keys,1):actions+= [f'{f*3} {k}',f'{f*3+1} -']
+    frame=3
+    for k in keys:
+        duration=1 if k=='A' else 5
+        actions.extend([f'{frame} {k}',f'{frame+duration} -'])
+        frame+=duration+2
     pad=root/(name+'.input');pad.write_text('\n'.join(actions)+'\n')
-    subprocess.run([sim,'--display',profile,'--buttons','core','--frames',str(len(keys)*3+5),
+    subprocess.run([sim,'--display',profile,'--buttons','core','--frames',str(frame+5),
                     '--saves',root,'--input',pad],check=True)
     raw=(root/('map_a'.encode().hex()+'.named')).read_bytes()
     # Read the first actor directly from the actual checked-in little-endian v3 save schema.
