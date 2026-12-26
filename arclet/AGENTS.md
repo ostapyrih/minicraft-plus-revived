@@ -16,3 +16,9 @@ These rules apply to `arclet/`. Keep the upstream Java project, assets, GPL noti
 - Run the controller path and save/reopen on Mono and Color; run four nearby Studio clients and the real game WASM in the Studio host when changes affect shared behavior. Distinguish Studio loopback, simulated fixtures, a Development server and physical ESP-NOW. Never report a live or hardware check unless it actually ran.
 - Commit coherent working increments; no giant unreviewable rewrites, speculative abstractions, unrelated cosmetics, or false claims of full source-game parity.
 
+
+## Gameplay acceptance (required)
+- Follow [ACCEPTANCE.md](ACCEPTANCE.md) for every gameplay change. Start with a failing differential test against the pinned Java implementation. Record the first divergent input and state. A feature stays unverified until the same test and its integration checks pass.
+- The owner must explicitly approve each simplification **before implementation**. Record the scope and approval reference in the review. Silence, device limits, existing deviations and previous test results grant no permission. Approved deviations still count as deviations.
+- Run `python arclet/tests/parity.py` from the repository root. Missing evidence, partial coverage, differences, skipped cases and changed inventories block acceptance. Do not remove a test, narrow the input set, change the Java baseline, weaken a comparison or reclassify gameplay as SDK code to make a run green.
+- Report actual comparisons, untested paths and release status separately. A passing build, native replay, Java fixture subset, simulator or multiplayer test cannot establish full gameplay parity.

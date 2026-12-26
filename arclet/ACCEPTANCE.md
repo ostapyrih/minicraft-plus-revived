@@ -1,0 +1,30 @@
+# Gameplay acceptance
+
+The reference is the Java client at `65420db46b8a32fdc81182d1eb7468e959051671`. Every shipped gameplay decision requires a reproducible comparison. This includes mixed methods that select movement, camera position, animation, input actions or persistence behavior before calling a platform API.
+
+## Required evidence
+
+1. Map each ported decision to the upstream symbol, production C++ path and executable fixture. Keep missing and partial paths visible. A new mechanic without a reference needs owner review before implementation.
+2. Run the pinned Java code and production native code with the same initial world, input sequence, time and random draws. Compare the return value, state changes and ordered side effects after **each** call. Cover success, refusal, boundaries, repeat inputs and transitions. Include coordinates, inventory, tile changes, damage, timers, events and RNG consumption wherever relevant.
+3. Record an input that reproduced the defect, the first divergent field and the rerun after fixing it. Exercise the same path through Mono and Color controls and save/reopen. For shared behavior also run nearby and server checks from AGENTS.md.
+4. Obtain explicit owner approval before any simplification. Document the decision, scope, affected symbols and approval reference. Continue reporting that difference. No exception converts a mismatch to a one-to-one match.
+
+## Running the checks
+
+Use a full Git checkout, JDK 21, C++17, Python 3 and Pillow. For a shallow checkout fetch the pinned commit first. From the repository root run
+
+```sh
+python arclet/tests/test_acceptance.py
+python arclet/tests/parity.py --movement
+python -u arclet/tests/parity.py
+```
+
+The first command tests the decision rules. The second isolates movement. Only the last runs the full comparison suite. The GitHub Actions job runs the decision tests and full suite. Inventory regeneration (`--inventory`) only writes reviewable metadata. Review both TSV diffs. The Java source fingerprint is independent of these files.
+
+**Release requires a successful full run and review of the evidence above.** A nonzero exit blocks acceptance. Missing, partial, blocked and unpaired declarations remain open even if every registered fixture passes. The inventory includes unimplemented Java methods because there is no verified boundary between absent and partially ported behavior. A blocked count therefore measures unresolved declarations, not broken features. Never infer completion from a ratio of cases or lines.
+
+## Movement scope
+
+The focused test executes the upstream Mob and Entity movement bodies, tile-boundary calculation and direction selection on controlled cardinal lanes. It exercises production Game::move and compares displacements in Java pixels, movement success, facing, walk counters and changes in the walking pose for a constant facing. The test extracts both pose decisions from the respective renderers. Each trace starts at the centre of tile (0,0). Open lanes, adjacent solid tiles, reversals and turns are covered.
+
+Entities are absent and tile callbacks are inert in these fixtures. Full Player.tick scheduling, held input timing, moving entities, camera scrolling, swimming, knockback, special tiles, rendered pixels and save/reopen remain separate evidence requirements. Passing the focused test grants no automatic credit for whole Java methods.

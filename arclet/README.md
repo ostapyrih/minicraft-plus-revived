@@ -4,6 +4,10 @@ Upstream: [Minicraft+ main at 65420db4](https://github.com/MinicraftPlus/minicra
 
 New seeded worlds can use [optional shared death chests](RECOVERY.md). Existing worlds keep their inventory rules and on-disk format.
 
+## Gameplay acceptance
+
+See [required evidence and commands](ACCEPTANCE.md). The full comparison must fail while any gameplay declaration is unresolved. A successful build or replay alone cannot establish equivalence.
+
 ## Play / build
 
 Open **`arclet/`** in Arclet Studio, not the Java project root. Use SDK Manager and SDK 0.2.11 with the Xtensa and WASM toolchains. Run from the repository root:
@@ -46,14 +50,14 @@ Currently playable: exploration, harvesting, 63 recipes, workbench/furnace/anvil
 ```sh
 python arclet/tools/prepare.py check             # detect stale assets or generated rules
 python arclet/tests/assets_test.py               # frame boundaries, masks, palette
-python arclet/tests/parity.py                    # real Java vs native units + scoped coverage
+python arclet/tests/parity.py                    # strict Java/native acceptance, including movement
 python arclet/tests/native_build.py             # game, progression, co-op and persistence
 python arclet/tests/architecture.py
 python arclet/tests/profiles.py PATH/TO/STUDIO_GAME_SIMULATOR
 python arclet/tests/depth_studio.py PATH/TO/STUDIO_GAME_SIMULATOR   # new slot, descend, reopen, return
 ```
 
-`parity.py` needs JDK 17+ (the compiler module), C++17 and Python/Pillow. It parses the pinned Java client source **before** checking the inventory, compiles upstream code, feeds the same serialized inputs/states to native functions, and checks return values plus relevant mutations. The separate `mechanics.py` harness compiles unmodified selected Java method bodies with controlled clock/RNG and recording level/inventory/platform boundaries. It does not claim the whole Java client ran. Numeric climate comparisons use an explicit tolerance; inventory, tile/data, loot events, health/cooldown and knockback compare exactly. Missing expected pairs or inventory drift fail the command. Regeneration is a separate explicit `--inventory` action.
+`parity.py` needs JDK 17+ (the compiler module), C++17 and Python/Pillow. It parses the pinned Java client source **before** checking the inventory, compiles upstream code, feeds the same serialized inputs/states to native functions, and checks return values plus relevant mutations. The separate `mechanics.py` harness compiles unmodified selected Java method bodies with controlled clock/RNG and recording level/inventory/platform boundaries. It does not claim the whole Java client ran. Numeric climate results compare exactly after lossless widening for serialization. Inventory, tile/data, loot events, health/cooldown and knockback also compare exactly within their tested domains. Missing expected pairs or inventory drift fail the command. Regeneration is a separate explicit `--inventory` action.
 
 See [parity-inventory.tsv](tests/parity-inventory.tsv) for **each in-scope** Java declaration, native counterpart, evidence key and status, and [parity-excluded.tsv](tests/parity-excluded.tsv) for the separate **SDK replacements** and other out-of-scope declarations. The denominator is conservative: named methods/constructors from the single-player Java client, including missing mechanics. It is not a percentage of playable content. Camera, sprite timing, input decisions and save/load meaning are *not* waived with the SDK drawing/storage APIs. A passing pair establishes only the listed input domain, not all inputs; native save compatibility and full-platform behavior are separate tests.
 

@@ -1,0 +1,57 @@
+// Test boundaries only. Movement methods come from the pinned Java sources.
+import java.util.*;
+import java.util.function.*;
+import minicraft.entity.Direction;
+
+class Updater { static boolean saving; }
+interface Action { void act(); }
+class Rectangle {
+    static final int CENTER_DIMS = 0;
+    Rectangle(int... args) {}
+}
+class Tile {
+    boolean mayPass(Level level, int x, int y, Entity e) {
+        return (level.wallX == 0 && level.wallY == 0) || x != level.wallX || y != level.wallY;
+    }
+    void bumpedInto(Level l, int x, int y, Entity e) {}
+    void steppedOn(Level l, int x, int y, Entity e) {}
+}
+class Level {
+    int wallX, wallY;
+    Tile getTile(int x, int y) { return new Tile(); }
+    List<Entity> getEntitiesInRect(Rectangle r) { return List.of(); }
+    // LEVEL
+}
+class Entity {
+    int x = 8, y = 8, xr = 4, yr = 3;
+    Level level = new Level();
+    Rectangle getBounds() { return new Rectangle(); }
+    boolean blocks(Entity e) { throw new AssertionError(); }
+    void touchedBy(Entity e) { throw new AssertionError(); }
+    // ENTITY
+}
+class Mob extends Entity {
+    int tickTime, hurtTime, xKnockback, yKnockback, walkDist, walkTime = 1;
+    Direction dir = Direction.DOWN;
+    boolean isSwimming() { return false; }
+    boolean isWooling() { return false; }
+    // MOB
+}
+class Player extends Mob { int phase() { return /* PHASE */; } }
+public class MovementOracle {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
+        while (input.hasNextInt()) {
+            Player p = new Player();
+            p.level.wallX = input.nextInt();
+            p.level.wallY = input.nextInt();
+            int length = input.nextInt();
+            for (int i = 0; i < length; ++i) {
+                ++p.tickTime;
+                boolean moved = p.move(input.nextInt(), input.nextInt());
+                System.out.printf("%d %d %d %d %d %d %d%n", moved ? 1 : 0, p.x - 8, p.y - 8,
+                    p.dir.getX(), p.dir.getY(), p.walkDist, p.phase());
+            }
+        }
+    }
+}

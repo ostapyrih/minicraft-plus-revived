@@ -62,10 +62,10 @@ minicraft.entity.Entity#isRemoved()	-	-	missing
 minicraft.entity.Entity#isSolid()	-	-	missing
 minicraft.entity.Entity#isTouching(Rectangle)	-	-	missing
 minicraft.entity.Entity#isWithin(int,Entity)	-	-	missing
-minicraft.entity.Entity#move(int,int)	-	-	missing
+minicraft.entity.Entity#move(int,int)	play::Game::move	-	blocked: movement_pairs.py exercises the movement chain only, individual methods unverified
 minicraft.entity.Entity#moveByEntityHitBoxChecks(int,int,int,IntSupplier,IntSupplier,Action,int,int,BiConsumer<Integer,Integer>,BiConsumer<Integer,Integer>)	-	-	missing
-minicraft.entity.Entity#moveX(int)	-	-	missing
-minicraft.entity.Entity#moveY(int)	-	-	missing
+minicraft.entity.Entity#moveX(int)	play::Game::move	-	blocked: movement_pairs.py exercises the movement chain only, individual methods unverified
+minicraft.entity.Entity#moveY(int)	play::Game::move	-	blocked: movement_pairs.py exercises the movement chain only, individual methods unverified
 minicraft.entity.Entity#remove()	-	-	missing
 minicraft.entity.Entity#remove(Level)	-	-	missing
 minicraft.entity.Entity#setLevel(Level,int,int)	-	-	missing
@@ -214,8 +214,8 @@ minicraft.entity.mob.Mob#hurt(Tile,int,int,int)	-	-	missing
 minicraft.entity.mob.Mob#isLight()	-	-	missing
 minicraft.entity.mob.Mob#isSwimming()	-	-	missing
 minicraft.entity.mob.Mob#isWooling()	-	-	missing
-minicraft.entity.mob.Mob#move(int,int)	-	-	intentional difference: tile-step controls
-minicraft.entity.mob.Mob#move(int,int,boolean)	-	-	intentional difference: tile-step controls
+minicraft.entity.mob.Mob#move(int,int)	play::Game::move	-	blocked: movement_pairs.py exercises the movement chain only, individual methods unverified
+minicraft.entity.mob.Mob#move(int,int,boolean)	play::Game::move	-	blocked: movement_pairs.py exercises the movement chain only, individual methods unverified
 minicraft.entity.mob.Mob#onExploded(Tnt,int)	-	-	missing
 minicraft.entity.mob.Mob#removeWhenFarAway(double)	-	-	missing
 minicraft.entity.mob.Mob#tick()	-	-	missing
@@ -284,6 +284,7 @@ minicraft.entity.mob.Player#onExploded(Tnt,int)	-	-	missing
 minicraft.entity.mob.Player#payStamina(int)	rules::payStamina	mechS	paired
 minicraft.entity.mob.Player#pickupItem(ItemEntity)	-	-	missing
 minicraft.entity.mob.Player#remove()	-	-	missing
+minicraft.entity.mob.Player#render(Screen)	-	-	missing
 minicraft.entity.mob.Player#resetMultiplier()	-	-	missing
 minicraft.entity.mob.Player#resolveHeldItem()	-	-	missing
 minicraft.entity.mob.Player#respawn(Level)	-	-	missing

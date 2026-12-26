@@ -5,6 +5,7 @@ import re
 def classify(s):
     c,m=s.split('#',1);name=m.split('(')[0]
     # Keep mixed high-level game decisions before identifying SDK substitutes.
+    if s=='minicraft.entity.mob.Player#render(Screen)':return 'game','walk phase and facing decisions'
     if s=='minicraft.core.Renderer#renderLevel()':return 'game','camera/follow and draw-order decisions'
     if c=='minicraft.gfx.SpriteAnimation' and name in ('getCurrentFrame','getFrame','refreshAnimation','refreshAnimations'):return 'game','animation selection/timing, not rasterization'
     if c=='minicraft.level.Level' and name=='sortAndRender':return 'game','ordering entities, not only drawing'

@@ -161,7 +161,6 @@ minicraft.entity.mob.Mob#compileSpriteList(int,int,int,int,int,int,String)	sdk	g
 minicraft.entity.mob.MobAi#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
 minicraft.entity.mob.ObsidianKnight#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
 minicraft.entity.mob.PassiveMob#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
-minicraft.entity.mob.Player#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
 minicraft.entity.mob.Sheep#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
 minicraft.entity.mob.Slime#render(Screen)	sdk	graphics/particles/window backend or artwork adapter
 minicraft.entity.particle.BurnParticle#<init>(int,int)	sdk	graphics/particles/window backend or artwork adapter

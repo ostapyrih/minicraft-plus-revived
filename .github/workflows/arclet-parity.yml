@@ -1,0 +1,36 @@
+name: Arclet gameplay parity
+on:
+  pull_request:
+    paths:
+      - 'arclet/**'
+      - 'src/client/**'
+      - '.github/workflows/arclet-parity.yml'
+  push:
+    branches: [arclet-mono]
+    paths:
+      - 'arclet/**'
+      - 'src/client/**'
+      - '.github/workflows/arclet-parity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python arclet/tests/test_acceptance.py
+      - run: python -u arclet/tests/parity.py

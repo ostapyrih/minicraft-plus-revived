@@ -1,10 +1,11 @@
-from native_build import source_args
+from native_build import source_args, shared_objects
 """Run one typed corpus through real upstream Java and native rules, then derive coverage."""
 from pathlib import Path
 import tempfile,sys,subprocess,re,shutil,math,json,random
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'tools'))
 from rules import ITEMS,BIOMES,J,ident
+import acceptance, movement_pairs
 import recovery_pairs
 import village_pairs
 import sapling_pairs,lantern_pairs,creeper_pairs,slime_pairs,natural_stairs_pairs,construction_pairs
@@ -125,7 +126,9 @@ def cov(inventory, counts,write=False):
         if not test and symbol=='minicraft.entity.mob.Player#doHurt(int,Direction)':state='partial: armor damage/breakage; desktop mode, knockback and presentation not paired'
         if not test and symbol.startswith('minicraft.level.LevelGen#advanceChunk'):native='world::expansion::sample';state='partial: all raw cell/biome/data and structure emissions paired under controlled time; not the Java staging or resolved map'
         if not test and symbol.startswith('minicraft.saveload.'):state='unpaired semantic persistence; native format is not parity evidence'
-        if not test and symbol.startswith('minicraft.entity.mob.Mob#move'):state='intentional difference: tile-step controls'
+        if not test and symbol.startswith(('minicraft.entity.mob.Mob#move(', 'minicraft.entity.Entity#move(', 'minicraft.entity.Entity#moveX(', 'minicraft.entity.Entity#moveY(')):
+            native='play::Game::move'
+            state='blocked: movement_pairs.py exercises the movement chain only, individual methods unverified'
         if not test and symbol.startswith(('minicraft.level.tile.TreeTile#hurt','minicraft.level.tile.RockTile#hurt')):state='partial: harvest and drops; no function pair'
         if not test and symbol=='minicraft.level.Level#loadChunk(int,int)':native='world::stairs::landing';state='partial: local arrival map compared; reverse edits, full stage lifecycle and boss-room side effects not equivalent'
         if not test and symbol=='minicraft.entity.furniture.DeathChest#touchedBy(Entity)':native='play::recovery::reclaim';state='partial: available-capacity recovery matches; bounded stacks, equipped armor and expiry differ'
@@ -137,10 +140,32 @@ def cov(inventory, counts,write=False):
     missing=[test for _,test in mappings.values() if not counts.get(test)]
     if missing:raise AssertionError(f'Expected pairs not executed: {missing}')
     print(f"{sum(k=='sdk' for _,k,_ in excluded)} SDK-replaced; {sum(k=='outside' for _,k,_ in excluded)} outside single-player/client scope. Neither counts toward parity.")
-    print(f'{len(mappings)}/{len(inventory)} upstream gameplay declarations have a passing differential pair. {len(inventory)-len(mappings)} not verified. See parity-inventory.tsv.')
+    print(f'{len(mappings)}/{len(inventory)} declarations have registered fixtures. See parity-inventory.tsv.')
+    return records
 def main():
+    if not __debug__:
+        raise SystemExit('Parity requires Python assertions enabled')
+    if sys.argv[1:] not in ([], ['--inventory'], ['--movement']):
+        raise SystemExit('Usage: parity.py [--movement | --inventory]')
+    acceptance.verify_source(J)
+    if sys.argv[1:] == ['--movement']:
+        return int(bool(movement_pairs.run()))
     inv=inventory()
     if sys.argv[1:]==['--inventory']:return cov(inv,{},True)
+    with shared_objects():
+        return compare(inv)
+
+
+def compare(inv):
+    movement = movement_pairs.run()
+    differences = {}
+    def exact(label, left, right, i):
+        if float(left).hex() != float(right).hex():
+            if label not in differences:
+                print(f'{label}: {inputs[i]} Java={left} Arclet={right}', flush=True)
+            differences[label] = differences.get(label, 0) + 1
+        counts[label] = counts.get(label, 0) + 1
+
     recs=read_recs();inputs=[];info=[]
     rng=random.Random(236)
     for b,name in enumerate(BIOMES):
@@ -179,9 +204,9 @@ def main():
             eq('can',a[0]==b[0],i);eq('craft',a[1:]==b[1:],i)
         else:
             assert len(a)==len(b)==8
-            eq('noise',math.isclose(float(a[0]),float(b[0]),rel_tol=1e-7,abs_tol=1e-8),i)
-            for l in range(3):eq('cl'+str(l),math.isclose(float(a[l+1]),float(b[l+1]),rel_tol=1e-12,abs_tol=1e-12),i)
-            eq('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),math.isclose(float(a[4]),float(b[4]),rel_tol=2e-6,abs_tol=1e-7),i)
+            exact('noise',a[0],b[0],i)
+            for l in range(3):exact('cl'+str(l),a[l+1],b[l+1],i)
+            exact('w'+(k+'Biome' if k in ('River','RiverBank','Ocean','Rock') else 'Biome'),a[4],b[4],i)
             eq('tile'+k,a[5:]==b[5:],i)
             if k=='Dungeon':dungeon_events.add((a[5],a[7]))
     assert any(draw=='1' for _,draw in dungeon_events) and ('6','0') in dungeon_events
@@ -189,6 +214,16 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:extra+=construction_pairs.run(Path(tmp),counts)+slime_pairs.run(Path(tmp),counts)+creeper_pairs.run(Path(tmp),counts)+lantern_pairs.run(Path(tmp),counts)+sapling_pairs.run(Path(tmp),counts)
     extra+=initial_surface_pairs.run(counts)+expansion_pairs.run(counts)+natural_stairs_pairs.run()+village_pairs.run()
     with tempfile.TemporaryDirectory() as tmp:extra+=recovery_pairs.run(Path(tmp),counts)
-    print(f'{len(inputs)+extra} same-input Java/native calls; all returned values/tile writes or inventory mutations matched.')
-    cov(inv,counts)
-if __name__=='__main__':main()
+    print(f'{len(inputs)+extra} other Java/native comparisons executed.')
+    records = cov(inv,counts)
+    reasons = acceptance.blockers(records, counts, movement, differences)
+    if differences:
+        print('Exact numeric differences by fixture:', differences)
+    if reasons or differences:
+        print('ACCEPTANCE BLOCKED', dict(reasons))
+        return 1
+    print('All registered gameplay comparisons passed with complete inventory coverage.')
+    return 0
+
+
+if __name__=='__main__':sys.exit(main())
