@@ -18,6 +18,7 @@ int main() {
     assert(s.cmd(0, 1, Place, Iwoodbow));
     assert(a.archery.equipped == 1 && !a.archery.shot.life);
     assert(s.cmd(0, 2, Use) && a.archery.shot.life && a.items[Iarrow] == 1 && a.wear[Iwoodbow] == 1);
+    s.advance(4);
     auto inFlight = a.archery.shot;
     assert(!s.cmd(0, 2, Use));
     assert(a.archery.shot.life == inFlight.life);
@@ -30,6 +31,7 @@ int main() {
            v.players[0].archery.equipped == 1);
     s.leave(0);
     assert(s.join(3, 100) && s.cmd(3, 3, Use));
+    s.advance(4);
     const unsigned slimeLoot = a.items[Islime]; assert(slimeLoot>=1 && slimeLoot<=3);
     assert(!a.archery.shot.life && !s.g.s.mobs[0].hp && a.items[Islime] == slimeLoot && !s.players[1].items[Islime] &&
            a.items[Iarrow] == 1);
@@ -39,7 +41,9 @@ int main() {
     set(s.g.s, 0, 1, Surface, wallplank);
     assert(s.cmd(3, 4, Use));
     assert(!a.items[Iwoodbow] && !a.archery.equipped && a.archery.shot.life);
-    assert(s.cmd(3, 5, Down) && !a.archery.shot.life && !a.items[Iarrow] && a.items[Islime] == slimeLoot);
+    assert(s.cmd(3, 5, Down));
+    s.advance(8);
+    assert(!a.archery.shot.life && !a.items[Iarrow] && a.items[Islime] == slimeLoot);
     // No ammo, cheap stamina, and no vertical/layer wrap.
     Game g;
     g.start(256);
@@ -53,7 +57,7 @@ int main() {
     g.s.dx = 1;
     g.s.dy = 0;
     assert(g.action() && g.s.archery.shot.life);
-    g.tick();
+    for(int i=0;i<8;i++)g.tick();
     assert(!g.s.archery.shot.life);
     assert(arrowTile(-16) == -1 && arrowTile(-1) == -1 && arrowTile(-17) == -2);
     Archery bad{};

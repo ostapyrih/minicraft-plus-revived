@@ -20,14 +20,19 @@ for display in ('mono', 'color'):
             subprocess.run([sim, '--display', display, '--input', pad, '--frames', '24',
                             '--snap', '10,11,12,13,14,15,18', '--out', out, '--saves', saves], check=True)
             data = (saves / (b'map_a'.hex() + '.named')).read_bytes()
-            assert data[2] == 28 and data[3] == 0x78, (display, data[:12])
+            assert data[2] == 33 and data[3] == 0x78, (display, data[:12])
             def image(n):
                 return Image.open(out / f'frame_{n:05d}.png').convert('RGB')
             if not attempt:
                 before = data
-                last = image(18)
+                control = root / 'continuous'
+                control.mkdir()
+                subprocess.run([sim, '--display', display, '--input', pad, '--frames', '36',
+                                '--snap', '36', '--out', control, '--saves', control], check=True)
+                last = Image.open(control/'frame_00036.png').convert('RGB')
                 assert len({image(i).tobytes() for i in range(10,16)}) == 6
             else:
-                assert data == before
+                from resume import check_resume
+                check_resume(before, data, 54)
                 assert image(18).tobytes() == last.tobytes()
         print(display, 'PASS: held direction, six distinct frames, exact position and frame on reopen')

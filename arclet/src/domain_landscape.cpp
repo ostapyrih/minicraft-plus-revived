@@ -87,7 +87,7 @@ bool useLandscapeItem(Game &g, Item i) {
         ++s.items[z.into];
     }
     g.notice = Notice::Used;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 namespace {
@@ -119,7 +119,7 @@ void tickExcavation(Game &g) {
         return;
     // Bounded scheduler; only a player-excavated hole or placed fluid wakes the surrounding fluids.
     // A world with no excavation performs no RNG calls and retains its previous simulation.
-    const auto e = s.edits[s.turn % s.count];
+    const auto e = s.edits[(s.turn / 4) % s.count];
     if (e.tile != hole && e.tile != water && e.tile != lava)
         return;
     if (e.tile == water || e.tile == lava) {
@@ -128,7 +128,7 @@ void tickExcavation(Game &g) {
     }
     const int dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1};
     // Rotate the first candidate; never privilege water over lava a priori.
-    unsigned start = (s.turn / s.count) % 4;
+    unsigned start = ((s.turn / 4) / s.count) % 4;
     for (unsigned n = 0; n < 4; ++n) {
         int i = (start + n) % 4, x = e.x + dx[i], y = e.y + dy[i];
         auto t = g.tile(x, y, e.depth);

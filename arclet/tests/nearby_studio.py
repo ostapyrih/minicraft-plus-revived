@@ -11,10 +11,10 @@ def write_input(path,actions):
     path.write_text('\n'.join(rows)+'\n')
 def profile_data(raw):
     size=int.from_bytes(raw[:2],'little');b=raw[2:2+size];assert len(b)==size
-    if b[0]==28:
+    if b[0]==33:
         assert len(b)>=7
         b=b[5:]
-    assert b[:2]==bytes((24,1))
+    assert b[:2]==bytes((29,1))
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -22,8 +22,8 @@ def profile_data(raw):
     hits=struct.unpack_from('<hhBBH',b,pos);pos+=8;tiles={}
     for _ in range(hits[-1]):
         x,y,z,t=struct.unpack_from('<hhBB',b,pos);pos+=6;tiles[x,y,z]=t
-    slimes=sum(b[pos+10*i+5]==2 for i in range(5))
-    pos+=50;patches=b[pos];pos+=1+14*patches;chests={};num=b[pos];pos+=1
+    slimes=sum(b[pos+10*i+5]==2 for i in range(16))
+    pos+=160;patches=b[pos];pos+=1+14*patches;chests={};num=b[pos];pos+=1
     for _ in range(num):
         anchor,stacks=b[pos:pos+2];pos+=2;items={}
         for j in range(stacks):
@@ -78,7 +78,7 @@ def run(root):
                 if not i:subprocess.run([fixture,saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(110,'A'),(122,'RIGHT' if i else 'LEFT'),(177 if i else 147,'A')])
             elif i==1:
-                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,136,155,174,193)],(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')])
+                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')])
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
             else:actions.append((104,'UP'))
             write_input(d/'pad',actions);output=(d/'sim.log').open('w')
@@ -145,7 +145,7 @@ def run(root):
         print('PASS 4 Studio clients: one host deposit, three concurrent withdrawals, exactly one guest received the last item; no independent guest save.')
         return
     raw=host.read_bytes()
-    assert raw[2]==28 and raw[3+mapping[1]]==0x18, raw[:10]  # 9 px south
+    assert raw[2]==33 and raw[3+mapping[1]]==0x18, raw[:10]  # 9 px south
     assert sum(i!=255 for i in mapping)==a.players and tiles.get((0,2,0))==0
     assert players[0][2]>=1
     assert sum(p[3][9] for p in players)==2 and sum(p[2]>=7 for p in players)==1

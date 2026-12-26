@@ -47,7 +47,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
                                                          a.level,
                                false)) {
             notice = Notice::RecoveringStamina;
-            tick();
+            dirty = true;
             return false;
         }
         if (!rules::spend(left, false))
@@ -66,7 +66,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         } else
             s.damage = damage;
         notice = Notice::Mining;
-        tick();
+        dirty = true;
         return true;
     }
     if (wood || stone) {
@@ -100,7 +100,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         give(s, t == ironore ? Iironore : t == goldore ? Igoldore : t == lapis ? Ilapis : Igem, impact.drop);
         notice = impact.replace >= 0 ? Notice::MinedOre : Notice::Mining;
     }
-    tick();
+    dirty = true;
     return true;
 }
 } // namespace play

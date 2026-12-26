@@ -11,7 +11,7 @@ int main(){
  auto face=[&](int dx,int dy){g.s.x=g.s.y=0;g.s.dx=dx;g.s.dy=dy;};
  auto harvest=[&](Tile material){face(0,1);set(g.s,0,1,g.s.depth,material);g.s.damage=0;
   for(int n=0;n<150&&g.tile(0,1,g.s.depth)==material;n++){
-   if(auto*m=g.mob(0,1))m->hp=0;if(material==ironore&&g.best(rules::Pickaxe)==ITEM_COUNT)assert(g.make(recipe(Iwoodpickaxe)));g.action();face(0,1);
+   if(auto*m=g.mob(0,1))m->hp=0;if(material==ironore&&g.best(rules::Pickaxe)==ITEM_COUNT)assert(g.make(recipe(Iwoodpickaxe)));g.action();for(int i=0;i<10;i++)g.tick();face(0,1);
   }if(g.tile(0,1,g.s.depth)==material)fprintf(stderr,"unmined tile=%d depth=%d hp=%d stamina=%d notice=%d woodpick=%d ironpick=%d wood=%d\n",int(material),g.s.depth,g.s.hp,g.s.stamina,int(g.notice),g.s.items[Iwoodpickaxe],g.s.items[Iironpickaxe],g.s.items[Iwood]);assert(g.tile(0,1,g.s.depth)!=material);
  };
  int trees=0;while(g.s.items[Iwood]<50&&trees<45){harvest(tree);trees++;}assert(g.s.items[Iwood]>=50);

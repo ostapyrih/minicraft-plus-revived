@@ -128,7 +128,13 @@ int encode(const Session &t, uint8_t *out, int limit) {
     return w.ok ? w.n : 0;
 }
 
-bool decode(const uint8_t *p, int size, View &out) {
+struct DecodeTarget {
+    State &state;
+    Actor (&players)[4];
+    uint8_t (&map)[4];
+    uint32_t &rev;
+};
+static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
     if (size < 2 || size > MAX_IMAGE)
         return false;
     Read r{p, size};
@@ -141,10 +147,9 @@ bool decode(const uint8_t *p, int size, View &out) {
         if (schema < BASE_IMAGE) return false;
     }
     unsigned generator=r.u8();
-    if (!schema || schema>RECOVERY_IMAGE || !generator ||
+    if (schema<BASE_IMAGE || schema>RECOVERY_IMAGE || !generator ||
         (schema>=SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
         return false;
-    View v{};
     auto &s = v.state;
     s.version = 3;
     s.generator=uint8_t(generator);
@@ -264,6 +269,16 @@ bool decode(const uint8_t *p, int size, View &out) {
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;
+    return true;
+}
+
+bool decodeIntoSession(const uint8_t *p, int size, Session &t) {
+    return readBody(p,size,{t.g.s,t.players,t.seatMap,t.rev});
+}
+
+bool decode(const uint8_t *p, int size, View &out) {
+    View v{};
+    if (!readBody(p,size,{v.state,v.players,v.map,v.rev})) return false;
     out = v;
     return true;
 }

@@ -34,7 +34,7 @@ bool plantSapling(Game &g, int x, int y) {
             p = {uint8_t(findEdit(s, x, y, s.depth) + 1), 0};
             --s.items[Iacorn];
             g.notice = Notice::Planted;
-            g.tick();
+            g.dirty = true;
             return true;
         }
     g.notice = Notice::WorldEditLimit;
@@ -51,7 +51,7 @@ bool uprootSapling(Game &g, int x, int y) {
             e.tile = z.tile;
             p = {};
             g.notice = Notice::Used;
-            g.tick();
+            g.dirty = true;
             return z.handled;
         }
     return false;

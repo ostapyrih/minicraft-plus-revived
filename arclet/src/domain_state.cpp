@@ -76,6 +76,7 @@ bool Game::startSeeded(uint64_t seed,unsigned generator) {
 }
 
 void Game::start(uint32_t seed) {
+    window = nullptr;
     activeActor=0;for(auto &p:peers)p={};
     otherHallPlayers=false;
     s = {};

@@ -26,6 +26,7 @@ int main() {
         auto &p = s.players[i];
         auto seq = p.ack + 1;
         assert(s.cmd(i, seq, Up));
+        s.advance(4);
         return seq;
     };
     // Keep active inputs off the floor where the nearest idle target is standing.
@@ -50,8 +51,7 @@ int main() {
         z = {};
     a.s.mobs[0] = {100, 101, Surface, Slime, 2};
     b.s.mobs[0].hp = 0;
-    a.tick();
-    b.tick();
+    for (int i=0;i<4;i++) { a.tick(); b.tick(); }
     assert(a.s.rng == b.s.rng && !a.s.mobs[0].kindClock);
     uint8_t bytes[MAX_IMAGE];
     View v;

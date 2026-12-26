@@ -40,32 +40,36 @@ Mob *unobservedSpawnSlot(Game &game) {
     return nullptr;
 }
 }
+void advanceVitals(uint32_t turn, uint8_t &stamina, uint8_t &hunger, uint8_t &hp, uint8_t hearts) {
+    if (turn % 10 == 0 && stamina < 10) ++stamina;
+    if (turn % 84000 == 0 && hunger) --hunger;
+    if (turn % 120 == 0 && hunger > 5 && hp < healthCeiling(hearts)) {
+        rules::Combat v{int(hp), 0, 0, 0, false};
+        rules::heal(v, 1, healthCeiling(hearts));
+        hp = v.hp;
+    }
+}
+
 void Game::tick() {
+    ++s.turn;
+    dirty = true;
+    expireRestAtDawn(*this);
+    advanceVitals(s.turn, s.stamina, s.hunger, s.hp, s.hearts);
+    // Existing combat integrators consume four simulation ticks per call.
+    if (s.turn % 4) return;
     s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
     for(auto &peer:peers)if(peer.armor) {auto &v=peer.armor->invuln;v=v>4?v-4:0;}
-    ++s.turn;
-    expireRestAtDawn(*this);
     tickFishing(*this);
     tickExcavation(*this);
-    dirty = true;
-    if (s.turn % 4 == 0 && s.stamina < 10)
-        ++s.stamina;
-    if (s.turn % 32 == 0 && s.hunger)
-        --s.hunger;
-    if (s.turn % 16 == 0 && s.hunger > 5 && s.hp < healthCeiling(s.hearts)) {
-        rules::Combat v{int(s.hp), 0, 0, 0, false};
-        rules::heal(v, 1, healthCeiling(s.hearts));
-        s.hp = v.hp;
-    }
     for (auto &m : s.mobs)
         if (m.hurtTime)
             --m.hurtTime;
-    if (s.turn % 25 == 0 && s.damage) {
+    if ((s.turn / 4) % 25 == 0 && s.damage) {
         int damaged = s.damage;
         rules::recover(damaged);
         s.damage = damaged;
     }
-    if (s.depth!=KnightHall && s.turn % 24 == 0) {
+    if (s.depth!=KnightHall && (s.turn / 4) % 24 == 0) {
         Mob *recycle = unobservedSpawnSlot(*this);
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth &&
@@ -98,7 +102,7 @@ void Game::tick() {
     tickWizard(*this);
     tickKnight(*this);
     tickPlots(*this);
-    if (s.turn % 3)
+    if ((s.turn / 4) % 3)
         return;
     for (auto &m : s.mobs) {
         if (!m.hp || m.depth != s.depth || m.kind==Slime || m.kind==Creeper)
@@ -113,10 +117,10 @@ void Game::tick() {
         } else {
             int ax = s.x - m.x, ay = s.y - m.y;
             if ((ax < 0 ? -ax : ax) + (ay < 0 ? -ay : ay) == 1) {
-                if(s.turn%9==0 && protectPlayer(*this,1))return;
+                if((s.turn / 4)%9==0 && protectPlayer(*this,1))return;
                 continue;
             }
-            if (ax && (!ay || s.turn % 2))
+            if (ax && (!ay || (s.turn / 4) % 2))
                 dx = (ax > 0) - (ax < 0);
             else
                 dy = (ay > 0) - (ay < 0);
@@ -147,7 +151,7 @@ int Game::meleeDamage() {
 bool Game::strike(Mob &target) {
     if (!target.hp) return false;
     damageMob(target, meleeDamage(), s.dx, s.dy);
-    tick();
+    dirty = true;
     return true;
 }
 void Game::damageMob(Mob &target, int hit, int dx, int dy) {

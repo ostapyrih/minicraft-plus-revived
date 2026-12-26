@@ -14,9 +14,9 @@ with tempfile.TemporaryDirectory() as work:
         subprocess.run([sim,'--display',mode,'--input',H/'mono.input','--saves',d,'--frames','48'],check=True)
         old=a.read_bytes();assert not restore.exists()
         use(['A','DOWN','A','DOWN']);other=b.read_bytes()
-        use(['A','RIGHT','A']);stamp=restore.read_bytes();n=int.from_bytes(stamp[6:8],'little')
-        assert stamp[:6]==b'MCBK\x01\x00' and n==len(stamp)-12 and stamp[12:]==old[2:2+n]
-        assert int.from_bytes(stamp[8:12],'little')==zlib.crc32(stamp[12:])
+        use(['A','RIGHT','A']);stamp=restore.read_bytes()
+        assert stamp==old
+        assert int.from_bytes(stamp[-4:],'little')==zlib.crc32(stamp[:-4],ord('a'))
         use(['A','A','LEFT','UP','UP']);new=a.read_bytes();assert old!=new and restore.read_bytes()==stamp
         # Both destructive choices require a separate confirmation; B leaves BOTH objects untouched.
         use(['A','RIGHT','A','B']);use(['A','RIGHT','DOWN','A','B'])
@@ -30,5 +30,8 @@ with tempfile.TemporaryDirectory() as work:
         restore.write_bytes(stamp);a.write_bytes(b'damaged test primary')
         use(['A','RIGHT','A','A']);assert restore.read_bytes()==stamp and a.read_bytes()==b'damaged test primary'
         use(['A','RIGHT','DOWN','A','A']);assert a.read_bytes()==old and b.read_bytes()==other
-        use(['A','A']);assert a.read_bytes()==old and restore.read_bytes()==stamp
+        use(['A','A'])
+        from resume import check_resume
+        check_resume(old,a.read_bytes(),15)
+        assert restore.read_bytes()==stamp
         print(f'PASS {mode}: checkpoint from earned real save, independent later progress, both cancels, damaged backup, wrong-slot backup, broken primary recovery and durable reopen.',flush=True)

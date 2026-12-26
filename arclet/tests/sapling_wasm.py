@@ -7,8 +7,8 @@ def replay(studio,module,d):
     exe=d/'oracle';end=d/'native.end'
     subprocess.run(['c++','-std=c++17','-O2',*source_args(),H/'sapling_natural.cpp','-o',exe],check=True)
     header,*lines=subprocess.check_output([exe,end],text=True).splitlines()
-    assert header.startswith('wire ');proto=int(header.split()[1]);inputs=[list(map(int,r.split())) for r in lines]
-    expected=end.read_bytes();assert expected[:2]==bytes((24,1)), 'mature tree fits the old canonical body'
+    assert header.startswith('wire ');proto=int(header.split()[1]);inputs=[list(map(int,r.split())) if r!='tick' else None for r in lines]
+    expected=end.read_bytes();assert expected[:2]==bytes((29,1))
     p=subprocess.Popen(['node',studio/'arclet_studio/runtime.cjs',module],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
     def call(name,*args,data=b''):
         p.stdin.write(json.dumps(dict(id=1,name=name,args=args,data=data.hex()))+'\n');p.stdin.flush()
@@ -25,14 +25,19 @@ def replay(studio,module,d):
             parts={};n=0
             for _ in range(32):
                 _,b=call('arc_event',3,0,0);typ,version,rev,n,i=struct.unpack_from('<BBIHB',b)
-                assert typ==0xc2 and version==proto and rev==int.from_bytes(expected[2:6],'little')
+                assert typ==0xc2 and version==proto
+                if not i: revision=rev
+                assert rev==revision
                 parts[i]=b[9:]
                 if sum(map(len,parts.values()))==n:return b''.join(parts[k] for k in sorted(parts))
             raise AssertionError('incomplete snapshot')
-        for row in inputs:send(row)
-        assert snapshot()==expected
-        send(inputs[-1]);assert snapshot()==expected
-        print(f'PASS: {len(inputs)} actual WASM commands; complete state identical to native after stationary peer prevents growth and leaves. Duplicate command had no effect.')
+        for row in inputs:
+            if row is None:call('arc_event',3,0,0)
+            else:send(row)
+        first=snapshot()
+        send(inputs[-1])
+        assert first+snapshot()==expected
+        print(f'PASS: {len(inputs)} WASM events; complete state identical to native after stationary peer prevents growth and leaves. Duplicate command had no effect.')
     finally:
         p.terminate();p.wait(timeout=10)
 if __name__=='__main__':

@@ -55,3 +55,11 @@ Studio 128×64 captures from the classic starting world using `tests/mono.input`
 | Frame 8 | Frame 13 |
 | --- | --- |
 | ![Starting position on Mono](docs/mono-start.png) | ![Walking south on Mono](docs/mono-walk.png) |
+
+## Simulation and file-backed world checks
+
+- At 50 ms of live play with no input, the expected clock change is three ticks. An idle world previously advanced zero times. Verify irregular frame durations, paused time, every phase boundary, day rollover and first-day status against the pinned Java updater in `tests/daylight_pairs.py`. Clock agreement alone leaves AI, stamina, hunger, crop scheduling and spawning unverified.
+- Run `tests/world_files.py SDK SIM` against the actual game and a fault-injected named-save implementation. Require 1,200 construction edits, 120 filled chests and 400 plots to survive eviction and traversal in reverse. Check cancellation on a failed append, CRC failure, wrong-slot rejection and complete restoration. Verify moving and idle runs on both displays with two cold launches each.
+- Run `tests/profiles.py SIM`, `tests/walk_studio.py SIM`, `tests/depth_studio.py SIM` and `tests/checkpoint_studio.py SIM`. Compare uninterrupted and restarted frames at the same live simulation time. Require identical positions, clock progress, inventory, terrain and both display profiles.
+- On the memory-constrained Mono target, install the package, enter a world, move, use HOME, relaunch from the library, reopen the same slot and exit again. Inspect both game exits and stack watermarks. A first-frame capture cannot establish that reopening is safe.
+- Require four mixed Studio clients and a separate WASM replay. Commands and retransmissions must never advance time. Test every connected seat, seat zero leaving, and a stationary player blocking growth. Reject oversized Nearby worlds before advertising an incomplete room. Network coverage of paged worlds larger than a complete snapshot remains open.

@@ -134,7 +134,7 @@ bool Game::make(unsigned i) {
     }
     notice = Notice::Crafted;
     resultItem = recipes[i].out;
-    tick();
+    dirty = true;
     return true;
 }
 
@@ -157,14 +157,14 @@ bool Game::useItem(Item item) {
             return false;
         }
         notice = Notice::Used;
-        tick();
+        dirty = true;
         return true;
     }
     unsigned rank=item==Ileatherarmor?1:item==Iironarmor?3:item==Igoldarmor?4:item==Igemarmor?5:0;
     if(rank){
         int count=s.items[item],st=s.stamina;
         if(!equipArmor(s.armor,count,st,rank,false,false))return false;
-        s.items[item]=count;s.stamina=st;notice=Notice::Used;tick();return true;
+        s.items[item]=count;s.stamina=st;notice=Notice::Used;dirty = true;return true;
     }
     if (item == Iacorn) return plantSapling(*this, s.x+s.dx, s.y+s.dy);
     if(item==Iwoodhoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
@@ -176,7 +176,7 @@ bool Game::useItem(Item item) {
         s.stamina = st;
         s.items[item] = count;
         notice = item == Iapple ? Notice::AteApple : Notice::AteFood;
-        tick();
+        dirty = true;
         return true;
     } else {
         Tile t = item == Ichest       ? chesttile
@@ -202,7 +202,7 @@ bool Game::useItem(Item item) {
     }
     --s.items[item];
     notice = Notice::Used;
-    tick();
+    dirty = true;
     return true;
 }
 } // namespace play

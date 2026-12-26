@@ -113,7 +113,7 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
         s.edits[p->anchor - 1].tile = item == Ipotato ? potatocrop : wheatcrop;
         --s.items[item];
         g.notice = Notice::Planted;
-        g.tick();
+        g.dirty = true;
         return true;
     }
     if (item != Iwoodhoe || (t != grass && t != dirt))
@@ -140,7 +140,7 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
     if (t == grass && random(s, 5) != 0)
         give(s, Iwheatseeds, 1);
     g.notice = Notice::Tilled;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 CropYield cropYield(bool seeded, unsigned data, bool player, RandomDraw rng) {
@@ -165,7 +165,7 @@ bool harvestCrop(Game &g, int x, int y) {
     s.edits[p->anchor - 1].tile = farmland;
     p->data = yield.soil;
     g.notice = Notice::Harvested;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void tickPlots(Game &g) {
@@ -176,7 +176,7 @@ void tickPlots(Game &g) {
             ++live;
     if (!live)
         return;
-    unsigned pick = s.turn % live;
+    unsigned pick = (s.turn / 4) % live;
     for (auto &p : s.plots)
         if (p.anchor && pick-- == 0) {
             auto &e = s.edits[p.anchor - 1];

@@ -17,7 +17,8 @@
 #include "tool_rules.h"
 namespace play {
 using namespace world;
-constexpr int MAX_EDITS = 192, MAX_MOBS = 5, NR = int(sizeof(recipes) / sizeof(Recipe));
+// Resident working set. Saved world cells are streamed separately.
+constexpr int MAX_EDITS = 192, MAX_MOBS = 16, NR = int(sizeof(recipes) / sizeof(Recipe));
 struct Gear {
     rules::Tool t;
     int level;
@@ -36,7 +37,7 @@ struct Mob {
     uint8_t kindClock=0; // Skeleton: shot delay. Slime: encoded jump phase (0 is resting).
     uint8_t slimeHeading=0, slimeWander=0;
 };
-constexpr unsigned MAX_CHESTS = 3, CHEST_SLOTS = 12;
+constexpr unsigned MAX_CHESTS = 5, CHEST_SLOTS = 27;
 struct ChestStack {
     Item item{};
     uint16_t quantity = 0, wear = 0;
@@ -78,7 +79,7 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 2696 + sizeof(recovery::Ledger)+8 + sizeof(world::village::VillageLedger), "small persistent state");
+static_assert(sizeof(State) <= 3840, "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);

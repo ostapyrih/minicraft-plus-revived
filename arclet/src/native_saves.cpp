@@ -1,156 +1,340 @@
 #include "adapters/local_maps.h"
 #include "storage/local_roster.h"
+#include "domain/chests.h"
 
-namespace localmaps {
-namespace {
-bool writeSlot(const char *key, const File &file) {
-    // Preserve the complete legacy on-disk image, including padding. Larger formats use
-    // a separate fixed size; the SDK write helper only commits after all bytes arrive.
-    auto capacity = file.bytes[0]>=RECOVERY_IMAGE ? MAX_IMAGE : KEEP_IMAGE;
-    if(file.size > capacity)return false;
-    return arc_save_write(&arc::sys(),key,&file,2+capacity)==0;
-}
-}
-const char *name(int n) {
-    static const char *names[] = {"map_a", "map_b", "map_c"};
-    return n >= 0 && n < 3 ? names[n] : "";
-}
-
-bool Maps::contains(const char *key) const {
-    ArcSaveEntry e{};
-    for (unsigned i = 0; arc::sys().saves->list(i, &e) == 1; i++)
-        if (!__builtin_strcmp(e.name, key))
-            return true;
-    return false;
-}
-
-bool Maps::exists(int n) const {
-    return contains(name(n)) || (n == 0 && (contains("world2") || contains("world1")));
-}
-
-bool Maps::select(int n, Game &g) {
-    if (n < 0 || n >= 3)
-        return false;
-    damaged = false;
-    g.start(0x100u + uint32_t(n) * 0x10001u);
-    stage.open(g.s.seed);
-    if (contains(name(n))) {
-        if (arc::sys().saves->read(name(n), 0, &file.size, 2) != 2 || file.size > MAX_IMAGE ||
-            arc::sys().saves->read(name(n), 2, file.bytes, file.size) != file.size ||
-            !decode(file.bytes, file.size, view)) {
-            damaged = true;
-            slot = -1;
-            return false;
-        }
-        localroster::loadDiskRoster(view, stage);
-        g.s = view.state;
-        g.s.bedVotes=0; // Ephemeral party consent never carries into a local/host restart.
-        view.players[0].apply(g.s);
-        g.dirty = false;
-    } else if (n == 0 && contains("world2")) {
-        V2State old;
-        auto &prev = view.state;
-        if (!arc::saveRead("world2", old) || !migrate(old, prev)) {
-            damaged = true;
-            slot = -1;
-            return false;
-        }
-        g.s = prev;
-    } else if (n == 0 && contains("world1")) {
-        V1State old;
-        auto &prev = view.state;
-        if (!arc::saveRead("world1", old) || !migrate(old, prev)) {
-            damaged = true;
-            slot = -1;
-            return false;
-        }
-        g.s = prev;
-    }
-    slot = n;
-    g.cache.clear();
-    return true;
-}
-
-bool Maps::createSeeded(int n, uint64_t seed, Game &g,unsigned generator,bool deathChest) {
-    if(n<0 || n>=3 || exists(n) || (generator!=2&&generator!=3))return false;
-    if(!select(n,g))return false; // reset local roster and choose an unused slot
-    if(!g.startSeeded(seed,generator))return false;
-    g.s.recoverOnDeath=deathChest;
-    return save(g);
-}
-
-bool Maps::put(const Session &s) {
-    if (slot < 0)
-        return false;
-    if (&s != &stage)
-        stage = s;
-    stage.g.s.bedVotes = 0; // A saved party never carries consent into another room.
-    localroster::markDiskRoster(stage);
-    int n = encode(stage, file.bytes, MAX_IMAGE);
-    if (!n)
-        return false;
-    // The SDK writes the complete fixed-size slot. Drop bytes from an older, longer
-    // image when a fight ends or an actor's equipment changes.
-    for (unsigned i = unsigned(n); i < sizeof file.bytes; ++i)
-        file.bytes[i] = 0;
-    file.size = n;
-    return writeSlot(name(slot),file);
-}
-
-bool Maps::save(const Game &g) {
-    if (slot < 0)
-        return false;
-    // Update the owner and shared world only; guests are not solo-session scratch data.
-    stage.g.s = g.s;
-    stage.players[0].read(g.s);
-    return put(stage);
-}
-} // namespace localmaps
-
-#include "adapters/local_checkpoint.h"
 namespace localmaps {
 namespace {
 const char *restoreName(int n) {
     static const char *names[] = {"restore_a", "restore_b", "restore_c"};
     return n >= 0 && n < 3 ? names[n] : "";
 }
-} // namespace
-// User controls when this secondary key is replaced. Never create it on open/autosave/host command.
-bool Maps::hasCheckpoint(int n) const {
-    return n >= 0 && n < 3 && contains(restoreName(n));
+int lookup(const char *key, unsigned &length) {
+    if (!key || !*key) return -1;
+    ArcSaveEntry entry{};
+    for (unsigned i = 0;; ++i) {
+        int result = arc::sys().saves->list(i, &entry);
+        if (result <= 0) return result;
+        if (!__builtin_strcmp(entry.name, key)) {
+            length = entry.size;
+            return 1;
+        }
+    }
 }
-bool Maps::checkpoint(int n) {
-    if (n < 0 || n > 2)
-        return false;
-    auto *saves = arc::sys().saves;
-    if (saves->read(name(n), 0, &file.size, 2) != 2 || file.size < 2 || file.size > MAX_IMAGE ||
-        saves->read(name(n), 2, file.bytes, file.size) != file.size || !decode(file.bytes, file.size, view))
-        return false;
-    uint8_t h[CheckHeader];
-    stampCheckpoint(h, n, file.bytes, file.size);
-    if (saves->begin(restoreName(n), CheckHeader + file.size) < 0)
-        return false;
-    if (saves->append(h, CheckHeader) < 0 || saves->append(file.bytes, file.size) < 0) {
-        saves->finish(0);
+
+// One atomic named file. A bounded session header is followed by a variable
+// stream of terrain records, then CRC32 over all preceding bytes.
+unsigned crc(unsigned value, const uint8_t *data, unsigned size) {
+    while (size--) {
+        value ^= *data++;
+        for (int i = 0; i < 8; ++i)
+            value = (value >> 1) ^ (0xedb88320u & (0u - (value & 1u)));
+    }
+    return value;
+}
+struct Writer {
+    unsigned used = 0, sum = ~0u;
+    bool measuring = true;
+    // Once the header is sent, reuse its memory for batched cell writes.
+    uint8_t *batch = nullptr;
+    unsigned queued = 0;
+    bool flush() {
+        if (queued && arc::sys().saves->append(batch,queued) != int(queued)) return false;
+        queued = 0;
+        return true;
+    }
+    bool add(const uint8_t *data, unsigned n) {
+        if (n > UINT32_MAX - used) return false;
+        used += n;
+        if (measuring) return true;
+        sum = crc(sum, data, n);
+        if (!batch) return arc::sys().saves->append(data,n) == int(n);
+        if (n > MAX_IMAGE || (queued+n > MAX_IMAGE && !flush())) return false;
+        __builtin_memcpy(batch+queued,data,n);
+        queued += n;
+        return true;
+    }
+    bool finish(bool good) {
+        uint8_t end[4];
+        Write w{end, 4};
+        w.u32(~sum);
+        good = good && flush() && arc::sys().saves->append(end, 4) == 4;
+        return arc::sys().saves->finish(good) == 0 && good;
+    }
+};
+unsigned slotCrc(const char *key) {
+    // Primary and checkpoint share the same final slot letter.
+    return ~0u ^ unsigned(key[__builtin_strlen(key)-1]);
+}
+bool verified(const char *key, unsigned length, uint8_t *buffer) {
+    if (length < 8) return false;
+    auto *api = arc::sys().saves;
+    unsigned sum = slotCrc(key), end = length - 4;
+    for (unsigned i = 0; i < end;) {
+        unsigned n = end-i > MAX_IMAGE ? unsigned(MAX_IMAGE) : end-i;
+        if (api->read(key, i, buffer, n) != int(n)) return false;
+        sum = crc(sum, buffer, n);
+        i += n;
+    }
+    Read r{buffer, 4};
+    return api->read(key, end, buffer, 4) == 4 && r.u32() == ~sum;
+}
+
+// Record length, x/y, layer, top tile, substrate (or TILE_COUNT), then
+// optional plot data or the occupied chest slots. Never dump a C++ struct.
+constexpr unsigned CellBytes = 9 + 5 * CHEST_SLOTS;
+bool emitCells(Writer &w, const State &s) {
+    uint8_t cell[CellBytes];
+    for (int i = 0; i < s.count; ++i) {
+        auto &e = s.edits[i];
+        if (findEdit(s,e.x,e.y,e.depth) != i) continue;
+        Write b{cell, int(sizeof cell)};
+        b.u8(0); b.u16(e.x); b.u16(e.y); b.u8(e.depth); b.u8(e.tile);
+        Tile base = TILE_COUNT;
+        for (int j = i-1; j >= 0; --j) {
+            auto &a = s.edits[j];
+            if (a.x == e.x && a.y == e.y && a.depth == e.depth) { base = a.tile; break; }
+        }
+        b.u8(base);
+        if (e.tile == chesttile) {
+            for (const auto &ch : s.chests) if (ch.anchor == i+1) {
+                for (auto &st : ch.slots) if (st.quantity) {
+                    b.u8(st.item); b.u16(st.quantity); b.u16(st.wear);
+                }
+            }
+        } else if (hasPlot(e.tile)) {
+            for (auto &p : s.plots) if (p.anchor == i+1) b.u16(p.data);
+        }
+        cell[0] = b.n;
+        if (!b.ok || !w.add(cell,b.n)) return false;
+    }
+    return true;
+}
+
+bool hydrate(State &s, Read &r, Edit e, Tile base) {
+    if (s.count + 1 + (base != TILE_COUNT) > MAX_EDITS) return false;
+    if (base != TILE_COUNT) s.edits[s.count++] = {e.x,e.y,e.depth,base};
+    s.edits[s.count++] = e;
+    if (hasPlot(e.tile)) {
+        for (auto &p : s.plots) if (!p.anchor) {
+            p = {uint8_t(s.count), uint16_t(r.u16())};
+            return r.ok && r.pos == r.n;
+        }
         return false;
     }
-    return saves->finish(1) == 0;
-}
-bool Maps::restore(int n) {
-    if (n < 0 || n > 2)
+    if (e.tile == chesttile) {
+        for (auto &ch : s.chests) if (!ch.anchor) {
+            ch = {};
+            ch.anchor = s.count;
+            for (auto &st : ch.slots) {
+                if (r.pos == r.n) break;
+                st.item = Item(r.u8()); st.quantity = r.u16(); st.wear = r.u16();
+                if (!st.quantity || unsigned(st.item) >= ITEM_COUNT) return false;
+            }
+            return r.ok && r.pos == r.n;
+        }
         return false;
-    auto *saves = arc::sys().saves;
-    uint8_t h[CheckHeader];
-    unsigned size = 0;
-    if (saves->read(restoreName(n), 0, h, sizeof h) != int(sizeof h) ||
-        !inspectCheckpoint(h, n, MAX_IMAGE, size) ||
-        saves->read(restoreName(n), sizeof h, file.bytes, size) != int(size) ||
-        !verifyCheckpoint(h, file.bytes, size) || !decode(file.bytes, size, view))
-        return false;
-    file.size = uint16_t(size);
-    for (unsigned i = size; i < sizeof file.bytes; i++)
-        file.bytes[i] = 0;
-    // Do not touch the restore point even after success, and don't write a single byte before validation.
-    return writeSlot(name(n),file);
+    }
+    return r.pos == r.n;
 }
+
+// Retain the immutable old file until finish(1). Loaded cells shadow disk by
+// location, so a changed cell is written exactly once even after many saves.
+bool stream(Maps &m, const State &hot, Writer *out, State *near, bool all = false) {
+    if (!m.records) return true;
+    unsigned end = m.length - 4;
+    uint8_t block[512];
+    for (unsigned offset = m.records; offset < end;) {
+        unsigned n = end-offset < sizeof block ? end-offset : sizeof block;
+        if (arc::sys().saves->read(name(m.slot), offset, block, n) != int(n)) return false;
+        unsigned start = 0;
+        while (start < n) {
+            unsigned size = block[start];
+            if (size < 8 || size > CellBytes || size > end-offset) return false;
+            if (size > n-start) break;
+            Read r{block+start, int(size), 1};
+            Edit e{int16_t(r.u16()),int16_t(r.u16()),uint8_t(r.u8()),Tile(r.u8())};
+            Tile base = Tile(r.u8());
+            if (!validLayer(e.depth) || e.tile >= TILE_COUNT || base > TILE_COUNT) return false;
+            if (findEdit(hot,e.x,e.y,e.depth) < 0) {
+                if (out && !out->add(block+start,size)) return false;
+                if (near) {
+                    if (all) {
+                        if (!hydrate(*near,r,e,base)) return false;
+                    } else {
+                        int at = m.window.index(e.x,e.y,e.depth);
+                        if (at >= 0) m.window.cells[at] = e.tile;
+                        int dx = e.x-near->x, dy = e.y-near->y;
+                        if (dx < 0) dx = -dx;
+                        if (dy < 0) dy = -dy;
+                        if (e.depth == near->depth && (e.tile == chesttile ? dx+dy <= 1 : dx<=2 && dy<=2))
+                            if (!hydrate(*near,r,e,base)) return false;
+                    }
+                }
+            }
+            start += size;
+            offset += size;
+        }
+    }
+    return true;
+}
+bool pressure(const State &s) {
+    unsigned used = 0, farms = 0;
+    for (auto &ch : s.chests) used += !!ch.anchor;
+    for (auto &p : s.plots) farms += !!p.anchor;
+    return s.count >= MAX_EDITS - 16 || used >= MAX_CHESTS || farms >= MAX_PLOTS - 1;
+}
+}
+const char *name(int n) {
+    static const char *names[] = {"map_a","map_b","map_c"};
+    return n >= 0 && n < 3 ? names[n] : "";
+}
+bool Maps::contains(const char *key) const {
+    unsigned n;
+    return lookup(key,n) == 1;
+}
+bool Maps::exists(int n) const { return contains(name(n)); }
+bool Maps::hasCheckpoint(int n) const { return contains(restoreName(n)); }
+
+bool Maps::loadCells(Game &g) {
+    activeDepth = -1;
+    if (!records) { g.window = nullptr; return true; }
+    window.left = g.s.x - TileWindow::Width/2;
+    window.top = g.s.y - TileWindow::Height/2;
+    window.depth = g.s.depth;
+    for (auto &t : window.cells) t = TILE_COUNT;
+    stage.g.s = g.s;
+    if (!stream(*this,g.s,nullptr,&stage.g.s) || !valid(stage.g.s)) return false;
+    g.s = stage.g.s;
+    activeX = g.s.x; activeY = g.s.y; activeDepth = g.s.depth;
+    g.window = &window;
+    return true;
+}
+bool Maps::select(int n, Game &g) {
+    if (n < 0 || n >= 3) return false;
+    damaged = false;
+    length = records = 0;
+    slot = n;
+    g.start(0x100u + uint32_t(n)*0x10001u);
+    stage.open(g.s.seed);
+    int found = lookup(name(n),length);
+    if (!found) return loadCells(g);
+    auto *api = arc::sys().saves;
+    if (found > 0 && verified(name(n),length,bytes) && api->read(name(n),0,bytes,2)==2) {
+        unsigned size = bytes[0] + 256u*bytes[1];
+        if (size <= MAX_IMAGE && size+6 <= length && api->read(name(n),2,bytes,size)==int(size) &&
+            decodeIntoSession(bytes,size,stage)) {
+            stage.g.s.bedVotes = 0;
+            for (auto index : stage.seatMap)
+                if (index < 4) stage.ids[index] = localroster::key(index);
+            g.s = stage.g.s;
+            g.dirty = false;
+            records = size+6 == length ? 0 : size+2;
+            if (loadCells(g)) return true;
+        }
+    }
+    damaged = true;
+    slot = -1;
+    return false;
+}
+bool Maps::createSeeded(int n, uint64_t seed, Game &g, unsigned generator, bool deathChest) {
+    if ((generator!=2 && generator!=3) || !select(n,g) || length) return false;
+    if (!g.startSeeded(seed,generator)) return false;
+    g.s.recoverOnDeath = deathChest;
+    return save(g);
+}
+bool Maps::commit(const State &source) {
+    if (slot < 0 || damaged || !valid(source)) return false;
+    const auto *api = arc::sys().saves;
+    const char *key = name(slot);
+    if (length && !verified(key,length,bytes)) return false;
+    stage.g.s.bedVotes = 0;
+    localroster::markDiskRoster(stage);
+    bool spill = records || pressure(source);
+    int header = spill ? 0 : encode(stage,bytes,MAX_IMAGE);
+    if (!header) {
+        spill = true;
+        auto &s = stage.g.s;
+        s.count = 0;
+        for (auto &p : s.plots) p = {};
+        for (auto &ch : s.chests) ch = {};
+        header = encode(stage,bytes,MAX_IMAGE);
+        if (!header) return false;
+    }
+    Writer w;
+    if (spill && (!emitCells(w,source) || !stream(*this,source,&w,nullptr))) return false;
+    unsigned prefix = unsigned(header)+2;
+    if (w.used > UINT32_MAX-prefix-4) return false;
+    unsigned total = prefix+w.used+4;
+    if (api->begin(key,total) != 0) return false;
+    uint8_t size[2] = {uint8_t(header),uint8_t(header>>8)};
+    w.sum = slotCrc(key);
+    w.measuring = false;
+    w.used = 0;
+    bool ok = w.add(size,2) && w.add(bytes,header);
+    w.batch = bytes;
+    if (ok && spill) ok = emitCells(w,source) && stream(*this,source,&w,nullptr);
+    if (!w.finish(ok && w.used == total-4)) return false;
+    length = total;
+    records = total == prefix+4 ? 0 : prefix;
+    return true;
+}
+// Only publish a complete snapshot. The scratch room is discarded on failure.
+bool Maps::expand(Session &room) {
+    auto &s = room.g.s;
+    if (records && (!verified(name(slot),length,bytes) || !stream(*this,s,nullptr,&s,true)))
+        return false;
+    return valid(s) && encode(room,bytes,MAX_IMAGE) > 0;
+}
+bool Maps::put(const Session &s) {
+    stage = s;
+    return commit(s.g.s);
+}
+bool Maps::save(const Game &g) {
+    stage.g.s = g.s;
+    stage.players[0].read(g.s);
+    return commit(g.s);
+}
+
+bool Maps::prepare(Game &g) {
+    if (slot < 0) return true;
+    bool moved = activeDepth!=g.s.depth || activeX!=g.s.x || activeY!=g.s.y;
+    if (!pressure(g.s)) {
+        if (!records || !moved) return true;
+        // Reuse cached terrain while the viewport stays inside its margin.
+        bool miss = window.depth != g.s.depth || g.s.x-window.left < 9 ||
+            g.s.x-window.left > TileWindow::Width-10 || g.s.y-window.top < 5 ||
+            g.s.y-window.top > TileWindow::Height-6;
+        for (int dy=-2; !miss && dy<=2; ++dy) for (int dx=-2; dx<=2; ++dx) {
+            int x=g.s.x+dx, y=g.s.y+dy, at=window.index(x,y,g.s.depth);
+            if (at < 0 || window.cells[at]==TILE_COUNT || findEdit(g.s,x,y,g.s.depth)>=0) continue;
+            if (window.cells[at]!=chesttile || dx*dx+dy*dy<=1) miss = true;
+        }
+        if (!miss) { activeX=g.s.x; activeY=g.s.y; return true; }
+        if (loadCells(g)) return true;
+    }
+    // Reserve room for the entire next interaction neighbourhood before
+    // accepting input. Never evict unsaved data on a failed commit.
+    if (!save(g)) return false;
+    g.s = stage.g.s;
+    g.dirty = false;
+    if (!loadCells(g)) { damaged = true; return false; }
+    return true;
+}
+bool Maps::copy(const char *from, const char *to) {
+    unsigned len;
+    if (lookup(from,len)!=1 || !verified(from,len,bytes)) return false;
+    auto *api = arc::sys().saves;
+    if (api->begin(to,len)!=0) return false;
+    for (unsigned offset = 0; offset < len;) {
+        unsigned n = len-offset > MAX_IMAGE ? unsigned(MAX_IMAGE) : len-offset;
+        if (api->read(from,offset,bytes,n)!=int(n) || api->append(bytes,n)!=int(n)) {
+            api->finish(0);
+            return false;
+        }
+        offset += n;
+    }
+    return api->finish(1)==0;
+}
+bool Maps::checkpoint(int n) { return copy(name(n),restoreName(n)); }
+bool Maps::restore(int n) { return copy(restoreName(n),name(n)); }
 } // namespace localmaps

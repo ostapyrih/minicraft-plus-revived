@@ -140,12 +140,12 @@ bool useConstruction(Game &g, Item i) {
         g.finishWear(i, left);
         if (!broken) {
             g.notice = Notice::Chopping;
-            g.tick();
+            g.dirty = true;
             return true;
         }
     }
     g.notice = Notice::Used;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 } // namespace play

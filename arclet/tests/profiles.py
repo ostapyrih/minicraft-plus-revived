@@ -28,8 +28,15 @@ with tempfile.TemporaryDirectory() as tmp:
             assert (unique==2 if profile=='mono' else unique>=10),(profile,unique)
         state=next(saves.glob('*.named'));prior=state.read_bytes();records.append(prior)
         subprocess.run([exe,state],check=True)
-        (work/'open.in').write_text('2 A\n3 -\n5 A\n6 -\n');run(work/'again',9,('8','--input',work/'open.in'));assert state.read_bytes()==prior
-        assert Image.open(work/'again/frame_00008.png').tobytes()==Image.open(files[-1]).tobytes()
+        (work/'open.in').write_text('2 A\n3 -\n5 A\n6 -\n');run(work/'again',9,('8','--input',work/'open.in'))
+        from resume import check_resume
+        check_resume(prior, state.read_bytes(), 9)
+        subprocess.run([exe,state],check=True)
+        control=work/'continuous'
+        control.mkdir()
+        subprocess.run([sim,'--display',profile,'--buttons','core','--frames','50','--saves',control,
+                        '--snap','50','--out',control,'--input',here/'mono.input'],check=True)
+        assert Image.open(work/'again/frame_00008.png').tobytes()==Image.open(control/'frame_00050.png').tobytes()
         print(f'PASS: {profile}, {W}x{H}, {unique} colors in world frame, harvest/craft and resume')
     assert records[0]==records[1], 'different gameplay/save results between profiles'
     print('PASS: identical save bytes from the same input on both profiles.')

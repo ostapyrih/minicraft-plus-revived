@@ -27,13 +27,13 @@ int main() {
     s.players[3].depth = IronCave;
     // Keep movement on a different layer, not with the targeted actor.
     assert(set(g.s, 20, 18, IronCave, hardrock));
-    g.s.turn = 2;
+    g.s.turn = 8;
     assert(set(g.s, 20, 21, Surface, chesttile));
     assert(set(g.s, 21, 20, Surface, stairsup));
     unsigned chest = findEdit(g.s, 20, 21, Surface);
     g.s.chests[0].anchor = chest + 1;
     g.s.chests[0].slots[0] = {Iwood, 6, 0};
-    auto step = [&] { return s.cmd(3, s.players[3].ack + 1, Up); };
+    auto step = [&] { bool ok=s.cmd(3, s.players[3].ack + 1, Up); s.advance(4); return ok; };
     assert(step());
     assert(m.kindClock == 57 && s.players[0].hp == 9 && s.players[3].hp == 10);
     uint8_t raw[MAX_IMAGE];

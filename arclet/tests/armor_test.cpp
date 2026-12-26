@@ -11,7 +11,7 @@ int main() {
     assert(!protectPlayer(g, 1) && g.s.hp == 10 && g.s.armor.points == 29 && g.s.armor.buffer == 1);
     assert(!protectPlayer(g, 4) && g.s.hp == 10 &&
            g.s.armor.points == 29); // invulnerability absorbs repeated contact
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 32; i++)
         g.tick();
     assert(!protectPlayer(g, 1) && g.s.hp == 9 && g.s.armor.points == 28 && !g.s.armor.buffer);
     // Previous fractional damage must not move to next armour. Excess over the final point hits HP.

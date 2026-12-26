@@ -107,6 +107,14 @@ void Client::poll(Game &g) {
             hostCommand(link.sender, link.data, link.size);
         if (step != Nearby)
             return;
+        uint32_t now = arc::sys().core->millis();
+        if (state->lastMs)
+            state->authority.advance(state->clock.elapse(now - state->lastMs));
+        state->lastMs = now;
+        if (now - state->savedMs >= 10000) {
+            state->savedMs = now;
+            if (!store()) { step = Failed; set("Host save failed"); return; }
+        }
         int n = state->pub.next(state->authority, link.data);
         if (n) {
             state->sub.recv(link.data, n);

@@ -20,21 +20,21 @@ def call(name,*args,data=b''):
     reply=json.loads(host.stdout.readline());assert reply is not None,(name,args)
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
-    data=struct.pack('<BBIBB',0xc1,27,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+    data=struct.pack('<BBIBB',0xc1,28,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
 def raw_snapshot(walking=False):
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
-        assert typ==0xc2 and ver==27
+        assert typ==0xc2 and ver==28
         if not i or rev!=v:raw={}
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
     if walking:
-        assert b[0]==28 and b[5:7]==bytes((24,1)) and struct.unpack_from('<I',b,7)[0]==rev
+        assert b[0]==33 and b[5:7]==bytes((29,1)) and struct.unpack_from('<I',b,7)[0]==rev
         return b
-    assert b[0:2]==bytes((24,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert b[0:2]==bytes((29,1)) and struct.unpack_from('<I',b,2)[0]==rev
     return b
 def snap():
     b=raw_snapshot()
@@ -47,8 +47,8 @@ def snap():
     tiles={};
     for _ in range(hits[-1]):
         x,y,z,t=struct.unpack_from('<hhBB',b,pos);pos+=6;tiles[x,y,z]=t
-    slimes=sum(b[pos+10*i+5]==2 for i in range(5))
-    pos+=50;patches=b[pos];pos+=1+14*patches;num=b[pos];pos+=1;chests={}
+    slimes=sum(b[pos+10*i+5]==2 for i in range(16))
+    pos+=160;patches=b[pos];pos+=1+14*patches;num=b[pos];pos+=1;chests={}
     for _ in range(num):
         anchor,stacks=b[pos:pos+2];pos+=2;items={}
         for j in range(stacks):
@@ -70,7 +70,15 @@ try:
         assert first[1:5]==bytes((0x85,0x8b,0x58,0xb8)), first[:7]
         command(1,1,2,3)  # retransmission
         command(1,2,2,4)  # impossible speed
-        assert first==raw_snapshot(True)
+        second=raw_snapshot(True)
+        assert first[1:5]==second[1:5]
+        for image in (first,second):
+            pos=5+23
+            for seat in range(4):
+                assert struct.unpack_from('<I',image,pos+11)[0]==1
+                pos+=15+2*image[5+18]
+                pos+=1+3*image[pos]
+        assert struct.unpack_from('<I',second,15)[0]>struct.unpack_from('<I',first,15)[0]
         print('PASS four independent WASM offsets, duplicate and excessive stride rejected')
         sys.exit(0)
     if check_lamp:

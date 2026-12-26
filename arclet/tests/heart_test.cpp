@@ -33,7 +33,7 @@ int main() {
     assert(top.hearts == 4 && top.hp == 30);
     top.apply(s.g.s);
     assert(protectPlayer(s.g, 99) && s.g.s.hp == 10 && s.g.s.hearts == 4);
-    s.g.s.turn = 15;
+    s.g.s.turn = 119;
     s.g.tick();
     assert(s.g.s.hp == 11);
     puts("PASS individual health ceilings, pickup use, cap/refusal, retry, resume, regen, wire validation.");

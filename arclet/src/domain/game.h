@@ -73,7 +73,28 @@ struct TargetBody {
 struct Game;
 bool useFishingRod(Game &,Item);
 void tickFishing(Game &);
+void advanceVitals(uint32_t turn, uint8_t &stamina, uint8_t &hunger, uint8_t &hp, uint8_t hearts);
+// Rational accumulator: no truncation drift at 20 Hz, 10 Hz or irregular frames.
+struct WorldClock {
+    unsigned fraction = 0;
+    unsigned elapse(unsigned ms) {
+        unsigned units = fraction + (ms % 1000) * 60;
+        fraction = units % 1000;
+        return ms / 1000 * 60 + units / 1000;
+    }
+};
+struct TileWindow {
+    static constexpr int Width = 24, Height = 16;
+    int16_t left = 0, top = 0;
+    int depth = -1;
+    Tile cells[Width * Height];
+    int index(int x, int y, int d) const {
+        return depth == d && unsigned(x-left) < Width && unsigned(y-top) < Height
+                   ? x-left + Width*(y-top) : -1;
+    }
+};
 struct Game {
+    const TileWindow *window = nullptr;
     unsigned activeActor=0;
     TargetBody peers[4]{};
     TargetBody body(unsigned index);

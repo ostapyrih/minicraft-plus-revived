@@ -42,7 +42,7 @@ bool useBow(Game &g) {
     if (!a.equipped || a.equipped > 5)
         return false;
     if (a.shot.life) {
-        g.tick();
+        g.dirty = true;
         return true;
     } // A also advances a previously fired shot.
     auto level = unsigned(a.equipped - 1);
@@ -59,7 +59,7 @@ bool useBow(Game &g) {
     }
     if (s.stamina < 2) {
         g.notice = Notice::RecoveringStamina;
-        g.tick();
+        g.dirty = true;
         return false;
     }
     // Source input consumes one stamina; Player.attack checks one still available.
@@ -70,7 +70,7 @@ bool useBow(Game &g) {
     if (!s.items[item])
         a.equipped = 0;
     g.notice = Notice::ArrowFired;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void tickArrow(Game &g) {

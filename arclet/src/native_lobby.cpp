@@ -22,6 +22,19 @@ bool Client::begin(Game &g, int option) {
     }
     state = new (block) RoomState{};
     state->solo = g.s;
+    if (option == 0) {
+        bool selected = maps && maps->slot >= 0;
+        if (selected) localroster::startHost(maps->stage,g.s,state->authority);
+        if (!selected || !maps->expand(state->authority)) {
+            state->~RoomState();
+            memory->free(state);
+            state = nullptr;
+            set(selected ? "World won't fit room" : "No host world");
+            return false;
+        }
+        diskRev = 0;
+    }
+    g.window = nullptr;
     soloDirty = g.dirty;
     resetView();
     host = option == 0;
@@ -34,11 +47,6 @@ bool Client::begin(Game &g, int option) {
             return false;
         }
         step = Nearby;
-        if (host) {
-            if(!maps || maps->slot<0){step=Failed;set("No host world");return false;}
-            diskRev=0;
-            localroster::startHost(maps->stage,g.s,state->authority);
-        }
         return true;
     }
     bool ok = false;
@@ -73,7 +81,13 @@ bool Client::begin(Game &g, int option) {
 void Client::done(Game &g) {
     if (!wasOnline)
         arc::local::leave(link);
+    if (host && maps && diskRev && !store()) {
+        set("Host save failed");
+        step = Failed;
+        return;
+    }
     g.s = state->solo;
+    g.window = maps && maps->records ? &maps->window : nullptr;
     g.cache.clear();
     g.dirty = soloDirty;
     if (host && maps && maps->slot >= 0 && diskRev)

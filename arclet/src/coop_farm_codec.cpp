@@ -5,7 +5,7 @@ void writePlots(Write &w, const State &s) {
     for (unsigned i = 0; i < MAX_PLOTS; i++)
         if (s.plots[i].anchor)
             used |= 1u << i;
-    w.u8(used);
+    w.u32(used);
     for (const auto &p : s.plots)
         if (p.anchor) {
             w.u8(p.anchor);
@@ -13,7 +13,7 @@ void writePlots(Write &w, const State &s) {
         }
 }
 bool readPlots(Read &r, State &s) {
-    unsigned mask = r.u8();
+    unsigned mask = r.u32();
     for (unsigned i = 0; i < MAX_PLOTS; i++)
         if (mask & (1u << i)) {
             s.plots[i].anchor = r.u8();

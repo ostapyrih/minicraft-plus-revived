@@ -40,6 +40,7 @@ int main() {
         assert(pg.useItem(Iwoodfishingrod));
         set(pg.s, 0, 1, Surface, dirt);
         pg.action();
+        for(int i=0;i<4;i++)pg.tick();
         assert(!pg.s.fishingLine.active && !pg.s.items[Irawfish]);
     }
     puts("PASS independent fishing line, shore-only cast, no extra wear on replay, move cancellation, worn "

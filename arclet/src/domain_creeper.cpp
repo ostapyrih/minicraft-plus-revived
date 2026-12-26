@@ -151,7 +151,7 @@ void tickCreepers(Game &g) {
             if (a.x && *a.depth == m.depth && close(*a.x - m.x, *a.y - m.y, 3))
                 inRange = true;
         }
-        if (!m.kindClock && i >= 0 && dist < 50 * 50 && g.s.turn % 3 == 0) {
+        if (!m.kindClock && i >= 0 && dist < 50 * 50 && (g.s.turn / 4) % 3 == 0) {
             auto a = g.body(i);
             int dx = *a.x - m.x, dy = *a.y - m.y;
             if (mag(dx) + mag(dy) <= 1) {

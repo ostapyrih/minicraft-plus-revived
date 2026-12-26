@@ -1,8 +1,8 @@
 """Non-boss v23 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
 def check_plain_tail(b,pos,slimes):
-    assert b[pos:pos+3]==bytes(3) # no wizard, farm or knight in this route
-    pos+=3
-    assert max(b[pos:pos+5])<=83;pos+=5
+    assert b[pos:pos+6]==bytes(6) # no wizard, farm or knight in this route
+    pos+=6
+    assert max(b[pos:pos+16])<=83;pos+=16
     for _ in range(slimes):
         heading,wander=b[pos:pos+2];assert heading<=8 and wander<=60;pos+=2
     for i in range(6): # two world-owned hostile shots, then four player kits

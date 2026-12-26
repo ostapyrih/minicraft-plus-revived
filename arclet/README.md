@@ -2,11 +2,34 @@
 
 Upstream: [Minicraft+ main at 65420db4](https://github.com/MinicraftPlus/minicraft-plus-revived/tree/65420db46b8a32fdc81182d1eb7468e959051671). The original Java game, artwork, credits and license remain in the fork. This is native C++17 for the Arclet game ABI; **not a Java wrapper or a complete recreation of desktop Minicraft+**.
 
-New seeded worlds can use [optional shared death chests](RECOVERY.md). Existing worlds keep their inventory rules and on-disk format.
+New seeded worlds can use [optional shared death chests](RECOVERY.md).
 
-## Movement compatibility
+## World files and time
 
-Use the same build on all peers and on the WASM server. A directional command carries one to three pixel steps. A zero argument retains the legacy whole-tile command. Snapshot and save body 28 adds four packed sub-tile positions in front of a version 24–27 body. At tile centres the old body can still be emitted. Older saves start centred. Older clients cannot read body 28. Back up saves before downgrading.
+Start a fresh world for this build. The local file format changed during development. Older slots are rejected and left untouched. All peers and the server must use protocol 28. Body versions 29–32 carry world state. Version 33 wraps one of those bodies with four packed pixel offsets. A directional command carries one to three pixel steps. Zero still denotes a whole tile for test and legacy command producers.
+
+The single-player loop accumulates 60 simulation ticks per second of live play from elapsed milliseconds. The 20 FPS display and user commands do not drive the world clock. Nearby advances once on the host. A 10 Hz WASM tick advances the same session by six ticks. The world day lasts 64,800 ticks. The current combat and farming routines run in batches of four. The scheduler comparison covers the clock and day boundaries. Individual AI, vitality and farming rules still need full Java parity.
+
+Each installed local world uses one profile-scoped file through the SDK named saves API. A two-byte little-endian length and session body precede a stream of variable-length cell records and a slot-bound CRC32. Small worlds can keep everything in the body. Under pressure, the writer merges resident changes with old records by location, keeping the prior file until the SDK commits the replacement. Checkpoints include the entire stream. Save time and cache misses still scale with file size. Allow free space for the replacement file.
+
+Mono and Color use the same save data. A 24 by 16 tile window supplies distant visible edits. Detailed interaction data is loaded near the player. The RAM budget includes 192 direct edits, 32 terrain masks, five chests with 27 slots each, 32 plots and 16 active mobs. Terrain, manufactured chests and plots spill to disk. Mobs remain resident. Distant plots outside the working set do not tick. A temporary Run session has no file backing.
+
+Nearby can host a saved world if the entire state fits the working set and a 5,120-byte snapshot. Larger worlds stay local. Joining such a world would require streaming regions for each player. The snapshot limit is independent of local save length. The three local slot names remain unchanged.
+
+Run these from the arclet directory with the matching SDK, Studio simulator and server module.
+
+```sh
+python tests/world_files.py "$SDK" "$SIM"
+python tests/checkpoint_studio.py "$SIM"
+python tests/profiles.py "$SIM"
+python tests/walk_studio.py "$SIM"
+python tests/nearby_studio.py "$SIM"
+python tests/wasm_session.py "$STUDIO" build/minicraft-plus-mono.server.wasm --walk
+python tests/sapling_wasm.py "$STUDIO" build/minicraft-plus-mono.server.wasm
+python tests/parity.py
+```
+
+Earlier version-specific notes below describe their original builds. Use the file and timing rules above for current builds.
 
 ## Gameplay acceptance
 
@@ -38,7 +61,7 @@ With a saved checkout but no Python imaging package, the pinned generated header
 - D-pad: move or turn toward an obstacle. A: harvest/attack, use stairs or a door. B: crafting/bag, or close. Left/right switches tabs, up/down chooses, A crafts/uses.
 - Walk one tile down from spawn, then press A facing the tree until it drops wood. In crafting, choose **plank** to make two planks from one wood. In the bag you can place a plank on open ground in front of you. A workbench takes 10 wood; place it and stand adjacent for pickaxes, swords or a boat.
 - In new maps the stairs two tiles right of spawn lead to iron; a short cleared passage there leads to gold, then a second passage to the gem/lava layer. Walk back along the same stairs. Existing saves are not rewritten. These guaranteed starter paths are a handheld adaptation, not upstream staircase-seed parity. D-pad facing blocked terrain + A mines; a pickaxe is needed for ore. Sky stairs lead to the Air Wizard; defeating it opens the deeper Dungeon route to the Obsidian Knight.
-- Local saves include position/depth, inventory, terrain edits, mobs and RNG. Exiting and restarting reloads them; game IDs/save namespace are shared on both displays. The pre-Color checkpoint's v1 save is migrated, not deleted. These are **not desktop Java saves**.
+- Local saves include position/depth, inventory, terrain edits, mobs and RNG. Exiting and restarting reloads them; game IDs/save namespace are shared on both displays. These are **not desktop Java saves**.
 
 ## Displays / assets
 
@@ -116,7 +139,7 @@ In new worlds, head north from spawn. The hard-rock shell at (0,-6) needs a gem 
 ### Air Wizard (first boss)
 The Sky now hosts one authoritative 2000-HP Air Wizard. Its charge leads into a spiral spark burst; at strictly below half/tenth health the next burst accelerates. An active fight, projectile positions, the defeated flag and the finishing player’s 5–10 Cloud Ore share the same saved revision. Re-entry and retries cannot respawn/reward that kill. Boss resummoning, score/achievements and subsequent bosses are not part of this checkpoint.
 
-Arclet advances four boss subticks per player action, caps the spark pool at six, quantizes movement without a floating-point library, and tracks the acting player rather than running desktop continuous nearest-player AI. Knockback, contact and reward distribution are not full Java parity. `tests/wizard_studio.py` performs a 251-command fight from spawn on both displays using three gem swords and a gem pick (the **only** starting fixture). Restart halfway and after victory. `tests/native_build.py wizard_test` tests phase boundaries and competing seats; `tests/parity.py` includes the actual three-level Java doHurt chain. At this checkpoint the live wire/snapshot schema was 5 (reading schemas 1–4). No live cloud or physical-radio claim.
+Arclet advances four boss subticks per simulation batch, caps the spark pool at six, quantizes movement without a floating-point library, and tracks the acting player rather than running desktop continuous nearest-player AI. Knockback, contact and reward distribution are not full Java parity. `tests/wizard_studio.py` performs a 251-command fight from spawn on both displays using three gem swords and a gem pick (the **only** starting fixture). Restart halfway and after victory. `tests/native_build.py wizard_test` tests phase boundaries and competing seats; `tests/parity.py` includes the actual three-level Java doHurt chain. At this checkpoint the live wire/snapshot schema was 5 (reading schemas 1–4). No live cloud or physical-radio claim.
 
 ### Dungeon (first playable region)
 After defeating the Air Wizard, go down through the three caverns. In a new map, follow the short east passage from the gem-cave landing. Mine the obsidian lock with a pickaxe, use the stairs, and open the obsidian gate. The original source structure grids and DungeonBiome rules generate the gate, walls, lava, walkable obsidian, and rare ornate pools. New landmark edits never overwrite old saves. Structure precedence and per-cell RNG are deterministic handheld choices; dungeon chests, gardens and the complete endgame remain unported; see the later Knight checkpoint below. Existing in-game cloud and radio limitations still apply.
@@ -183,13 +206,13 @@ The surface now has dawn, day, dusk and night. In the first day of a new world n
 ### Local recovery points
 In **Singleplayer → Local worlds**, highlight a slot and press **Right**. “Make checkpoint” copies its latest saved world and inventory into a separate recovery point. Continue playing normally: autosave never overwrites that point. “Restore checkpoint” asks for confirmation before replacing **only the highlighted local world**. Replacing a previous checkpoint also asks first; B cancels. No online world or other slot is involved. Recovery remains available from the slot list even if the primary world cannot be opened.
 
-Checkpoints include the complete serialized world (not just some items), a format version, slot identifier, byte count and CRC32 for accidental damage. Before writing over anything, the game checks the checksum when reading a checkpoint and validates the whole snapshot. A corrupt primary cannot overwrite a valid checkpoint. Neither operation claims off-device backup or protection if the entire storage medium fails. `python arclet/tests/checkpoint_studio.py SIM` verifies through both real SDK profile UIs, including refusing damaged/wrong-slot backup and restoring a damaged disposable primary.
+Checkpoints copy the entire file. The game verifies a slot-bound CRC32 before copying in either direction. A corrupt primary cannot overwrite a valid checkpoint. Neither operation claims off-device backup or protection if the entire storage medium fails. `python arclet/tests/checkpoint_studio.py SIM` verifies through both real SDK profile UIs, including refusing damaged/wrong-slot backup and restoring a damaged disposable primary.
 
 ### Bows and arrows
 
 Make a wood or stone-tier bow at the workbench, or an iron, gold or gem bow at an anvil. The workbench makes three arrows from two wood and two stone. In the bag choose a bow to equip it; close the bag and press A to shoot in the direction you face. While its arrow is in flight, A advances it without spending another arrow. Choose the same bow in the bag to stow it and use A for ordinary interactions again. Each shot uses one arrow and one durability. One point of stamina is spent and one must remain for a normal shot. Fresh spare bows take over when a worn bow of their tier breaks.
 
-Each player has one persisted in-flight arrow, visible to nearby players. The arrow advances on its owner's actions, including movement, not on other players' inputs or on an idle render frame. One impact credits the shooter's inventory, never another actor's. A shot stops at the first mob/wall, on changing layers or after 24 simulation steps. These bounded tile collisions, no friendly fire, and owner-turn flight are handheld adaptations, **not** identical to desktop 60 Hz per-pixel arrow simulation. The Obsidian Knight in its first, armored phase blocks arrows; its broken armor and Air Wizard can be hit.
+Each player has one persisted in-flight arrow, visible to nearby players. The arrow advances on the world clock, including movement, not on other players' inputs or on an idle render frame. One impact credits the shooter's inventory, never another actor's. A shot stops at the first mob/wall, on changing layers or after 24 simulation steps. These bounded tile collisions, no friendly fire, and owner-turn flight are handheld adaptations, **not** identical to desktop 60 Hz per-pixel arrow simulation. The Obsidian Knight in its first, armored phase blocks arrows; its broken armor and Air Wizard can be hit.
 
 - `python arclet/tests/ranged_studio.py SIM`: a bench, crafting materials and a 1-HP slime (no bow, arrows or loot at start); both profiles craft three arrows and their bow, equip, fire, close the app mid-flight and resume to exactly one hit/drop. Final saves match byte for byte.
 - `python arclet/tests/nearby_studio.py SIM --players 4 --bow`: four actual mixed Mono/Color Studio processes; a host with a bow fires, three guests move, the host receives the only loot. This uses Studio's Nearby transport, not physical ESP-NOW.

@@ -22,7 +22,7 @@ int main() {
         s.players[i].x = 10;
     set(g.s, 10, -1, Surface, wallplank);
     set(g.s, 0, -1, Surface, wallplank);
-    auto step = [&](int i) { assert(s.cmd(i, s.players[i].ack + 1, Up)); };
+    auto step = [&](int i) { assert(s.cmd(i, s.players[i].ack + 1, Up)); s.advance(4); };
     step(1);
     assert(g.s.enemyShots[0].life == ShotLife && g.s.enemyShots[0].dy == -1 && m.kindClock == 80);
     uint8_t bytes[MAX_IMAGE];

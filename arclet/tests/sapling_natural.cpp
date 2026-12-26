@@ -25,13 +25,25 @@ int main(int argc, char **args) {
     issue(1, Down);
     for (unsigned i = 0; i < 135; i++)
         issue(2 + i % 2, (i / 2) % 2 ? Left : Right);
+    Publisher pub;
+    uint8_t packet[230];
+    auto step = [&]() {
+        s.advance(6);
+        assert(pub.next(s,packet)>0);
+    };
+    for(int i=0;i<80;i++){step();puts("tick");}
+    while(pub.page){step();puts("tick");}
     assert(s.players[1].x == 0 && s.players[1].y == 2 && plotAt(s.g.s, 0, 2, Surface)->data == 110);
     assert(s.g.tile(0, 2, Surface) == treesapling);
     issue(1, Up);
+    step();
     assert(s.g.tile(0, 2, Surface) == tree && !plotAt(s.g.s, 0, 2, Surface));
-    uint8_t bytes[MAX_IMAGE];
-    int n = encode(s, bytes, MAX_IMAGE);
     auto *f = fopen(args[1], "wb");
-    assert(n && f && fwrite(bytes, n, 1, f));
+    assert(f);
+    for(int i=0;i<2;++i){
+        if(i) step();
+        assert(fwrite(pub.bytes,pub.length,1,f));
+        while(pub.page) step();
+    }
     fclose(f);
 }

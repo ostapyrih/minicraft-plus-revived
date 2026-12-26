@@ -29,6 +29,8 @@ struct Session {
     uint8_t seatMap[4] = {255, 255, 255, 255};
     uint32_t rev = 0;
     void open(uint32_t seed);
+    void advance(unsigned ticks);
+    void bind(unsigned seat);
     bool join(unsigned seat, uint64_t id);
     void leave(unsigned seat);
     bool cmd(unsigned seat, uint32_t seq, Action key, unsigned arg = 0);

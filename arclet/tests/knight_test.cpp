@@ -27,20 +27,24 @@ int main() {
     k.change = 500;
     k.delay = 1;
     k.burst = 0;
-    assert(t.cmd(0, 3, Left) && k.burst && k.fire[0].life);
+    assert(t.cmd(0, 3, Left));
+    t.advance(4);
+    assert(k.burst && k.fire[0].life);
     uint8_t bytes[MAX_IMAGE];
     View v;
     int n = encode(t, bytes, MAX_IMAGE);
     assert(n && decode(bytes, n, v) && v.state.knight.fire[0].life == k.fire[0].life &&
            v.state.knight.burst == k.burst);
-    bytes[n - 57] = 0;
+    bytes[n - 52 - MAX_MOBS] = 0;
     assert(!decode(bytes, n, v));
     n = encode(t, bytes, MAX_IMAGE);
     assert(!decode(bytes, n - 1, v));
     k.stance = Stance::Dash;
     k.dashCool = 0;
     k.delay = k.burst = 0;
-    assert(t.cmd(0, 4, Left) && k.dash);
+    assert(t.cmd(0, 4, Left));
+    t.advance(4);
+    assert(k.dash);
     k.hp = 1;
     t.leave(0);
     assert(k.phase == KnightPhase::Statue && k.hp == 1 && !k.fire[0].life);

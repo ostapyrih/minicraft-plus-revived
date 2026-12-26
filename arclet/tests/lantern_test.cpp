@@ -70,7 +70,7 @@ int main() {
         a.s.depth = IronCave;
         a.s.x = 40;
         a.s.y = 40;
-        a.s.turn = 23;
+        a.s.turn = 95;
         for (int y = 36; y <= 44; y++)
             for (int x = 34; x <= 46; x++)
                 assert(set(a.s, x, y, IronCave, dirt));

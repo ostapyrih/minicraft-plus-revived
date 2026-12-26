@@ -77,7 +77,7 @@ void tickSlimes(Game &g) {
         }
         auto h = Hop{m.kindClock < 10 ? int(m.kindClock) : 9 - int(m.kindClock), xdir[m.slimeHeading],
                      ydir[m.slimeHeading], m.slimeWander};
-        uint32_t ai = g.s.seed ^ (g.s.turn * 0x9e3779b9u) ^ ((i + 1) * 0x85ebca6bu);
+        uint32_t ai = g.s.seed ^ ((g.s.turn / 4) * 0x9e3779b9u) ^ ((i + 1) * 0x85ebca6bu);
         RandomDraw r{&ai, localRoll};
         for (int frame = 0; frame < 4; ++frame) {
             if (*a.depth != m.depth)

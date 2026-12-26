@@ -72,7 +72,7 @@ bool knightPassage(Game &g) {
         return false;
     s.pixelX = s.pixelY = 0;
     s.damage = 0;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 bool knightAt(const Game &g, int x, int y) {
@@ -107,7 +107,7 @@ bool summonKnightStatue(Game &g) {
     }
     --s.items[Iobsidianpoppet]; s.stamina=stamina;
     s.knight=Knight{}; // shared, at room center, full HP, three fresh statue touches.
-    g.notice=Notice::StatueSummoned; g.tick();return true;
+    g.notice=Notice::StatueSummoned; g.dirty = true;return true;
 }
 bool useKnight(Game &g) {
     auto &s = g.s;
@@ -124,13 +124,13 @@ bool useKnight(Game &g) {
         g.notice = effect.remove                           ? Notice::KnightAwake
                    : effect.notice == StatueNotice::Tapped ? Notice::StatueTapped
                                                            : Notice::StatueTouched;
-        g.tick();
+        g.dirty = true;
         return true;
     }
     if (k.phase != KnightPhase::Active)
         return false;
     damageKnight(g, g.meleeDamage(), s.dx, s.dy, false);
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void damageKnight(Game &g, int amount, int dx, int dy, bool arrow) {
@@ -216,13 +216,13 @@ void tickKnight(Game &g) {
                     fireK(s, k, 0, 0);
                 }
             }
-            if (i == 0 && !(s.turn % (k.dash ? 2 : 6)) && dx * dx + dy * dy > 1) {
-                if (dx && (!dy || s.turn % 2))
+            if (i == 0 && !((s.turn / 4) % (k.dash ? 2 : 6)) && dx * dx + dy * dy > 1) {
+                if (dx && (!dy || (s.turn / 4) % 2))
                     stepKnight(g, k.x + signK(dx), k.y);
                 else
                     stepKnight(g, k.x, k.y + signK(dy));
             }
-            if (i == 0 && !(s.turn % 13) && dx * dx + dy * dy == 1) {
+            if (i == 0 && !((s.turn / 4) % 13) && dx * dx + dy * dy == 1) {
                 protectPlayer(g, 2);
                 touched = true;
                 if (k.stance == Stance::Dash)

@@ -93,7 +93,7 @@ bool equipLamp(Game &g, Lamp k) {
         s.archery.equipped = 0;
     }
     g.notice = Notice::Used;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 bool placeOrTakeLamp(Game &g, int x, int y) {
@@ -124,7 +124,7 @@ bool placeOrTakeLamp(Game &g, int x, int y) {
         s.heldLamp = Lamp::None;
     }
     g.notice = Notice::Used;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 } // namespace play

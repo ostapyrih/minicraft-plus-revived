@@ -111,10 +111,10 @@ int main() {
                 }
                 int len = encode(t, bytes, MAX_IMAGE);
                 assert(len &&
-                       bytes[0] == (graves     ? 27
-                                    : trees    ? 26
-                                    : gen == 3 ? 25
-                                               : 24) &&
+                       bytes[0] == (graves     ? RECOVERY_IMAGE
+                                    : trees    ? SAPLING_IMAGE
+                                    : gen == 3 ? VILLAGE_IMAGE
+                                               : BASE_IMAGE) &&
                        decode(bytes, len, view));
                 assert(view.state.recoverOnDeath == graves && view.state.generator == gen &&
                        view.state.fullSeed() == t.g.s.fullSeed());

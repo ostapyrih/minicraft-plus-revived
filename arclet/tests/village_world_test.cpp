@@ -20,7 +20,7 @@ static void identityAndOverlay(){
     assert(g.tile(3,2,Surface)==rock);
     g.starter.ready=false;assert(g.tile(3,2,Surface)==chesttile);
     // All manufactured chests and all normal edit slots occupied: natural loot uses neither.
-    for(int k=0;k<3;k++)assert(placeChest(g,12+k,12));
+    for(int k=0;k<int(MAX_CHESTS);k++)assert(placeChest(g,12+k,12));
     while(s.count<MAX_EDITS)assert(set(s,s.count+111,180,Surface,grass));
     s.x=3;s.y=1;s.dy=1;s.dx=0;
     s.items[Ibook]=UINT16_MAX;auto before=s.villages;
@@ -32,7 +32,7 @@ static void identityAndOverlay(){
 }
 static void codec(Session &s){
     uint8_t bytes[MAX_IMAGE];View v,original;int n=encode(s,bytes,sizeof bytes);
-    assert(n>0&&bytes[0]==25&&bytes[1]==3&&decode(bytes,n,v));
+    assert(n>0&&bytes[0]==VILLAGE_IMAGE&&bytes[1]==3&&decode(bytes,n,v));
     original=v;auto hi=s.g.s.seedHigh;
     assert(v.state.lamps.count==1&&v.state.lamps.entries[0].kind==Lamp::Gold&&v.players[0].heldLamp==Lamp::Wood);
     assert(v.state.fullSeed()==seed&&v.state.generator==3&&v.players[0].items[Ibook]==1);
@@ -46,7 +46,7 @@ static void codec(Session &s){
     bytes[n-3]=128;assert(!decode(bytes,n,v)); // invent an 8th chest
     assert(!memcmp(&v.state.villages,&original.state.villages,sizeof v.state.villages));
     for(unsigned gen:{1u,2u,4u}){bytes[1]=gen;assert(!decode(bytes,n,v));}
-    bytes[1]=3;for(unsigned schema:{21,22,23,24,26}){bytes[0]=schema;assert(!decode(bytes,n,v));}
+    bytes[1]=3;for(unsigned schema:{21,22,23,24,26,29,31}){bytes[0]=schema;assert(!decode(bytes,n,v));}
     s.g.s.generator=2;assert(!valid(s.g.s)&&!encode(s,bytes,sizeof bytes));
     s.g.s.generator=3;s.g.s.villages.taken[7][7]=99;
     assert(!valid(s.g.s)&&!encode(s,bytes,sizeof bytes));s.g.s.villages.taken[7][7]=0;

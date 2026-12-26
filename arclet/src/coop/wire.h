@@ -4,17 +4,17 @@ namespace coop {
 // Wire format is explicit little-endian, not object layout. A snapshot holds one
 // revision of shared edits, entities and four inventories, no account IDs.
 enum {
-    BASE_IMAGE = 24,  // Canonical body for generator 1/2: no village bytes.
-    VILLAGE_IMAGE = 25, // Generator 3 without a growing sapling.
-    SAPLING_IMAGE = 26, // Any generator with a live sapling plot.
-    RECOVERY_IMAGE = 27,
-    WALK_IMAGE = 28, // wraps a canonical body with four packed offsets
-    WIRE = 27,          // Current command/page protocol; not necessarily the image body byte.
+    BASE_IMAGE = 29,  // Canonical body for generator 1/2: no village bytes.
+    VILLAGE_IMAGE = 30, // Generator 3 without a growing sapling.
+    SAPLING_IMAGE = 31, // Any generator with a live sapling plot.
+    RECOVERY_IMAGE = 32,
+    WALK_IMAGE = 33, // wraps a canonical body with four packed offsets
+    WIRE = 28,          // Current command/page protocol; not necessarily the image body byte.
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,
     KEEP_IMAGE = 3584,  // historical fixed disk-slot payload capacity for Keep bodies through 26
-    MAX_IMAGE = 4094,
+    MAX_IMAGE = 5120,
     MAX_PAGE = (MAX_IMAGE + CHUNK - 1) / CHUNK
 };
 static_assert(MAX_PAGE < 32, "snapshot page bitmask");
@@ -66,6 +66,8 @@ struct View {
     bool forSeat(unsigned seat, State &out) const;
 };
 int encode(const Session &t, uint8_t *out, int limit);
+// Disk loading uses a freshly opened, disposable session to avoid a stack-sized View.
+bool decodeIntoSession(const uint8_t *, int, Session &);
 bool decode(const uint8_t *p, int size, View &out);
 int commandPacket(uint8_t *p, uint32_t seq, Action a, uint8_t arg);
 bool applyPacket(Session &s, unsigned actualSeat, const uint8_t *p, int n);

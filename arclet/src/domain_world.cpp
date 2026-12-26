@@ -10,6 +10,10 @@ Tile Game::tile(int x, int y, int d) {
     int lamp=lampAt(s.lamps,x,y,d);if(lamp>=0)return lampTile(s.lamps.entries[lamp].kind);
     int i = findEdit(s, x, y, d);
     if(i>=0)return s.edits[i].tile;
+    if (window) {
+        int at = window->index(x,y,d);
+        if (at >= 0 && window->cells[at] != TILE_COUNT) return window->cells[at];
+    }
     if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}
     if(s.layout==1){auto b=starter.atSeed(s.seed,x,y,d);if(b!=TILE_COUNT)return b;}
     if((s.generator==2 || s.generator==3) && s.layout==1 && d==Dungeon){

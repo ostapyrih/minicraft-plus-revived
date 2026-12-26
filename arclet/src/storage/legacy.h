@@ -11,8 +11,8 @@ struct V1State {
     int8_t dx, dy;
     uint8_t depth, hp;
     uint16_t items[22], count;
-    Edit edits[MAX_EDITS];
-    OldMob mobs[MAX_MOBS];
+    Edit edits[192];
+    OldMob mobs[5];
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps;
 };
@@ -25,8 +25,8 @@ struct V2State {
     int8_t dx, dy;
     uint8_t depth, hp;
     uint16_t items[22], count;
-    Edit edits[MAX_EDITS];
-    V2Mob mobs[MAX_MOBS];
+    Edit edits[192];
+    V2Mob mobs[5];
     int16_t hitX, hitY;
     uint8_t hitD, damage, steps, hunger, stamina;
 };

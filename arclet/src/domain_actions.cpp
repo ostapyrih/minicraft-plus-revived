@@ -38,8 +38,6 @@ bool Game::walk(int dx, int dy) {
         }
     }
     dirty = true;
-    // Keep survival time in units of tile travel, including blocked attempts.
-    if (!(s.steps & 15)) tick();
     return moved;
 }
 
@@ -58,7 +56,7 @@ bool Game::move(int dx, int dy) {
         collectAtFeet(*this);
         s.damage = 0;
     }
-    tick();
+    dirty = true;
     return ok;
 }
 
@@ -85,14 +83,14 @@ bool Game::takeStairs(Tile t, int x, int y) {
              : d == Sky   ? Notice::ReachedSky
              : d          ? Notice::Underground
                           : Notice::Surface;
-    tick();
+    dirty = true;
     return true;
 }
 
 bool Game::action() {
-    if(s.fishingLine.active){notice=Notice::LineOut;tick();return true;}
+    if(s.fishingLine.active){notice=Notice::LineOut;dirty = true;return true;}
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
-    if(collectFrom(*this,s.x,s.y)||collectFrom(*this,x,y)){tick();return true;}
+    if(collectFrom(*this,s.x,s.y)||collectFrom(*this,x,y)){dirty = true;return true;}
     if(s.heldLamp!=Lamp::None || lampAt(s.lamps,x,y,d)>=0) return placeOrTakeLamp(*this,x,y);
     if((s.bedVotes & (1u<<activeActor)) || tile(x,y,d)==whitebedtile)return useBed(*this);
     if (s.archery.equipped)
@@ -117,7 +115,7 @@ bool Game::action() {
         hurtDoor(true, data);
         if (!set(s, x, y, d, wood ? (data ? opendoor : door) : (data ? openobsidiandoor : obsidiandoor)))
             return false;
-        tick();
+        dirty = true;
         return true;
     }
     if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation || t==enchanterstation) {
@@ -128,7 +126,7 @@ bool Game::action() {
         auto axe = best(rules::Axe);
         if (axe != ITEM_COUNT && !s.stamina) {
             notice = Notice::RecoveringStamina;
-            tick();
+            dirty = true;
             return false;
         }
         return axe != ITEM_COUNT && useConstruction(*this,axe);

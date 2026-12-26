@@ -6,7 +6,7 @@ namespace play {
 struct State;
 struct Game;
 enum Item : uint8_t;
-constexpr unsigned MAX_PLOTS = 8;
+constexpr unsigned MAX_PLOTS = 32;
 struct Plot {
     uint8_t anchor = 0;
     uint16_t data = 0;

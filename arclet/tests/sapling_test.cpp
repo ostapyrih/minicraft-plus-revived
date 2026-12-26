@@ -64,7 +64,9 @@ void tests() {
     s.g.s.plots[0].data = 110;
     assert(s.cmd(2, 1, Left) && s.g.tile(0, 1, Surface) == treesapling);
     assert(s.cmd(3, 1, Right) && s.g.tile(0, 1, Surface) == treesapling);
-    assert(s.cmd(1, 2, Up) && s.g.tile(0, 1, Surface) == tree && !s.g.s.plots[0].anchor);
+    assert(s.cmd(1, 2, Up));
+    s.advance(4);
+    assert(s.g.tile(0, 1, Surface) == tree && !s.g.s.plots[0].anchor);
     uint8_t bytes[MAX_IMAGE];
     int n = encode(s, bytes, sizeof bytes);
     View v;

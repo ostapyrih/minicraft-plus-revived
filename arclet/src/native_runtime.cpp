@@ -20,10 +20,21 @@ int handheld::run(const ArcSys *sys) {
     game.start();
     network.maps = &maps;
     game.dirty = false;
+    play::WorldClock clock;
+    uint32_t previous = sys->core->millis();
     unsigned idle = 0;
     bool firstFrame = true;
     while (arc::running()) {
         arc::nextFrame();
+        uint32_t now = sys->core->millis(), elapsed = now - previous;
+        previous = now;
+        if (screen.mode == 0 && network.step == coop::Client::Solo) {
+            if (!maps.prepare(game)) {
+                screen.info("World file error", handheld::Screen::Pause);
+                continue;
+            }
+            for (unsigned n = clock.elapse(elapsed); n; --n) game.tick();
+        }
         network.poll(game);
         if (network.step == coop::Client::Failed)
             screen.mode = 4;
@@ -37,7 +48,7 @@ int handheld::run(const ArcSys *sys) {
             sys->core->log("[minicraft] first frame drawn");
             firstFrame = false;
         }
-        if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && ++idle >= 20) {
+        if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && ++idle >= 200) {
             if (maps.save(game))
                 game.dirty = false;
             else

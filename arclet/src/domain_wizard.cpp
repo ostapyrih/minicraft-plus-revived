@@ -62,7 +62,7 @@ static void applyWizardDamage(Wizard &w, int damage, int dx, int dy) {
 }
 bool strikeWizard(Game &g) {
     damageWizard(g, g.meleeDamage(), g.s.dx, g.s.dy);
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void damageWizard(Game &g, int amount, int dx, int dy) {
@@ -101,7 +101,7 @@ void tickWizard(Game &g) {
         } else {
             int dx = s.x - w.x, dy = s.y - w.y;
             int64_t d2 = int64_t(dx) * dx + int64_t(dy) * dy;
-            if (i == 0 && s.turn % 12 == 0 && d2 < 4) {
+            if (i == 0 && (s.turn / 4) % 12 == 0 && d2 < 4) {
                 int x = w.x - sign(dx), y = w.y - sign(dy);
                 if (x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 && !g.mob(x, y) &&
                     g.tile(x, y, Sky) == cloud) {

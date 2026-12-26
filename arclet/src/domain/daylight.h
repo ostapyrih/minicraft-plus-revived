@@ -11,9 +11,8 @@ struct Daylight {
     bool pastFirst = false;
     DayPhase phase = DayPhase::Morning;
 };
-// One handheld day is 360 simulation turns; opening menus, rendering or reconnecting does not move time.
-constexpr unsigned TurnsPerDay = 360;
 constexpr unsigned DesktopDayTicks = 64800;
+constexpr unsigned TurnsPerDay = DesktopDayTicks;
 void setDayTime(Daylight &, int);
 Daylight dayAt(uint32_t worldTurn);
 const char *dayLabel(DayPhase);

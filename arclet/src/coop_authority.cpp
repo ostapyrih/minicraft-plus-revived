@@ -106,6 +106,45 @@ void Session::leave(unsigned seat) {
     }
 }
 
+void Session::bind(unsigned seat) {
+    auto &p = players[seatMap[seat]];
+    p.apply(g.s);
+    g.otherHallPlayers=false;
+    for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
+    g.activeActor=seatMap[seat];
+    for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY};
+    }
+}
+
+// Exactly one shared world update per tick, independent of packet count.
+void Session::advance(unsigned ticks) {
+    if (!ticks || rev == UINT32_MAX) return;
+    unsigned seat = 0;
+    while (seat < 4 && seatMap[seat] >= 4) ++seat;
+    if (seat == 4) return;
+    bind(seat);
+    for (unsigned i = 0; i < ticks; ++i) {
+        g.tick();
+        for (auto index : seatMap) if (index < 4 && index != g.activeActor) {
+            auto &p = players[index];
+            advanceVitals(g.s.turn, p.stamina, p.hunger, p.hp, p.hearts);
+            if (g.s.turn % 4 || (!p.fishingLine.active && !p.archery.shot.life)) continue;
+            auto &primary = players[g.activeActor];
+            primary.read(g.s);
+            p.apply(g.s);
+            tickFishing(g);
+            tickArrow(g);
+            p.read(g.s);
+            primary.apply(g.s);
+        }
+    }
+    players[seatMap[seat]].read(g.s);
+    for (auto &peer : g.peers) peer = {};
+    g.activeActor = 0;
+    ++rev;
+}
+
 bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Withdraw ||
         (key <= Down ? arg > 3 : key == Craft   ? arg >= unsigned(NR)
@@ -115,13 +154,7 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     auto &p = players[seatMap[seat]];
     if (seq != p.ack + 1u)
         return false;
-    p.apply(g.s);
-    g.otherHallPlayers=false;
-    for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
-    g.activeActor=seatMap[seat];
-    for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY};
-    }
+    bind(seat);
     if(key!=Use)cancelRest(g,g.activeActor);
     switch (key) {
     case Left:

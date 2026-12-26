@@ -31,7 +31,7 @@ bool shearInFront(Game &g) {
         return false;
     m->kind = ClippedSheep;
     g.notice = Notice::Sheared;
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void grazeSheep(Game &g, Mob &m) {

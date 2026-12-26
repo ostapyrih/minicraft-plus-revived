@@ -14,7 +14,7 @@ int main() {
     assert(canSpawnHostile(g.s, 0, 0));
     assert(g.tile(0, 1, Surface) == grass);
     g.s.items[Itorch] = 1;
-    g.s.turn--;
+    // Placing a torch does not advance the clock.
     assert(g.useItem(Itorch));
     assert(!canSpawnHostile(g.s, 3, 4));
     assert(canSpawnHostile(g.s, 4, 4));

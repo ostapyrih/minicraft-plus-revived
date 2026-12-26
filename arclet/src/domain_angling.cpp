@@ -90,7 +90,7 @@ bool useFishingRod(Game &g, Item item) {
         s.fishingLine = {};
         g.notice = Notice::RodBroken;
     }
-    g.tick();
+    g.dirty = true;
     return true;
 }
 void tickFishing(Game &g) {

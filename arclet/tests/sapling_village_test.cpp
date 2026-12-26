@@ -34,6 +34,7 @@ int main() {
     int n = encode(room, bytes, MAX_IMAGE);
     assert(n && bytes[0] == VILLAGE_IMAGE && bytes[1] == 3 && decode(bytes, n, v));
     doIt(Place, Iacorn);
+    room.advance(4);
     int ix = findEdit(g.s, 0, 1, Surface);
     assert(ix >= 0 && g.s.edits[ix].tile == treesapling);
     n = encode(room, bytes, MAX_IMAGE);
