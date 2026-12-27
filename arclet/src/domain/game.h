@@ -110,6 +110,7 @@ struct Game {
     uint16_t earned[4]{};
     void award(Award a) { earned[activeActor] |= 1u << unsigned(a); }
     const TileWindow *window = nullptr;
+    const TileWindow *sharedWindows = nullptr;
     bool fileBacked = false;
     // Uncommitted live time on each floor. Sleep skips do not count.
     uint32_t liveTicks[KnightHall+1]{};

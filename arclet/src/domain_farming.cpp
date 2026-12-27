@@ -169,57 +169,78 @@ bool harvestCrop(Game &g, int x, int y) {
     g.dirty = true;
     return true;
 }
-void tickPlots(Game &g) {
-    auto &s = g.s;
-    unsigned live = 0;
-    for (const auto &p : s.plots)
-        if (p.anchor)
-            ++live;
-    if (!live)
+int sampledTile(int playerPixel, unsigned draw) {
+    int pixel=playerPixel+int(draw)-ChunkAddress::Side;
+    return pixel/16-(pixel%16<0);
+}
+
+void tickPlotAt(Game &g, int x, int y, int depth) {
+    auto &s=g.s;
+    auto *plot=findPlot(s,x,y,depth);
+    if (!plot) return;
+    auto &p=*plot;
+    auto &e = s.edits[p.anchor - 1];
+    if (e.tile == treesapling) {
+        auto z = tickSapling(p.data, p.data == 110 && saplingOccupied(g, e.x, e.y, e.depth));
+        e.tile = z.tile;
+        if (e.tile == treesapling) p.data = z.age;
+        else p = {};
         return;
-    unsigned pick = (s.turn / 4) % live;
-    for (auto &p : s.plots)
-        if (p.anchor && pick-- == 0) {
-            auto &e = s.edits[p.anchor - 1];
-            if (e.tile == treesapling) {
-                auto z = tickSapling(p.data, p.data == 110 && saplingOccupied(g, e.x, e.y, e.depth));
-                e.tile = z.tile;
-                if (e.tile == treesapling) p.data = z.age;
-                else p = {};
-                return;
+    }
+    GrowingConditions c;
+    for (int dy = -4; dy <= 4 && !c.wet; dy++)
+        for (int dx = -4; dx <= 4; dx++)
+            if (g.tile(e.x + dx, e.y + dy, e.depth) == water) {
+                c.wet = true;
+                break;
             }
-            GrowingConditions c;
-            for (int dy = -4; dy <= 4 && !c.wet; dy++)
-                for (int dx = -4; dx <= 4; dx++)
-                    if (g.tile(e.x + dx, e.y + dy, e.depth) == water) {
-                        c.wet = true;
-                        break;
-                    }
-            if (isCrop(e.tile)) {
-                unsigned b = 0;
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        if (!dx && !dy)
-                            continue;
-                        if (auto *n = plotAt(s, e.x + dx, e.y + dy, e.depth)) {
-                            if(s.edits[n->anchor - 1].tile == treesapling) continue;
-                            c.fields |= 1u << b;
-                            if (n->data & 7)
-                                c.moist |= 1u << b;
-                            if (s.edits[n->anchor - 1].tile == e.tile)
-                                c.sameCrop |= 1u << b;
-                        }
-                        ++b;
-                    }
+    if (isCrop(e.tile)) {
+        unsigned b = 0;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!dx && !dy)
+                    continue;
+                if (auto *n = plotAt(s, e.x + dx, e.y + dy, e.depth)) {
+                    if(s.edits[n->anchor - 1].tile == treesapling) continue;
+                    c.fields |= 1u << b;
+                    if (n->data & 7)
+                        c.moist |= 1u << b;
+                    if (s.edits[n->anchor - 1].tile == e.tile)
+                        c.sameCrop |= 1u << b;
+                }
+                ++b;
             }
-            RandomDraw rng{&s, gameRoll};
-            auto z = isCrop(e.tile) ? cropTick(p.data, c, rng) : plainFieldTick(p.data, c.wet, rng);
-            p.data = z.data;
-            if (z.dirt) {
-                e.tile = dirt;
-                p = {};
-            }
-            return;
+    }
+    RandomDraw rng{&s, gameRoll};
+    auto z = isCrop(e.tile) ? cropTick(p.data, c, rng) : plainFieldTick(p.data, c.wet, rng);
+    p.data = z.data;
+    if (z.dirt) {
+        e.tile = dirt;
+        p = {};
+    }
+}
+
+// Level.tick samples offsets in pixels, not in tiles. Derive a separate
+// repeatable stream so cache residency cannot perturb combat/drop RNG.
+void tickPlots(Game &g) {
+    bool any=false;
+    for (auto &p:g.s.plots) if (p.anchor) { any=true; break; }
+    if (!any) return;
+    for (unsigned index=0;index<4;++index) {
+        auto body=g.body(index);
+        if (!body.x) continue;
+        int px=*body.x*16+8+(body.pixelX ? *body.pixelX : 0);
+        int py=*body.y*16+8+(body.pixelY ? *body.pixelY : 0);
+        uint32_t sample=world::mix(g.s.seed ^ g.s.turn,px,py,index);
+        auto draw=[&]() {
+            sample=sample*1664525u+1013904223u;
+            return sample>>25;
+        };
+        for (int i=0;i<10;++i) {
+            int x=sampledTile(px,draw());
+            int y=sampledTile(py,draw());
+            tickPlotAt(g,x,y,*body.depth);
         }
+    }
 }
 } // namespace play

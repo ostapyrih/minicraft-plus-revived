@@ -14,6 +14,13 @@ Tile Game::tile(int x, int y, int d) {
         int at = window->index(x,y,d);
         if (at >= 0 && window->cells[at] != TILE_COUNT) return window->cells[at];
     }
+    if (sharedWindows) {
+        for (unsigned i=0;i<4;i++) {
+            const auto &v=sharedWindows[i];
+            int at=v.index(x,y,d);
+            if (at>=0 && v.cells[at]!=TILE_COUNT) return v.cells[at];
+        }
+    }
     if(s.patches.count){auto t=patchedTile(s.patches,x,y,d);if(t!=TILE_COUNT)return t;}
     if(s.layout==1){auto b=starter.atSeed(s.seed,x,y,d);if(b!=TILE_COUNT)return b;}
     if((s.generator==2 || s.generator==3) && s.layout==1 && d==Dungeon){

@@ -35,7 +35,8 @@ for display in ('mono','color'):
         with Image.open(d/f'frame_{n:05d}.png') as im:
             assert im.size==((128,64) if display=='mono' else (320,240))
             rgb=im.convert('RGB')
-            assert len(set(rgb.getdata()))==2 if display=='mono' else len(set(rgb.getdata()))>=2
+            colors=rgb.getcolors(maxcolors=rgb.width*rgb.height)
+            assert len(colors)==2 if display=='mono' else len(colors)>=2
             assert rgb.tobytes() not in captures,(display,name)
             captures.add(rgb.tobytes())
     print(display,len(captures),'distinct controller screens')

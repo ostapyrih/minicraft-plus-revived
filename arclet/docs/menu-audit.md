@@ -21,3 +21,9 @@ The pinned Java screens and the Arclet interface differ. This is a source invent
 | Display, Menu, RelPos | SDK drawing, native navigation state. | Framework helpers rather than separate destinations. |
 
 Run `python tests/menu_audit.py SIMULATOR EMPTY_OUTPUT_DIRECTORY` to enumerate the Java screens and capture both display profiles. The script checks resolution, panel color counts and distinct frames. It does not infer a match from a screenshot or a matching class name.
+
+## Verification record
+
+The Studio controller pass covered home, local slots, seed entry, death rule, play, crafting, bag, pause, multiplayer, Nearby, online, temporary practice, invitation entry and checkpoint on both profiles. Mono rendered at 128 by 64 with two colors. Color rendered at 320 by 240. The play view uses different tile scale and the menus use the same English labels. The inventory includes helper classes. There are 36 Java source classes in the screen directory, not 36 playable screens.
+
+The separate Mono ESP32-S3 QEMU check covered installed solo play, HOME and reopening the slot. Both launches exited cleanly. The game task had 2,820 bytes minimum stack headroom. It did not test a physical panel or the radio. Studio loopback, WASM and local SDK award delivery are separate checks.

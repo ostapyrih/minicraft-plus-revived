@@ -6,7 +6,7 @@ namespace play {
 struct State;
 struct Game;
 enum Item : uint8_t;
-constexpr unsigned MAX_PLOTS = 32;
+constexpr unsigned MAX_PLOTS = 84;
 struct Plot {
     uint8_t anchor = 0;
     uint16_t data = 0;
@@ -38,6 +38,8 @@ bool saplingOccupied(Game &, int x, int y, int depth);
 bool validPlots(const State &);
 bool useFarmItem(Game &, Item, int x, int y);
 bool harvestCrop(Game &, int x, int y);
+int sampledTile(int playerPixel, unsigned draw);
+void tickPlotAt(Game &,int x,int y,int depth);
 void tickPlots(Game &);
 const Plot *plotAt(const State &, int x, int y, int depth);
 } // namespace play

@@ -238,10 +238,17 @@ bool stream(Maps &m, const State &hot, Writer *out, State *near, Session *room =
                         int at=window.index(e.x,e.y,e.depth);
                         if (at<0) return;
                         window.cells[at]=e.tile;
+                        // One detailed chest per peer. The other chests remain
+                        // visible and solid through the tile window.
+                        if (room && e.tile==chesttile) {
+                            if (e.x==actor.x+actor.dx && e.y==actor.y+actor.dy) interact=true;
+                            return;
+                        }
                         int dx=e.x-actor.x, dy=e.y-actor.y;
                         if (dx<0) dx=-dx;
                         if (dy<0) dy=-dy;
-                        if (e.tile==chesttile ? dx+dy<=1 : dx<=2 && dy<=2) interact=true;
+                        int range=hasPlot(e.tile) ? 4 : 2;
+                        if (e.tile==chesttile ? dx+dy<=1 : dx<=range && dy<=range) interact=true;
                     };
                     if (room) {
                         for (auto index : room->seatMap)
@@ -372,6 +379,8 @@ bool Maps::commit(Game &game, const Session *room) {
 bool Maps::loadRoom(Session &room, TileWindow *regions) {
     room.regions = records ? regions : nullptr;
     room.g.window = nullptr;
+    room.g.sharedWindows = room.regions;
+    for (unsigned i=0;i<4;++i) regions[i].depth=-1;
     if (!records) return true;
     for (auto index : room.seatMap) if (index<4) {
         auto &v=regions[index];
@@ -414,10 +423,12 @@ bool Maps::prepare(Game &g) {
         bool miss = window.depth != g.s.depth || g.s.x-window.left < 9 ||
             g.s.x-window.left > TileWindow::Width-10 || g.s.y-window.top < 5 ||
             g.s.y-window.top > TileWindow::Height-6;
-        for (int dy=-2; !miss && dy<=2; ++dy) for (int dx=-2; dx<=2; ++dx) {
+        for (int dy=-4; !miss && dy<=4; ++dy) for (int dx=-4; dx<=4; ++dx) {
             int x=g.s.x+dx, y=g.s.y+dy, at=window.index(x,y,g.s.depth);
             if (at < 0 || window.cells[at]==TILE_COUNT || findEdit(g.s,x,y,g.s.depth)>=0) continue;
-            if (window.cells[at]!=chesttile || dx*dx+dy*dy<=1) miss = true;
+            auto tile=window.cells[at];
+            if (tile==chesttile ? dx*dx+dy*dy<=1 : hasPlot(tile) || (dx>=-2 && dx<=2 && dy>=-2 && dy<=2))
+                miss = true;
         }
         if (!miss) { activeX=g.s.x; activeY=g.s.y; return true; }
         if (loadCells(g)) return true;

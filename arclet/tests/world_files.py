@@ -1,4 +1,5 @@
 """Run with SDK directory and Studio simulator path. Uses temporary profile saves."""
+import argparse
 import struct
 import subprocess
 import sys
@@ -6,7 +7,12 @@ import tempfile
 from pathlib import Path
 from native_build import source_args, SRC
 
-sdk, sim = (Path(arg).resolve() for arg in sys.argv[1:])
+parser=argparse.ArgumentParser()
+parser.add_argument('sdk',type=Path)
+parser.add_argument('simulator',type=Path)
+parser.add_argument('--nearby',action='store_true')
+args=parser.parse_args()
+sdk,sim=args.sdk.resolve(),args.simulator.resolve()
 with tempfile.TemporaryDirectory() as work:
     root = Path(work)
     exe = root / 'world'
@@ -47,3 +53,5 @@ with tempfile.TemporaryDirectory() as work:
                 else:
                     assert data == history[attempt-1]
         print('PASS identical Mono and Color after two cold opens, moving =', moving)
+    if args.nearby:
+        subprocess.run([sys.executable, SRC.parent/'tests/nearby_studio.py', sim, '--paged', original],check=True)

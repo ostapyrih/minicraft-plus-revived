@@ -75,6 +75,7 @@ void Game::tick() {
     dirty = true;
     expireRestAtDawn(*this);
     advanceVitals(s.turn, s.stamina, s.hunger, s.hp, s.hearts);
+    tickPlots(*this);
     // Existing combat integrators consume four simulation ticks per call.
     if (s.turn % 4) return;
     s.armor.invuln=s.armor.invuln>4?s.armor.invuln-4:0;
@@ -118,7 +119,6 @@ void Game::tick() {
     tickCreepers(*this);
     tickWizard(*this);
     tickKnight(*this);
-    tickPlots(*this);
     if ((s.turn / 4) % 3)
         return;
     for (auto &m : s.mobs) {

@@ -12,24 +12,39 @@ def statement(file, prefix):
 manager = 'level/ChunkManager.java'
 program = '''import java.util.Scanner;
 class ChunkReference {
-    SIZE
+    static class ChunkManager { CONSTANT }
+    static final int CHUNK_SIZE=ChunkManager.CHUNK_SIZE;
+    static class Player { int x,y; }
+    static class Draw {
+        int value;
+        int nextInt(int bound){if(bound!=128)throw new AssertionError();return value++%bound;}
+    }
     public static void main(String[] args) {
         Scanner input = new Scanner(System.in);
         while(input.hasNextInt()) {
             int tileX=input.nextInt(),tileY=input.nextInt(),hurtTime=input.nextInt();
             int ticks=input.nextInt(), x=tileX,y=tileY;
+            Player player=new Player();
+            player.x=x*16+hurtTime;player.y=y*16+15-hurtTime;
+            Draw random=new Draw();
+            random.value=ticks;
+            SAMPLE_X
+            SAMPLE_Y
             ADDRESS
             INDEX
             for(int i=0;i<ticks;i++){HURT}
-            System.out.println(cX+" "+cY+" "+index+" "+hurtTime);
+            System.out.println(cX+" "+cY+" "+index+" "+hurtTime+" "+xt+" "+yt);
         }
     }
-}'''.replace('SIZE',statement(manager,'public static final int CHUNK_SIZE')) \
+}'''.replace('CONSTANT',statement(manager,'public static final int CHUNK_SIZE')) \
     .replace('ADDRESS',statement(manager,'int cX = Math.floorDiv(tileX')) \
     .replace('INDEX',statement(manager,'int index = Math.floorMod(tileX')) \
     .replace('HURT',statement('entity/mob/Mob.java','if (hurtTime > 0) hurtTime--;'))
+program = program.replace('SAMPLE_X',statement('level/Level.java','int xt = (random.nextInt(ChunkManager.CHUNK_SIZE')) \
+                 .replace('SAMPLE_Y',statement('level/Level.java','int yt = (random.nextInt(ChunkManager.CHUNK_SIZE'))
 coords = (-32000,-129,-128,-65,-64,-63,-1,0,1,63,64,65,127,128,32000)
 cases = [f'{x} {y} {h} {n}' for x in coords for y in coords for h in (0,1,10) for n in (0,1,4,10,600)]
+cases.extend(f"{x} {y} {h} {n}" for x,y in [(-65,64),(0,-1)] for h in range(16) for n in range(128))
 data = '\n'.join(cases)+'\n'
 with tempfile.TemporaryDirectory() as work:
     root = Path(work)
@@ -47,7 +62,8 @@ int main(){
         Mob m{};
         m.hurtTime=h;
         advanceDistant(m,n);
-        std::cout<<key.x<<" "<<key.y<<" "<<key.index<<" "<<int(m.hurtTime)<<std::endl;
+        std::cout<<key.x<<" "<<key.y<<" "<<key.index<<" "<<int(m.hurtTime)
+                 <<" "<<sampledTile(x*16+h,n%128)<<" "<<sampledTile(y*16+15-h,(n+1)%128)<<std::endl;
     }
 }''')
     exe=root/'chunks'
@@ -56,4 +72,4 @@ int main(){
     assert len(actual)==len(expected)==len(cases)
     for row,a,b in zip(cases,expected,actual):
         assert a==b,(row,a,b)
-    print('PASS',len(cases),'Java chunk address, local index and hurt timer comparisons')
+    print('PASS',len(cases),'Java chunk address, local index, tile selection and hurt timer comparisons')

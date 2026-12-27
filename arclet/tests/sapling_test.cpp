@@ -29,13 +29,13 @@ void tests() {
     assert(!set(g.s, 0, 1, Surface, rock) && valid(g.s));
     auto m = g.s.mobs[0];
     g.s.mobs[0] = {0, 1, Surface, 0, 2};
-    tickPlots(g);
+    tickPlotAt(g,0,1,Surface);
     assert(p.data == 110 && g.tile(0, 1, Surface) == treesapling);
     g.s.mobs[0].depth = IronCave;
-    tickPlots(g);
+    tickPlotAt(g,0,1,Surface);
     assert(!p.anchor && g.tile(0, 1, Surface) == tree);
     g.s.mobs[0] = m;
-    // All eight plot anchors are shared with food production: never silently evict a crop.
+    // All resident plot anchors are shared with food production: never silently evict a crop.
     g.start(256);
     for (unsigned i = 0; i < MAX_PLOTS; i++) {
         assert(set(g.s, 6 + i, 3, Surface, wheatcrop));
@@ -65,7 +65,7 @@ void tests() {
     assert(s.cmd(2, 1, Left) && s.g.tile(0, 1, Surface) == treesapling);
     assert(s.cmd(3, 1, Right) && s.g.tile(0, 1, Surface) == treesapling);
     assert(s.cmd(1, 2, Up));
-    s.advance(4);
+    for (int i=0;i<60 && s.g.s.plots[0].anchor;++i) s.advance(1);
     assert(s.g.tile(0, 1, Surface) == tree && !s.g.s.plots[0].anchor);
     uint8_t bytes[MAX_IMAGE];
     int n = encode(s, bytes, sizeof bytes);

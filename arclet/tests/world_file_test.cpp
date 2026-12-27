@@ -112,6 +112,25 @@ int main(int argc, char **argv) {
     woken->hp=0;
     g.s.x=0;assert(m.prepare(g));
     g.s.x=-12*64;assert(m.prepare(g) && !g.mob(g.s.x-1,3));
+    // A dense active neighbourhood must survive the wide plot codec and
+    // file eviction. Idle time on a different floor leaves every age intact.
+    assert(m.select(1,g));
+    for (int y=-4;y<=4;y++) for (int x=-4;x<=4;x++) {
+        assert(set(g.s,x,y,0,treesapling));
+        auto index=g.s.count;
+        g.s.plots[index-1]={uint8_t(index),1};
+    }
+    assert(m.save(g) && m.select(1,g));
+    assert(plotAt(g.s,4,4,0)->data==1);
+    g.s.depth=IronCave;
+    for(int tick=0;tick<60;++tick) g.tick();
+    for(auto &plot:g.s.plots) if(plot.anchor)assert(plot.data==1);
+    g.s.depth=Surface;
+    g.tick();
+    int total=0;
+    for(auto &plot:g.s.plots) if(plot.anchor)total+=plot.data;
+    assert(total==81+10);
+    disk.erase("map_b");
     TileWindow regions[4];
     assert(m.select(1,g));
     for (int i=0;i<MAX_EDITS-16;++i) assert(set(g.s,i,4,0,floorplank));
@@ -149,6 +168,7 @@ int main(int argc, char **argv) {
     for (int i=0;i<4;i++) {
         assert(room.join((i+1)%4,100+i));
         room.players[i].x=-550+i*310;
+        room.players[i].dy=-1;
     }
     assert(m.put(room,regions));
     Publisher pub;
@@ -172,7 +192,7 @@ int main(int argc, char **argv) {
         assert(client.s.x==room.players[room.seatMap[seat]].x);
         assert(client.tile(client.s.x+7,1,0)==floorplank);
         assert(client.tile(client.s.x+8,1,0)==wallplank);
-        client.s.dy=-1;
+        assert(client.s.dy==-1);
         auto *ch=facingChest(client.s);
         assert(ch && countInChest(*ch,Iwood)==unsigned(client.s.x+601));
     }

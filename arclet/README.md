@@ -6,20 +6,29 @@ New seeded worlds can use [optional shared death chests](RECOVERY.md).
 
 ## World files and time
 
-Start a fresh world for this build. The local file format changed during development. Older slots are rejected and left untouched. All peers and the server must use protocol 28. Body versions 29–32 carry world state. Version 33 wraps one of those bodies with four packed pixel offsets. A directional command carries one to three pixel steps. Zero still denotes a whole tile for test and legacy command producers.
+Start a fresh world for this build. The local file format changed during development. Older slots are rejected and left untouched. All peers and the server must use protocol 29. Body versions 29–32 carry world state. Version 33 wraps one of those bodies with four packed pixel offsets. A directional command carries one to three pixel steps. Zero still denotes a whole tile for test and legacy command producers.
 
-The single-player loop accumulates 60 simulation ticks per second of live play from elapsed milliseconds. The 20 FPS display and user commands do not drive the world clock. Nearby advances once on the host. A 10 Hz WASM tick advances the same session by six ticks. The world day lasts 64,800 ticks. The current combat and farming routines run in batches of four. The scheduler comparison covers the clock and day boundaries. Individual AI, vitality and farming rules still need full Java parity.
+The single-player loop accumulates 60 simulation ticks per second of live play from elapsed milliseconds. The 20 FPS display and user commands do not drive the world clock. Nearby advances once on the host. A 10 Hz WASM tick advances the same session by six ticks. The world day lasts 64,800 ticks. Combat still advances in batches of four ticks. Farm and sapling updates now use ten pixel-offset samples per player on each live tick. The scheduler comparison covers the clock and day boundaries. Individual AI, vitality and farming rules still need full Java parity.
 
 Each installed local world uses one profile-scoped file through the SDK named saves API. A two-byte little-endian length and session body precede a stream of variable-length cell records and a slot-bound CRC32. Small worlds can keep everything in the body. Under pressure, the writer merges resident changes with old records by location, keeping the prior file until the SDK commits the replacement. Checkpoints include the entire stream. Save time and cache misses still scale with file size. Allow free space for the replacement file.
 
-Mono and Color use the same save data. A 24 by 16 tile window supplies distant visible edits. Detailed interaction data is loaded near the player. The RAM budget includes 192 direct edits, 32 terrain masks, five chests with 27 slots each, 32 plots and 16 active mobs. Terrain, manufactured chests and plots spill to disk. Mobs remain resident. Distant plots outside the working set do not tick. A temporary Run session has no file backing.
+Mono and Color share the same world data. A 24 by 16 tile window supplies the visible edits. The RAM working set holds 192 direct edits, 32 terrain masks, five detailed chests, 84 plots and 16 active mobs. A temporary Run session has no file backing.
 
-Nearby can host a saved world if the entire state fits the working set and a 5,120-byte snapshot. Larger worlds stay local. Joining such a world would require streaming regions for each player. The snapshot limit is independent of local save length. The three local slot names remain unchanged.
+Distant mobs use signed 64 by 64 chunk coordinates and a local tile index in the same file. On a committed page change, nearby mobs return to available slots and distant mobs move to disk. A lit creeper stays active. Hurt and skeleton cooldowns advance by the accumulated live time on each occupied floor. Distant pathfinding, random wandering and combat are not simulated on disk. Farm sampling follows the Java coordinate calculation for matching draws. The native random sequence remains independent. Map reads still scan a sequential stream.
+
+Nearby hosts load the union of the players' interaction areas. A complete world no longer has to fit in a network snapshot. Region frames carry the 20 by 12 visible slice for each connected character, including across chunk boundaries. Actor data, resident mobs and all slices share one revision. Guests wait for the full frame before switching. Very dense disjoint interaction areas can still exhaust the shared working set. Online WASM rooms supply generated terrain through the same protocol and remain temporary. They do not acquire a console's local saves.
+
+## Achievements and menus
+
+The SDK infers the awards service from the 14 declarations in game.json. Only the local player's earned flags reach the platform API. The platform owns persistence and synchronization. A file import does not unlock awards. Clothing, lava and demolition events still lack matching gameplay hooks. See the [Java screen comparison](docs/menu-audit.md) for missing screens, including the in-game achievement list.
 
 Run these from the arclet directory with the matching SDK, Studio simulator and server module.
 
 ```sh
-python tests/world_files.py "$SDK" "$SIM"
+python tests/chunk_pairs.py
+python tests/achievement_pairs.py
+python tests/world_files.py "$SDK" "$SIM" --nearby
+python tests/menu_audit.py "$SIM" "$(mktemp -d)"
 python tests/checkpoint_studio.py "$SIM"
 python tests/profiles.py "$SIM"
 python tests/walk_studio.py "$SIM"
