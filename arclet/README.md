@@ -20,7 +20,9 @@ Nearby hosts load the union of the players' interaction areas. A complete world 
 
 ## Achievements and menus
 
-The SDK infers the awards service from the 14 declarations in game.json. Only the local player's earned flags reach the platform API. The platform owns persistence and synchronization. A file import does not unlock awards. Clothing, lava and demolition events still lack matching gameplay hooks. See the [Java screen comparison](docs/menu-audit.md) for missing screens, including the in-game achievement list.
+The SDK infers the awards service from the 14 declarations in game.json. Only the local player's earned flags reach the platform API. The platform owns persistence and synchronization. A file import does not unlock awards. Clothing, lava and demolition events still lack matching gameplay hooks. See the [Java screen comparison](docs/menu-audit.md) for the remaining gaps. The in-game list shows unlocks recorded on this profile since the viewer was added. It cannot query previous or remote platform progress.
+
+Open Settings from the main menu or pause to toggle coordinates and choose a solo autosave interval of 10 or 30 seconds at 20 fps. Press B then Left in the world to pause. Save world writes a persistent solo world without leaving. Confirm leaving with A or cancel with B. Help covers controls and the first crafting steps.
 
 Run these from the arclet directory with the matching SDK, Studio simulator and server module.
 

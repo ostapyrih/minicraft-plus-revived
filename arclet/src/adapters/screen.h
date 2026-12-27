@@ -18,7 +18,14 @@ struct Screen {
     void chestInput(bool, bool, bool, bool);
     bool mono = true;
     int cell = 8;
-    enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore, WorldSeed, DeathChoice, Temporary };
+    enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore, WorldSeed, DeathChoice, Temporary,
+           Settings, Awards, Help, Controls, Guide, ConfirmLeave, ConfirmQuit };
+    int origin=Home, originRow=0;
+    bool quit=false;
+    uint8_t preferences=0;
+    uint16_t unlocked=0;
+    static const char *awardTitle(int row);
+    void leaveWorld();
     bool hostingSlot = false, loadedWorld = false;
     int backupSlot = 0;
     bool deathChestChoice=false;

@@ -26,6 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert a.tobytes()==small.resize(panel,Image.Resampling.NEAREST).tobytes()
             unique=len(set(im.convert('RGB').getdata()))
             assert (unique==2 if profile=='mono' else unique>=10),(profile,unique)
+        assert (saves/(b"award_history".hex()+".named")).read_bytes()==(3).to_bytes(2,"little")
         state=(saves/(b'map_a'.hex()+'.named'));prior=state.read_bytes();records.append(prior)
         for key in (b'#ach-woodcutter',b'#ach-planks'):
             assert (saves/(key.hex()+'.named')).read_bytes()==(1).to_bytes(4,'little')

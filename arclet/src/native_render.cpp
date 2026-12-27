@@ -121,16 +121,17 @@ void Screen::palette(const ArcSys *sys) {
 }
 
 const char *Screen::label(int page, int i) {
-    static const char *home[] = {"Singleplayer", "Multiplayer"};
+    static const char *home[] = {"Singleplayer", "Multiplayer", "Settings", "Achievements", "Help", "Quit"};
     static const char *multi[] = {"Online", "Nearby (ESP-NOW)"};
     static const char *near[] = {"Host a local map", "Join a nearby game"};
     static const char *online[] = {"My online worlds", "Create online world", "Join an invitation",
                                    "Temporary practice"};
     static const char *tests[] = {"Create private room", "Join by room code", "Resume last room"};
-    static const char *pause[] = {"Return to game", "Save and leave"};
+    static const char *pause[] = {"Return to game", "Save and leave", "Save world", "Settings", "Achievements"};
     switch (page) {
     case Home:
         return home[i];
+    case Help: return i ? "First steps" : "Controls";
     case Multi:
         return multi[i];
     case Near:
@@ -150,13 +151,53 @@ const char *Screen::label(int page, int i) {
 void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
+    if (mode==ConfirmLeave || mode==ConfirmQuit) {
+        const char *question=mode==ConfirmQuit ? "Quit to console?" :
+            network.playing ? "Leave session?" : maps.slot<0 ? "Discard this run?" : "Save and leave?";
+        ui.label({2,3,W-4,8},"CONFIRM");
+        ui.button({2,H/2-7,W-4,14},question,true);
+        ui.softkeys({0,H-8,W,8},"A:yes","B:cancel");
+        return;
+    }
+    if (mode==Controls || mode==Guide) {
+        static const char *keys[]={"D-pad  Walk / face","A  Use / attack","B  Craft / close","Right  Bag in craft","Left  Pause in craft"};
+        static const char *steps[]={"Face a tree.","Press A to chop.","B opens crafting.","Make planks.","Use them in the bag."};
+        ui.label({1,1,W-2,8},mode==Controls ? "CONTROLS" : "FIRST STEPS");
+        for (int i=0;i<5;i++)
+            ui.label({2,11+i*(mono?9:17),W-4,8},mode==Controls ? keys[i] : steps[i]);
+        ui.softkeys({0,H-8,W,8},"","B:back");
+        return;
+    }
+    if (mode==Awards) {
+        char line[32];
+        snprintf(line,sizeof line,"ACHIEVEMENTS %d/%d",selection+1,count());
+        ui.label({1,1,W-2,8},line);
+        const char *name=awardTitle(selection);
+        int width=mono?20:25;
+        int n=__builtin_strlen(name), split=n;
+        if (n>width) {
+            split=width;
+            while (split>0 && name[split]!=' ') --split;
+            if (!split) split=width;
+        }
+        snprintf(line,sizeof line,"%.*s",split,name);
+        ui.label({2,H/2-15,W-4,8},line);
+        if (split<n) ui.label({2,H/2-6,W-4,8},name+split+(name[split]==' '));
+        ui.button({2,H/2+5,W-4,12},(unlocked & (1u<<selection))?"Earned here":"Not recorded here",true);
+        ui.softkeys({0,H-8,W,8},"Up/down","B:back");
+        return;
+    }
     if (mode == Temporary) {
         ui.label({1, 1, W - 2, 7}, "SAVES UNAVAILABLE");
         ui.label({1, 17, W - 2, 8}, "Play without saving?");
         ui.softkeys({0, H - 8, W, 8}, "A:play", "B:back");
         return;
     }
-    const char *title = mode == Home         ? "MINICRAFT+"
+    const char *title = mode == Settings ? "SETTINGS"
+                        : mode == Help ? "HELP"
+                        : mode == Info && returnTo==Pause ? "PAUSED"
+                        : mode == Info && returnTo==Settings ? "SETTINGS"
+                        : mode == Home         ? "MINICRAFT+"
                         : mode == DeathChoice ? "ON DEATH"
                         : mode == WorldSeed  ? (chosenGenerator==3 ? "V3: VILLAGES" : "V2: SEEDED WORLD")
                         : mode == Slots      ? "LOCAL WORLDS"
@@ -205,10 +246,22 @@ void Screen::menuDraw() {
         ui.softkeys({0, H - 8, W, 8}, "A:join", "B:back");
         return;
     }
-    int first = selection < 3 ? 0 : selection - 2;
-    for (int i = first; i < count() && i < first + 3; i++) {
+    const bool showRoom = mode == Pause && network.playing && network.wasOnline;
+    int rows = mono ? (showRoom ? 3 : 4) : 5;
+    int first=selection<rows ? 0 : selection-rows+1;
+    if (count()>rows) {
+        char counter[26];
+        snprintf(counter,sizeof counter,"%d/%d",selection+1,count());
+        ui.label({W-25,1,25,8},counter);
+    }
+    for (int i = first; i < count() && i < first + rows; i++) {
         char txt[30];
-        if (mode == Slots)
+        if (mode==Settings)
+            snprintf(txt,sizeof txt,"%s",i ? ((preferences&2)?"Autosave 30s":"Autosave 10s")
+                                             : ((preferences&1)?"Coordinates on":"Coordinates off"));
+        else if (mode == Pause && i==1 && network.playing)
+            snprintf(txt,sizeof txt,"Leave session");
+        else if (mode == Slots)
             snprintf(txt, sizeof txt, "Local %d: %s", i + 1, maps.exists(i) ? "Continue" : "Create");
         else if (mode == Pause && i == 1 && maps.slot < 0 && network.step == coop::Client::Solo)
             snprintf(txt, sizeof txt, "Leave without saving");
@@ -219,7 +272,7 @@ void Screen::menuDraw() {
     if(mode==Slots && (!maps.exists(selection) || !hostingSlot))ui.label({1,H-15,W-1,7},!maps.exists(selection)?(maps.hasCheckpoint(selection)?"< Seed  > Restore":"< V2   Villages V3 >"):"> Checkpoint");
     if (mode == TestRooms)
         ui.label({1, H - 15, W - 1, 7}, "No online save");
-    if (mode == Pause && network.playing && network.wasOnline)
+    if (showRoom)
         ui.label({1, H - 15, W - 1, 7}, network.room);
     ui.softkeys({0, H - 8, W, 8}, "A:select", mode == Home ? "" : "B:back");
 }
@@ -423,6 +476,8 @@ void Screen::draw() {
         if(s.hearts)snprintf(hud,sizeof hud,"HP:%u/%u L:%d",unsigned(s.hp),healthCeiling(s.hearts),elevation(s.depth));
         if(s.armor.rank)snprintf(hud,sizeof hud,"HP:%u AR:%u L:%d",unsigned(s.hp),unsigned(s.armor.points),elevation(s.depth));
         if(s.depth==Surface)snprintf(hud,sizeof hud,"HP:%u/%u %s %lu",unsigned(s.hp),healthCeiling(s.hearts),dayLabel(dayAt(s.turn).phase),1ul+s.turn/TurnsPerDay);
+        if (preferences&1)
+            snprintf(hud,sizeof hud,"HP%u %d,%d",unsigned(s.hp),int(s.x),int(s.y));
         if(s.depth==Dungeon && s.x==(s.seed&1?4:12)&&s.y==(s.seed&1?-6:2)&&game.tile(s.x,s.y,Dungeon)==openobsidiandoor)
             snprintf(hud,sizeof hud,"Face north; A: hall");
         if(s.depth==KnightHall&&s.x==0&&s.y==3)snprintf(hud,sizeof hud,"Face south; A: exit");

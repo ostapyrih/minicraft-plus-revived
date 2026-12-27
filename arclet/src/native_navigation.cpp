@@ -4,6 +4,9 @@
 namespace handheld {
 int Screen::count() const {
     switch (mode) {
+    case Home: return 6;
+    case Pause: return 5;
+    case Awards: return int(Award::Count);
     case Slots:
     case TestRooms:
         return 3;
@@ -33,8 +36,47 @@ void Screen::startConnection(int choice) {
         mode = 4;
 }
 
+void Screen::leaveWorld() {
+    if (network.step != coop::Client::Solo) {
+        network.stop(game);
+        page(network.step == coop::Client::Solo ? Home : 4);
+    } else {
+        if (maps.slot >= 0 && game.dirty && !maps.save(game)) {
+            info("Save failed", Pause);
+            return;
+        }
+        game.dirty = false;
+        loadedWorld = false;
+        page(Home);
+    }
+}
+
 void Screen::menuInput(bool u, bool d, bool l, bool r) {
     bool a = arc::pressed(ARC_BTN_A), b = arc::pressed(ARC_BTN_B);
+    if (mode==ConfirmLeave || mode==ConfirmQuit) {
+        if (b) {
+            bool quitting=mode==ConfirmQuit;
+            page(quitting ? Home : Pause);
+            selection=quitting ? 5 : 1;
+        } else if (a) {
+            if (mode==ConfirmQuit) quit=true;
+            else leaveWorld();
+        }
+        return;
+    }
+    if (mode==Guide || mode==Controls) {
+        if (a || b) { int row=mode==Guide; page(Help); selection=row; }
+        return;
+    }
+    if (mode==Settings || mode==Awards || mode==Help) {
+        if (b) { page(origin); selection=originRow; return; }
+        if (u || d) selection=(selection+count()+(d?1:-1))%count();
+        if (mode==Settings && (a || l || r)) {
+            preferences ^= 1u<<selection;
+            if (!arc::saveWrite("preferences",preferences)) info("Session setting only",Settings);
+        } else if (mode==Help && a) page(selection ? Guide : Controls);
+        return;
+    }
     if (mode == Temporary) {
         if (b) page(Home);
         else if (a) {
@@ -143,8 +185,11 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         return;
     switch (mode) {
     case Home:
-        if (selection)
-            page(Multi);
+        if (selection>=2) {
+            origin=Home;
+            originRow=selection;
+            page(selection==2 ? Settings : selection==3 ? Awards : selection==4 ? Help : ConfirmQuit);
+        } else if (selection) page(Multi);
         else {
             hostingSlot = false;
             // USB Run has no named save volume. Never treat a read error as an empty slot.
@@ -211,17 +256,16 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(0);
             break;
         }
-        if (network.step != coop::Client::Solo) {
-            network.stop(game);
-            page(network.step == coop::Client::Solo ? Home : 4);
+        if (selection==1) page(ConfirmLeave);
+        else if (selection==2) {
+            if (network.step!=coop::Client::Solo) info("Host saves the world",Pause);
+            else if (maps.slot<0) info("Temporary world",Pause);
+            else if (!maps.save(game)) info("Save failed",Pause);
+            else { game.dirty=false; info("World saved",Pause); }
         } else {
-            if (maps.slot >= 0 && game.dirty && !maps.save(game)) {
-                info("Save failed", Pause);
-                break;
-            }
-            game.dirty = false;
-            loadedWorld = false;
-            page(Home);
+            origin=Pause;
+            originRow=selection;
+            page(selection==3 ? Settings : Awards);
         }
         break;
     }
