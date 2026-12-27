@@ -81,6 +81,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
             return false;
         }
         s.damage = impact.data;
+        if (wood && impact.replace>=0) award(Award::woodcutter);
         static const Item dropItem[] = {Iapple, Iwood, Iacorn, Istone, Icoal};
         for (int i = 0; i < impact.nd; i++) {
             auto e = impact.drops[i];
@@ -97,6 +98,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
             return false;
         }
         s.damage = impact.data;
+        if (impact.gemAchievement) award(Award::find_gem);
         give(s, t == ironore ? Iironore : t == goldore ? Igoldore : t == lapis ? Ilapis : Igem, impact.drop);
         notice = impact.replace >= 0 ? Notice::MinedOre : Notice::Mining;
     }

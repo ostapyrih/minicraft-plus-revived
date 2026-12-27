@@ -26,10 +26,11 @@ int main(int argc, char **args) {
     for (unsigned i = 0; i < 135; i++)
         issue(2 + i % 2, (i / 2) % 2 ? Left : Right);
     Publisher pub;
+    TileWindow regions[4];
     uint8_t packet[230];
     auto step = [&]() {
         s.advance(6);
-        assert(pub.next(s,packet)>0);
+        assert(pub.nextWorld(s,regions,packet)>0);
     };
     for(int i=0;i<80;i++){step();puts("tick");}
     while(pub.page){step();puts("tick");}

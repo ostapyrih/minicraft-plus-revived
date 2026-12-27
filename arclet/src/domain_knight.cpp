@@ -157,6 +157,7 @@ void damageKnight(Game &g, int amount, int dx, int dy, bool arrow) {
         k.hp = 0;
         give(s, Ishard, 15 + random(s, 11));
         give(s, Iobsidianheart, 1);
+        g.award(Award::obsidianknight);
         g.notice = Notice::KnightBeaten;
     } else
         g.notice = Notice::KnightHit;

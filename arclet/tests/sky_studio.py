@@ -10,7 +10,7 @@ def play(d,profile,keys):
     for i,k in enumerate(keys,1):rows.extend((f'{3*i} {k}',f'{3*i+1} -'))
     path.write_text('\n'.join(rows)+'\n')
     subprocess.run([sim,'--display',profile,'--frames',str(len(keys)*3+5),'--saves',d,'--input',path],check=True)
-    file=next(d.glob('*.named'));s=file.read_bytes()[2:]
+    file=(d/(b'map_a'.hex()+'.named'));s=file.read_bytes()[2:]
     return file,(int.from_bytes(s[23:25],'little',signed=True),int.from_bytes(s[25:27],'little',signed=True),s[29])
 with tempfile.TemporaryDirectory() as w:
     for profile in ('mono','color'):

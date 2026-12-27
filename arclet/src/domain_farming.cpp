@@ -112,6 +112,7 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
             return false;
         s.edits[p->anchor - 1].tile = item == Ipotato ? potatocrop : wheatcrop;
         --s.items[item];
+        if (item==Iwheatseeds) g.award(Award::plant_seed);
         g.notice = Notice::Planted;
         g.dirty = true;
         return true;

@@ -74,6 +74,8 @@ bool Game::takeStairs(Tile t, int x, int y) {
         return false;
     }
     s.depth = d;
+    if (d==GemCave) award(Award::lowest_caves);
+    if (d==Dungeon) award(Award::obsidian_dungeon);
     s.pixelX = s.pixelY = 0;
     s.x = x;
     s.y = y;

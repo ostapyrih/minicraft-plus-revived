@@ -330,7 +330,18 @@ int writeRegions(const Session &s, uint8_t *bytes) {
 }
 
 bool acceptFrame(const uint8_t *bytes, int total, uint32_t rev, View &view,
-                 TileWindow *window, unsigned seat) {
+                 TileWindow *window, unsigned seat, uint16_t *earned) {
+    uint16_t awards[4]{};
+    if (bytes[0]==35) {
+        if (total<10) return false;
+        Read flags{bytes,9,1};
+        for (auto &a : awards) {
+            a=flags.u16();
+            if (a >= (1u<<unsigned(Award::Count))) return false;
+        }
+        bytes+=9;
+        total-=9;
+    }
     Read r{bytes,total};
     const uint8_t *slices[4]{};
     unsigned mask=0;
@@ -363,6 +374,7 @@ bool acceptFrame(const uint8_t *bytes, int total, uint32_t rev, View &view,
         if (actors!=mask) return false;
     }
     if (!decode(body,length,view)) return false;
+    for (int i=0;i<4;i++) earned[i]=awards[i];
     if (!window) return true;
     window->depth=-1;
     unsigned index=seat<4 ? view.map[seat] : 255;
@@ -381,10 +393,42 @@ bool acceptFrame(const uint8_t *bytes, int total, uint32_t rev, View &view,
 }
 }
 
+// Import-free online rooms own generated terrain. Capture the visible
+// parts of the chunks once per revision, never halfway through a frame.
+int Publisher::nextWorld(Session &s, TileWindow (&regions)[4], uint8_t *p) {
+    if (page || s.rev==rev) return next(s,p);
+    for (auto index : s.seatMap) if (index<4) {
+        const auto &a=s.players[index];
+        auto &v=regions[index];
+        v.left=a.x-TileWindow::Width/2;
+        v.top=a.y-TileWindow::Height/2;
+        v.depth=a.depth;
+        for (int y=a.y-SliceHeight/2;y<a.y+SliceHeight/2;++y)
+            for (int x=a.x-SliceWidth/2;x<a.x+SliceWidth/2;++x)
+                v.cells[v.index(x,y,a.depth)]=s.g.tile(x,y,a.depth);
+    }
+    auto *previous=s.regions;
+    s.regions=regions;
+    int count=next(s,p);
+    s.regions=previous;
+    return count;
+}
+
 int Publisher::next(const Session &s, uint8_t *p) {
     if (!page && s.rev != rev) {
-        int prefix=s.regions ? writeRegions(s,bytes) : 0;
-        if (s.regions && !prefix) return 0;
+        int prefix=0;
+        for (auto flags : s.g.earned) if (flags) {
+            Write events{bytes,9};
+            events.u8(35);
+            for (auto value : s.g.earned) events.u16(value);
+            prefix=events.n;
+            break;
+        }
+        if (s.regions) {
+            int n=writeRegions(s,bytes+prefix);
+            if (!n) return 0;
+            prefix+=n;
+        }
         length=encode(s,bytes+prefix,MAX_IMAGE);
         if (length) length+=prefix;
         rev = length ? s.rev : 0;
@@ -428,7 +472,7 @@ bool Subscriber::recv(const uint8_t *p, int n, TileWindow *window, unsigned seat
     mask |= 1u << pg;
     if (mask != (1u << ((total + CHUNK - 1) / CHUNK)) - 1u)
         return false;
-    if (!acceptFrame(bytes,total,rev,view,window,seat)) {
+    if (!acceptFrame(bytes,total,rev,view,window,seat,earned)) {
         mask = 0;
         return false;
     }

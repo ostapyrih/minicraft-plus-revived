@@ -100,7 +100,15 @@ struct TileWindow {
                    ? x-left + Width*(y-top) : -1;
     }
 };
+// These bit positions travel only in live session frames. The SDK owns the
+// persistent profile ledger, so opening somebody else's map awards nothing.
+enum class Award : uint8_t {
+    woodcutter, planks, benchmarking, doors, upgrade, boat, plant_seed,
+    bow, fish, find_gem, lowest_caves, obsidian_dungeon, airwizard, obsidianknight, Count
+};
 struct Game {
+    uint16_t earned[4]{};
+    void award(Award a) { earned[activeActor] |= 1u << unsigned(a); }
     const TileWindow *window = nullptr;
     bool fileBacked = false;
     // Uncommitted live time on each floor. Sleep skips do not count.

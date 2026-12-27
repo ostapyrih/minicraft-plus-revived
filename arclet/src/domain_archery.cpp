@@ -69,6 +69,7 @@ bool useBow(Game &g) {
     a.shot = {s.x * 16 + 8, s.y * 16 + 8, s.dx, s.dy, s.depth, uint8_t(level), ShotLife};
     if (!s.items[item])
         a.equipped = 0;
+    g.award(Award::bow);
     g.notice = Notice::ArrowFired;
     g.dirty = true;
     return true;

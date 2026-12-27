@@ -21,7 +21,9 @@ def call(name,*args,data=b''):
     return reply[0],bytes.fromhex(reply[1])
 def command(seat,seq,a,arg=0):
     data=struct.pack('<BBIBB',0xc1,29,seq,a,arg);call('arc_event',2,seat,len(data),data=data)
+awards=(0,)*4
 def raw_snapshot(walking=False):
+    global awards,regions
     raw={}; total=rev=0
     for _ in range(32):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
@@ -31,6 +33,21 @@ def raw_snapshot(walking=False):
         rev,total=v,t;raw[i]=p[9:]
         if sum(map(len,raw.values()))==t:break
     b=b''.join(raw[i] for i in sorted(raw));assert len(b)==total
+    awards=(0,)*4
+    if b[0]==35:
+        awards=struct.unpack_from('<4H',b,1)
+        b=b[9:]
+    assert b[0]==34
+    mask=b[1]
+    regions={}
+    b=b[2:]
+    for i in range(4):
+        if mask & (1<<i):
+            x,y,z=struct.unpack_from('<hhB',b)
+            cells=b[5:245]
+            assert len(cells)==240
+            regions[i]=(x,y,z,cells)
+            b=b[245:]
     if walking:
         assert b[0]==33 and b[5:7]==bytes((29,1)) and struct.unpack_from('<I',b,7)[0]==rev
         return b
@@ -146,10 +163,15 @@ try:
         for n in range(2,6):command(0,n,5)
         command(1,2,5);command(1,2,5)
         ps,ts,_=snap();assert ts[0,2,0]==0 and ps[0][3][0]==0 and ps[1][3][0]>=1
+        assert awards==(0,1,0,0),awards
+        assert set(regions)==set(range(4))
+        for x,y,z,cells in regions.values():
+            assert z==0 and cells[20*(2-y)-x]==0, 'harvest missing in player chunk'
         wood=ps[1][3][0]
         call('arc_event',4,1,0);assert call('arc_accept',101,1,data=b'\0')[0]==1
         call('arc_event',1,1,8,data=struct.pack('<Q',101))
         command(1,3,6,2);ps,ts,_=snap();assert ps[1][2]==3 and ps[1][3][9]==2 and ps[1][3][0]==wood-1
+        assert awards==(0,2,0,0),awards
         print('PASS: actual Studio WASM host; 4 authenticated fixture identities, shared edit, independent loot, duplicate retry, rejoin and craft.')
 
 finally:

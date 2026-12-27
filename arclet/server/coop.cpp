@@ -3,9 +3,10 @@
 #include "generated_domain.inc"
 static coop::Session realm;
 static coop::Publisher snapshots;
+static play::TileWindow regions[4];
 ARC_SESSION_INIT(unsigned n) {
  if(!n||n>coop::MAX_PLAYERS)return 0;
- realm.open(0x100);return 1;
+ realm.open(0x100);snapshots.page=0;snapshots.rev=0;return 1;
 }
 ARC_SESSION_ACCEPT(unsigned long long account,unsigned seat) {
  if(!account||seat>=4)return 0;
@@ -13,7 +14,7 @@ ARC_SESSION_ACCEPT(unsigned long long account,unsigned seat) {
  return 0;
 }
 int arc_event(int event,int seat,int size){
- if(event==ARC_TICK){realm.advance(6);return snapshots.next(realm,packet);}
+ if(event==ARC_TICK){realm.advance(6);return snapshots.nextWorld(realm,regions,packet);}
  if(seat<0||seat>=4)return 0;
  if(event==ARC_JOIN&&size==8){unsigned long long account=0;for(int i=0;i<8;i++)account|=static_cast<unsigned long long>(packet[i])<<(8*i);realm.join(seat,account);}
  else if(event==ARC_LEAVE)realm.leave(seat);

@@ -134,6 +134,15 @@ bool Game::make(unsigned i) {
     }
     notice = Notice::Crafted;
     resultItem = recipes[i].out;
+    switch (resultItem) {
+    case Iplank: award(Award::planks); break;
+    case Iworkbench: award(Award::benchmarking); break;
+    case Iwooddoor: award(Award::doors); break;
+    case Iboat: award(Award::boat); break;
+    case Irockpickaxe: case Irockaxe: case Irocksword: case Irockbow: case Irockshovel:
+        award(Award::upgrade); break;
+    default: break;
+    }
     dirty = true;
     return true;
 }

@@ -5,7 +5,7 @@ H=Path(__file__).parent
 before,after=(Path(s).resolve() for s in sys.argv[1:])
 def run(sim,d,profile,pad,n):
     subprocess.run([sim,'--display',profile,'--frames',str(n),'--saves',d,'--input',pad],check=True)
-    file=next(d.glob('*.named'));return file.read_bytes()
+    file=(d/(b'map_a'.hex()+'.named'));return file.read_bytes()
 def shared(raw):
     n=int.from_bytes(raw[:2],'little');s=raw[2:2+n];items=s[18];p=23;actors=[]
     for i in range(4):

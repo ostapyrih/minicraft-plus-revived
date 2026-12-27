@@ -8,7 +8,7 @@ def replay(studio,module,d):
     subprocess.run(['c++','-std=c++17','-O2',*source_args(),H/'sapling_natural.cpp','-o',exe],check=True)
     header,*lines=subprocess.check_output([exe,end],text=True).splitlines()
     assert header.startswith('wire ');proto=int(header.split()[1]);inputs=[list(map(int,r.split())) if r!='tick' else None for r in lines]
-    expected=end.read_bytes();assert expected[:2]==bytes((29,1))
+    expected=end.read_bytes();assert expected[0]==35 and expected[9:11]==bytes((34,15)) and expected[991:993]==bytes((29,1))
     p=subprocess.Popen(['node',studio/'arclet_studio/runtime.cjs',module],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
     def call(name,*args,data=b''):
         p.stdin.write(json.dumps(dict(id=1,name=name,args=args,data=data.hex()))+'\n');p.stdin.flush()

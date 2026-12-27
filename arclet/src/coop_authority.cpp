@@ -100,6 +100,7 @@ bool Session::join(unsigned seat, uint64_t id) {
 void Session::leave(unsigned seat) {
     if (seat < 4 && seatMap[seat] != 255 && rev < UINT32_MAX) {
         g.s.bedVotes=0;
+        g.earned[seatMap[seat]]=0;
         seatMap[seat] = 255;
         bool occupied=false;for(auto ix:seatMap)if(ix<4&&players[ix].depth==KnightHall)occupied=true;
         if(!occupied)settleKnight(g);
@@ -135,9 +136,12 @@ void Session::advance(unsigned ticks) {
             auto &primary = players[g.activeActor];
             primary.read(g.s);
             p.apply(g.s);
+            auto owner=g.activeActor;
+            g.activeActor=index;
             tickFishing(g);
             tickArrow(g);
             p.read(g.s);
+            g.activeActor=owner;
             primary.apply(g.s);
         }
     }

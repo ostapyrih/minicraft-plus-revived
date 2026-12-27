@@ -29,5 +29,77 @@
   },
   "source": {
     "vendored": "src"
-  }
+  },
+  "achievements": [
+    {
+      "id": "woodcutter",
+      "title": "Chop down a tree",
+      "goal": 1
+    },
+    {
+      "id": "planks",
+      "title": "Craft planks",
+      "goal": 1
+    },
+    {
+      "id": "benchmarking",
+      "title": "Craft a workbench",
+      "goal": 1
+    },
+    {
+      "id": "doors",
+      "title": "Craft a wooden door",
+      "goal": 1
+    },
+    {
+      "id": "upgrade",
+      "title": "Craft a rock tool",
+      "goal": 1
+    },
+    {
+      "id": "boat",
+      "title": "Craft a boat",
+      "goal": 1
+    },
+    {
+      "id": "plant_seed",
+      "title": "Plant seeds",
+      "goal": 1
+    },
+    {
+      "id": "bow",
+      "title": "Fire an arrow",
+      "goal": 1
+    },
+    {
+      "id": "fish",
+      "title": "Catch a raw fish",
+      "goal": 1
+    },
+    {
+      "id": "find_gem",
+      "title": "Mine gem ore",
+      "goal": 1
+    },
+    {
+      "id": "lowest_caves",
+      "title": "Enter the lowest caves",
+      "goal": 1
+    },
+    {
+      "id": "obsidian_dungeon",
+      "title": "Enter the obsidian dungeon",
+      "goal": 1
+    },
+    {
+      "id": "airwizard",
+      "title": "Defeat the Air Wizard",
+      "goal": 1
+    },
+    {
+      "id": "obsidianknight",
+      "title": "Defeat the Obsidian Knight",
+      "goal": 1
+    }
+  ]
 }

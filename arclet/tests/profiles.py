@@ -26,11 +26,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert a.tobytes()==small.resize(panel,Image.Resampling.NEAREST).tobytes()
             unique=len(set(im.convert('RGB').getdata()))
             assert (unique==2 if profile=='mono' else unique>=10),(profile,unique)
-        state=next(saves.glob('*.named'));prior=state.read_bytes();records.append(prior)
+        state=(saves/(b'map_a'.hex()+'.named'));prior=state.read_bytes();records.append(prior)
+        for key in (b'#ach-woodcutter',b'#ach-planks'):
+            assert (saves/(key.hex()+'.named')).read_bytes()==(1).to_bytes(4,'little')
         subprocess.run([exe,state],check=True)
         (work/'open.in').write_text('2 A\n3 -\n5 A\n6 -\n');run(work/'again',9,('8','--input',work/'open.in'))
         from resume import check_resume
         check_resume(prior, state.read_bytes(), 9)
+        for key in (b'#ach-woodcutter',b'#ach-planks'):
+            assert (saves/(key.hex()+'.named')).read_bytes()==(1).to_bytes(4,'little')
         subprocess.run([exe,state],check=True)
         control=work/'continuous'
         control.mkdir()

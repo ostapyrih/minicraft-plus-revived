@@ -109,6 +109,7 @@ void tickFishing(Game &g) {
     auto z = fishing::reel(line, {&s, roll});
     if (z.loot != fishing::Catch::none) {
         g.resultItem = inventoryItem(z.loot);
+        if (g.resultItem==Irawfish) g.award(Award::fish);
         give(s, g.resultItem, 1);
         g.notice = Notice::FishLanded;
     } else

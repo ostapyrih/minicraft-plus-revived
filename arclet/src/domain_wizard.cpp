@@ -74,6 +74,7 @@ void damageWizard(Game &g, int amount, int dx, int dy) {
         w = {};
         w.phase = WizardPhase::Beaten;
         give(g.s, Icloudore, 5 + random(g.s, 6));
+        g.award(Award::airwizard);
         g.notice = Notice::WizardBeaten;
     } else
         g.notice = Notice::WizardHit;

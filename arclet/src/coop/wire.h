@@ -15,7 +15,7 @@ enum {
     CHUNK = 211,
     KEEP_IMAGE = 3584,  // historical fixed disk-slot payload capacity for Keep bodies through 26
     MAX_IMAGE = 5120,
-    MAX_FRAME = MAX_IMAGE + 2 + 4*(5+20*12),
+    MAX_FRAME = MAX_IMAGE + 9 + 2 + 4*(5+20*12),
     MAX_PAGE = (MAX_FRAME + CHUNK - 1) / CHUNK
 };
 static_assert(MAX_PAGE < 32, "snapshot page bitmask");
@@ -77,9 +77,11 @@ struct Publisher {
     int length = 0, page = 0;
     uint32_t rev = 0;
     int next(const Session &s, uint8_t *p);
+    int nextWorld(Session &s, TileWindow (&regions)[4], uint8_t *p);
 };
 struct Subscriber {
     View view{};
+    uint16_t earned[4]{};
     uint8_t bytes[MAX_FRAME]{};
     unsigned mask = 0;
     int len = 0;

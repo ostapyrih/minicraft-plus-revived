@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     files=sorted((t/'first').glob('*.png'))
     assert len(files)==6 and len({f.read_bytes() for f in files})>=5
     with Image.open(files[0]) as im:assert im.size==(128,64) and len(im.convert('L').getcolors(256))==2
-    state=next(saves.glob('*.named'));prior=state.read_bytes()
+    state=(saves/(b'map_a'.hex()+'.named'));prior=state.read_bytes()
     exe=t/'probe';subprocess.run(['c++','-std=c++17',*source_args(),str(here/'save_probe.cpp'),'-o',exe],check=True)
     subprocess.run([exe,state],check=True)
     run(t/'again',3,('2',));assert state.read_bytes()==prior
