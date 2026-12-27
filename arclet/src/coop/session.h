@@ -24,6 +24,7 @@ struct Actor {
 };
 struct Session {
     play::Game g{};
+    TileWindow *regions = nullptr;
     Actor players[4]{};
     uint64_t ids[4]{};
     uint8_t seatMap[4] = {255, 255, 255, 255};

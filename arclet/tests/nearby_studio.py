@@ -3,7 +3,7 @@ Uses Studio's loopback multicast implementation, not physical ESP-NOW.
 """
 import argparse,subprocess,tempfile,struct,sys,contextlib
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');p.add_argument('--slime',action='store_true');p.add_argument('--lamp',action='store_true');a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato,a.slime,a.lamp))<=1
+p=argparse.ArgumentParser();p.add_argument('simulator',type=Path);p.add_argument('--players',type=int,choices=(2,4),default=4);p.add_argument('--work',type=Path);p.add_argument('--chest',action='store_true');p.add_argument('--terrain',action='store_true');p.add_argument('--bow',action='store_true');p.add_argument('--skeleton',action='store_true');p.add_argument('--fishing',action='store_true');p.add_argument('--beds',action='store_true');p.add_argument('--potato',action='store_true');p.add_argument('--slime',action='store_true');p.add_argument('--lamp',action='store_true');p.add_argument('--paged',type=Path);a=p.parse_args();assert sum((a.chest,a.terrain,a.bow,a.skeleton,a.fishing,a.beds,a.potato,a.slime,a.lamp))<=1
 sim=a.simulator.resolve()
 def write_input(path,actions):
     rows=['1 -']
@@ -43,7 +43,11 @@ def run(root):
             actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
-            if a.lamp:
+            if a.paged:
+                if not i:(saves/(b'map_a'.hex()+'.named')).write_bytes(a.paged.read_bytes())
+                # A guest walking down meets the persisted wall at (0,1).
+                actions.extend([(110,'DOWN'),(135,'DOWN'),(160,'DOWN'),(185,'DOWN')])
+            elif a.lamp:
                 if not i:subprocess.run([fixture,'room',saves/(b'map_a'.hex()+'.named')],check=True)
                 # Four actors use the same tile; only the first guest picks up its one lamp.
                 actions.append((110 if i==1 else 152+i*7,'A'))
@@ -90,6 +94,21 @@ def run(root):
             f.close()
     host=root/'0'/'saves'/('map_a'.encode().hex()+'.named')
     assert host.exists(), 'No room saved; inspect lobby frames in --work directory'
+    if a.paged:
+        raw=host.read_bytes()
+        assert len(raw)>15000 and raw[2]==33
+        body=raw[7:]
+        assert sorted(body[19:23])==[0,1,2,3]
+        pos=23
+        for i in range(4):
+            x,y=struct.unpack_from('<hh',body,pos)
+            ack=struct.unpack_from('<I',body,pos+11)[0]
+            assert ack==4 and y==0 and raw[3+i]>>4==12,(i,x,y,ack,raw[3+i])
+            pos+=15+2*body[18]
+            pos+=1+3*body[pos]
+        assert all(not (root/str(i)/'saves'/host.name).exists() for i in range(1,4))
+        print('PASS four clients on a paged file, server collision at a reloaded wall, guest saves absent')
+        return
     if a.lamp:
         assert a.players==4;subprocess.run([fixture,'roomdone',host],check=True)
         for i in range(1,4):assert not (root/str(i)/'saves'/host.name).exists()

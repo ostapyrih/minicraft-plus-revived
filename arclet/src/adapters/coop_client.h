@@ -9,6 +9,8 @@ namespace coop {
 // Singleplayer never needs the network snapshots or the host's world copy.
 struct RoomState {
     Session authority{};
+    TileWindow regions[4]{};
+    TileWindow received{};
     WorldClock clock{};
     uint32_t lastMs = 0, savedMs = 0;
     Publisher pub{};

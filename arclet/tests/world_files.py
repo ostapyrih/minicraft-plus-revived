@@ -36,7 +36,8 @@ with tempfile.TemporaryDirectory() as work:
                 cells = set()
                 while pos < len(data)-4:
                     assert data[pos] >= 8
-                    cells.add(data[pos+1:pos+6])
+                    if data[pos+5]!=255:
+                        cells.add(data[pos+1:pos+6])
                     pos += data[pos]
                 assert pos == len(data)-4 and len(cells) == 1720, (len(cells),len(data))
                 # 84 live frames after selecting the profile, at 20 FPS.

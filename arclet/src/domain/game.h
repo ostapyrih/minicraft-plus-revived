@@ -83,6 +83,13 @@ struct WorldClock {
         return ms / 1000 * 60 + units / 1000;
     }
 };
+struct ChunkAddress {
+    static constexpr int Side = 64;
+    int x, y, index;
+    ChunkAddress(int tx, int ty);
+};
+void advanceDistant(Mob &, unsigned ticks);
+
 struct TileWindow {
     static constexpr int Width = 24, Height = 16;
     int16_t left = 0, top = 0;
@@ -95,6 +102,9 @@ struct TileWindow {
 };
 struct Game {
     const TileWindow *window = nullptr;
+    bool fileBacked = false;
+    // Uncommitted live time on each floor. Sleep skips do not count.
+    uint32_t liveTicks[KnightHall+1]{};
     unsigned activeActor=0;
     TargetBody peers[4]{};
     TargetBody body(unsigned index);

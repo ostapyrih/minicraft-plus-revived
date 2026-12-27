@@ -55,6 +55,7 @@ bool Actor::valid() const {
 }
 
 void Session::open(uint32_t seed) {
+    regions = nullptr;
     g.start(seed);
     for (auto &p : players)
         p = Actor{};
@@ -112,6 +113,7 @@ void Session::bind(unsigned seat) {
     g.otherHallPlayers=false;
     for(auto mapped:seatMap)if(mapped<4 && mapped!=seatMap[seat] && players[mapped].depth==KnightHall)g.otherHallPlayers=true;
     g.activeActor=seatMap[seat];
+    if (regions) g.window=&regions[g.activeActor];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
         auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY};
     }

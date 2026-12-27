@@ -10,6 +10,19 @@
 #include "domain/targets.h"
 
 namespace play {
+ChunkAddress::ChunkAddress(int tx, int ty) {
+    // Dividing a negative tile position must round down at the seam.
+    x = tx / Side - (tx % Side < 0);
+    y = ty / Side - (ty % Side < 0);
+    index = (ty-y*Side)*Side + (tx-x*Side);
+}
+
+void advanceDistant(Mob &m, unsigned ticks) {
+    m.hurtTime = ticks < m.hurtTime ? m.hurtTime-ticks : 0;
+    if (m.kind == Skeleton)
+        m.kindClock = ticks < m.kindClock ? m.kindClock-ticks : 0;
+}
+
 Mob *Game::mob(int x, int y) {
     for (auto &m : s.mobs)
         if (m.hp && m.depth == s.depth && m.x == x && m.y == y)
@@ -52,6 +65,13 @@ void advanceVitals(uint32_t turn, uint8_t &stamina, uint8_t &hunger, uint8_t &hp
 
 void Game::tick() {
     ++s.turn;
+    unsigned floors = 1u << s.depth;
+    for (auto &peer : peers) if (peer.depth) floors |= 1u << *peer.depth;
+    if (fileBacked)
+        for (unsigned d=0; d<=KnightHall; ++d)
+            if (floors & (1u<<d)) ++liveTicks[d];
+    for (auto &m : s.mobs)
+        if (m.hurtTime && (floors & (1u<<m.depth))) --m.hurtTime;
     dirty = true;
     expireRestAtDawn(*this);
     advanceVitals(s.turn, s.stamina, s.hunger, s.hp, s.hearts);
@@ -61,18 +81,15 @@ void Game::tick() {
     for(auto &peer:peers)if(peer.armor) {auto &v=peer.armor->invuln;v=v>4?v-4:0;}
     tickFishing(*this);
     tickExcavation(*this);
-    for (auto &m : s.mobs)
-        if (m.hurtTime)
-            --m.hurtTime;
     if ((s.turn / 4) % 25 == 0 && s.damage) {
         int damaged = s.damage;
         rules::recover(damaged);
         s.damage = damaged;
     }
     if (s.depth!=KnightHall && (s.turn / 4) % 24 == 0) {
-        Mob *recycle = unobservedSpawnSlot(*this);
+        Mob *recycle = fileBacked ? nullptr : unobservedSpawnSlot(*this);
         for (auto &m : s.mobs) {
-            if (m.hp && m.depth == s.depth &&
+            if (!fileBacked && m.hp && m.depth == s.depth &&
                 ((m.x - s.x) * (int64_t(m.x) - s.x) + (m.y - s.y) * (int64_t(m.y) - s.y)) > 400) {
                 int64_t closest;
                 bool sharedTarget = m.kind == Slime || m.kind == Creeper;

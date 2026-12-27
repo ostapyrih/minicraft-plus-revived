@@ -1,6 +1,8 @@
 #include "adapters/local_maps.h"
 #include "storage/local_roster.h"
 #include "domain/chests.h"
+#include "domain/slime.h"
+#include "domain/creeper.h"
 
 namespace localmaps {
 namespace {
@@ -137,9 +139,76 @@ bool hydrate(State &s, Read &r, Edit e, Tile base) {
     return r.pos == r.n;
 }
 
+// A mob record is addressed by signed chunk, floor and local tile index.
+// 255 cannot alias a cell floor. No game structs or pointers go to disk.
+constexpr unsigned MobTag = 255, MobBytes = 17;
+bool writeMob(Writer &w, const Mob &m) {
+    ChunkAddress key(m.x,m.y);
+    uint8_t bytes[MobBytes];
+    Write b{bytes,MobBytes};
+    b.u8(MobBytes); b.u16(key.x); b.u16(key.y); b.u8(MobTag);
+    b.u8(m.depth); b.u16(key.index);
+    b.u8(m.kind); b.u8(m.hp); b.u8(m.hurtTime); b.u8(m.kx); b.u8(m.ky);
+    b.u8(m.kindClock); b.u8(m.slimeHeading); b.u8(m.slimeWander);
+    return b.ok && b.n == MobBytes && w.add(bytes,b.n);
+}
+
+struct Paging {
+    Game &world;
+    const Session *room;
+    State &next;
+    unsigned available = 0;
+    bool nearby(const Mob &m) const {
+        auto close = [&](const auto &a) {
+            return a.depth == m.depth && unsigned(m.x-a.x+16)<=32 && unsigned(m.y-a.y+16)<=32;
+        };
+        if (!room) return close(world.s);
+        for (auto index : room->seatMap)
+            if (index < 4 && close(room->players[index])) return true;
+        return false;
+    }
+    bool evict(const Mob &m) const {
+        return m.hp && !(m.kind == Creeper && m.kindClock) && !nearby(m);
+    }
+    // Both passes use identical admission order. Only the sizing pass builds
+    // the new hot pool, so aborting an append cannot modify the running game.
+    bool start(Writer &out) {
+        available = 0;
+        for (unsigned i=0;i<MAX_MOBS;++i) {
+            auto &m=world.s.mobs[i];
+            if (evict(m)) {
+                if (!writeMob(out,m)) return false;
+                if (out.measuring) next.mobs[i]={};
+                ++available;
+            } else if (!m.hp) ++available;
+        }
+        return true;
+    }
+    bool merge(Writer &out, Read &r) {
+        int cx=int16_t(r.u16()), cy=int16_t(r.u16());
+        if (r.u8()!=MobTag) return false;
+        Mob m{};
+        m.depth=r.u8();
+        int at=r.u16();
+        int x=cx*64+at%64, y=cy*64+at/64;
+        if (at>=4096 || x < -32000 || x>32000 || y < -32000 || y>32000 || !validLayer(m.depth)) return false;
+        m.x=x; m.y=y; m.kind=r.u8(); m.hp=r.u8(); m.hurtTime=r.u8();
+        m.kx=int8_t(r.u8()); m.ky=int8_t(r.u8()); m.kindClock=r.u8();
+        m.slimeHeading=r.u8(); m.slimeWander=r.u8();
+        if (!r.ok || r.pos!=r.n || !m.hp || m.kind>Creeper || !validMobClock(m) ||
+            m.hp>(m.kind==Creeper ? 20*creeperRank(m.depth)*creeperRank(m.depth) : 20)) return false;
+        advanceDistant(m,world.liveTicks[m.depth]);
+        if (!available || !nearby(m)) return writeMob(out,m);
+        --available;
+        if (!out.measuring) return true;
+        for (auto &slot : next.mobs) if (!slot.hp) { slot=m; return true; }
+        return false;
+    }
+};
+
 // Retain the immutable old file until finish(1). Loaded cells shadow disk by
 // location, so a changed cell is written exactly once even after many saves.
-bool stream(Maps &m, const State &hot, Writer *out, State *near, bool all = false) {
+bool stream(Maps &m, const State &hot, Writer *out, State *near, Session *room = nullptr, Paging *paging = nullptr) {
     if (!m.records) return true;
     unsigned end = m.length - 4;
     uint8_t block[512];
@@ -152,23 +221,33 @@ bool stream(Maps &m, const State &hot, Writer *out, State *near, bool all = fals
             if (size < 8 || size > CellBytes || size > end-offset) return false;
             if (size > n-start) break;
             Read r{block+start, int(size), 1};
+            if (block[start+5] == MobTag) {
+                if (size != MobBytes || (out && (!paging || !paging->merge(*out,r)))) return false;
+                start += size;
+                offset += size;
+                continue;
+            }
             Edit e{int16_t(r.u16()),int16_t(r.u16()),uint8_t(r.u8()),Tile(r.u8())};
             Tile base = Tile(r.u8());
             if (!validLayer(e.depth) || e.tile >= TILE_COUNT || base > TILE_COUNT) return false;
             if (findEdit(hot,e.x,e.y,e.depth) < 0) {
                 if (out && !out->add(block+start,size)) return false;
                 if (near) {
-                    if (all) {
-                        if (!hydrate(*near,r,e,base)) return false;
-                    } else {
-                        int at = m.window.index(e.x,e.y,e.depth);
-                        if (at >= 0) m.window.cells[at] = e.tile;
-                        int dx = e.x-near->x, dy = e.y-near->y;
-                        if (dx < 0) dx = -dx;
-                        if (dy < 0) dy = -dy;
-                        if (e.depth == near->depth && (e.tile == chesttile ? dx+dy <= 1 : dx<=2 && dy<=2))
-                            if (!hydrate(*near,r,e,base)) return false;
-                    }
+                    bool interact=false;
+                    auto visit = [&](TileWindow &window, const auto &actor) {
+                        int at=window.index(e.x,e.y,e.depth);
+                        if (at<0) return;
+                        window.cells[at]=e.tile;
+                        int dx=e.x-actor.x, dy=e.y-actor.y;
+                        if (dx<0) dx=-dx;
+                        if (dy<0) dy=-dy;
+                        if (e.tile==chesttile ? dx+dy<=1 : dx<=2 && dy<=2) interact=true;
+                    };
+                    if (room) {
+                        for (auto index : room->seatMap)
+                            if (index<4) visit(room->regions[index],room->players[index]);
+                    } else visit(m.window,*near);
+                    if (interact && !hydrate(*near,r,e,base)) return false;
                 }
             }
             start += size;
@@ -215,6 +294,7 @@ bool Maps::select(int n, Game &g) {
     length = records = 0;
     slot = n;
     g.start(0x100u + uint32_t(n)*0x10001u);
+    g.fileBacked = true;
     stage.open(g.s.seed);
     int found = lookup(name(n),length);
     if (!found) return loadCells(g);
@@ -239,17 +319,25 @@ bool Maps::select(int n, Game &g) {
 bool Maps::createSeeded(int n, uint64_t seed, Game &g, unsigned generator, bool deathChest) {
     if ((generator!=2 && generator!=3) || !select(n,g) || length) return false;
     if (!g.startSeeded(seed,generator)) return false;
+    g.fileBacked = true;
     g.s.recoverOnDeath = deathChest;
     return save(g);
 }
-bool Maps::commit(const State &source) {
+bool Maps::commit(Game &game, const Session *room) {
+    const auto &source = game.s;
     if (slot < 0 || damaged || !valid(source)) return false;
     const auto *api = arc::sys().saves;
     const char *key = name(slot);
     if (length && !verified(key,length,bytes)) return false;
     stage.g.s.bedVotes = 0;
     localroster::markDiskRoster(stage);
+    Paging paging{game,room,stage.g.s};
     bool spill = records || pressure(source);
+    for (auto &m : source.mobs) if (paging.evict(m)) spill = true;
+    Writer w;
+    auto writeRecords = [&]() {
+        return paging.start(w) && emitCells(w,source) && stream(*this,source,&w,nullptr,nullptr,&paging);
+    };
     int header = spill ? 0 : encode(stage,bytes,MAX_IMAGE);
     if (!header) {
         spill = true;
@@ -257,11 +345,10 @@ bool Maps::commit(const State &source) {
         s.count = 0;
         for (auto &p : s.plots) p = {};
         for (auto &ch : s.chests) ch = {};
+        if (!writeRecords()) return false;
         header = encode(stage,bytes,MAX_IMAGE);
         if (!header) return false;
     }
-    Writer w;
-    if (spill && (!emitCells(w,source) || !stream(*this,source,&w,nullptr))) return false;
     unsigned prefix = unsigned(header)+2;
     if (w.used > UINT32_MAX-prefix-4) return false;
     unsigned total = prefix+w.used+4;
@@ -272,33 +359,56 @@ bool Maps::commit(const State &source) {
     w.used = 0;
     bool ok = w.add(size,2) && w.add(bytes,header);
     w.batch = bytes;
-    if (ok && spill) ok = emitCells(w,source) && stream(*this,source,&w,nullptr);
+    if (ok && spill) ok = writeRecords();
     if (!w.finish(ok && w.used == total-4)) return false;
+    for (unsigned i=0;i<MAX_MOBS;++i) game.s.mobs[i]=stage.g.s.mobs[i];
+    for (auto &ticks : game.liveTicks) ticks=0;
     length = total;
     records = total == prefix+4 ? 0 : prefix;
     return true;
 }
-// Only publish a complete snapshot. The scratch room is discarded on failure.
-bool Maps::expand(Session &room) {
-    auto &s = room.g.s;
-    if (records && (!verified(name(slot),length,bytes) || !stream(*this,s,nullptr,&s,true)))
-        return false;
-    return valid(s) && encode(room,bytes,MAX_IMAGE) > 0;
+// The just-committed header is the source of the empty working set. Read
+// the union of active neighbourhoods once, even when four players overlap.
+bool Maps::loadRoom(Session &room, TileWindow *regions) {
+    room.regions = records ? regions : nullptr;
+    room.g.window = nullptr;
+    if (!records) return true;
+    for (auto index : room.seatMap) if (index<4) {
+        auto &v=regions[index];
+        auto &a=room.players[index];
+        v.left=a.x-TileWindow::Width/2;
+        v.top=a.y-TileWindow::Height/2;
+        v.depth=a.depth;
+        for (auto &tile : v.cells) tile=TILE_COUNT;
+    }
+    auto &next=stage.g.s;
+    if (!stream(*this,next,nullptr,&next,&room) || !valid(next)) return false;
+    next.bedVotes=room.g.s.bedVotes;
+    room.g.s=next;
+    return true;
 }
-bool Maps::put(const Session &s) {
+
+bool Maps::put(Session &s, TileWindow *regions) {
     stage = s;
-    return commit(s.g.s);
+    return commit(s.g,&s) && loadRoom(s,regions);
 }
-bool Maps::save(const Game &g) {
+bool Maps::save(Game &g) {
     stage.g.s = g.s;
     stage.players[0].read(g.s);
-    return commit(g.s);
+    return commit(g,nullptr);
 }
 
 bool Maps::prepare(Game &g) {
     if (slot < 0) return true;
     bool moved = activeDepth!=g.s.depth || activeX!=g.s.x || activeY!=g.s.y;
-    if (!pressure(g.s)) {
+    bool page = false;
+    if (moved) {
+        Paging paging{g,nullptr,stage.g.s};
+        for (auto &m : g.s.mobs) if (paging.evict(m)) page = true;
+        if (records && (activeDepth!=g.s.depth || (activeX>>3)!=(g.s.x>>3) ||
+                        (activeY>>3)!=(g.s.y>>3))) page = true;
+    }
+    if (!page && !pressure(g.s)) {
         if (!records || !moved) return true;
         // Reuse cached terrain while the viewport stays inside its margin.
         bool miss = window.depth != g.s.depth || g.s.x-window.left < 9 ||

@@ -25,13 +25,14 @@ bool Client::begin(Game &g, int option) {
     if (option == 0) {
         bool selected = maps && maps->slot >= 0;
         if (selected) localroster::startHost(maps->stage,g.s,state->authority);
-        if (!selected || !maps->expand(state->authority)) {
+        if (!selected) {
             state->~RoomState();
             memory->free(state);
             state = nullptr;
-            set(selected ? "World won't fit room" : "No host world");
+            set("No host world");
             return false;
         }
+        state->authority.g.fileBacked=true;
         diskRev = 0;
     }
     g.window = nullptr;

@@ -2,6 +2,7 @@
 #include "storage/local_roster.h"
 namespace coop {
 void Client::syncRoster() {
+    auto before = state->authority.rev;
     // All disappearing routes must be detached BEFORE offering their characters.
     for (unsigned i = 0; i < 4; i++)
         if (!(link.players & (1u << i))) {
@@ -28,7 +29,7 @@ void Client::syncRoster() {
                 localroster::bind(state->authority, i, localroster::New);
         }
     // A disconnect/admission, without any further gameplay, is itself durable.
-    if (!store()) {
+    if (before != state->authority.rev && !store()) {
         set("Host save failed; stopped");
         step = Failed;
         playing = false;

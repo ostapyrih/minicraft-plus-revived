@@ -15,7 +15,7 @@ void Client::resetView() {
 bool Client::store() {
     if (state->authority.rev == diskRev)
         return true;
-    if (!maps || !maps->put(state->authority))
+    if (!maps || !maps->put(state->authority,state->regions))
         return false;
     diskRev = state->authority.rev;
     return true;
@@ -117,15 +117,16 @@ void Client::poll(Game &g) {
         }
         int n = state->pub.next(state->authority, link.data);
         if (n) {
-            state->sub.recv(link.data, n);
+            state->sub.recv(link.data,n,&state->received,link.slot);
             link.size = n;
             arc::local::send(link);
         }
     } else if (link.size && link.sender == (wasOnline ? 255 : 0))
-        state->sub.recv(link.data, link.size);
+        state->sub.recv(link.data,link.size,&state->received,link.slot);
     unsigned seat = link.slot;
     if (!state->sub.view.forSeat(seat, g.s))
         return;
+    g.window = state->received.depth>=0 ? &state->received : nullptr;
     g.dirty = false;
     playing = true;
     auto &actor = state->sub.view.players[state->sub.view.map[seat]];

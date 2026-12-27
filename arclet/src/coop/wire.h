@@ -9,13 +9,14 @@ enum {
     SAPLING_IMAGE = 31, // Any generator with a live sapling plot.
     RECOVERY_IMAGE = 32,
     WALK_IMAGE = 33, // wraps a canonical body with four packed offsets
-    WIRE = 28,          // Current command/page protocol; not necessarily the image body byte.
+    WIRE = 29,          // Current command/page protocol; not necessarily the image body byte.
     COMMAND = 0xc1,
     SNAPSHOT = 0xc2,
     CHUNK = 211,
     KEEP_IMAGE = 3584,  // historical fixed disk-slot payload capacity for Keep bodies through 26
     MAX_IMAGE = 5120,
-    MAX_PAGE = (MAX_IMAGE + CHUNK - 1) / CHUNK
+    MAX_FRAME = MAX_IMAGE + 2 + 4*(5+20*12),
+    MAX_PAGE = (MAX_FRAME + CHUNK - 1) / CHUNK
 };
 static_assert(MAX_PAGE < 32, "snapshot page bitmask");
 struct Write {
@@ -72,17 +73,17 @@ bool decode(const uint8_t *p, int size, View &out);
 int commandPacket(uint8_t *p, uint32_t seq, Action a, uint8_t arg);
 bool applyPacket(Session &s, unsigned actualSeat, const uint8_t *p, int n);
 struct Publisher {
-    uint8_t bytes[MAX_IMAGE]{};
+    uint8_t bytes[MAX_FRAME]{};
     int length = 0, page = 0;
     uint32_t rev = 0;
     int next(const Session &s, uint8_t *p);
 };
 struct Subscriber {
     View view{};
-    uint8_t bytes[MAX_IMAGE]{};
+    uint8_t bytes[MAX_FRAME]{};
     unsigned mask = 0;
     int len = 0;
     uint32_t assembling = 0;
-    bool recv(const uint8_t *p, int n);
+    bool recv(const uint8_t *p, int n, TileWindow *window=nullptr, unsigned seat=0);
 };
 } // namespace coop

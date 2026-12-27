@@ -20,12 +20,12 @@ struct Maps {
     bool restore(int n);
     bool select(int n, Game &g);
     bool createSeeded(int n, uint64_t seed, Game &g,unsigned generator=2,bool deathChest=false);
-    bool expand(Session &room);
-    bool put(const Session &s);
-    bool save(const Game &g);
+    bool loadRoom(Session &room, TileWindow *regions);
+    bool put(Session &s, TileWindow *regions);
+    bool save(Game &g);
     bool prepare(Game &g);
     bool loadCells(Game &g);
-    bool commit(const State &source);
+    bool commit(Game &game, const Session *room);
     bool copy(const char *from, const char *to);
 };
 } // namespace localmaps

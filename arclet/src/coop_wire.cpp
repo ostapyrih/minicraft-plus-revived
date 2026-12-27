@@ -302,9 +302,91 @@ bool applyPacket(Session &s, unsigned actualSeat, const uint8_t *p, int n) {
     return s.cmd(actualSeat, seq, action, r.u8());
 }
 
+namespace {
+// Send only the visible slice of each player's chunks. Actor order is
+// independent of radio seat order, including after a reconnect.
+constexpr int SliceWidth=20, SliceHeight=12;
+constexpr uint8_t RegionImage=34;
+int writeRegions(const Session &s, uint8_t *bytes) {
+    Write w{bytes,MAX_FRAME};
+    w.u8(RegionImage);
+    w.u8(0);
+    for (auto index : s.seatMap) {
+        if (index >= 4) continue;
+        const auto &v=s.regions[index];
+        if (!validLayer(v.depth)) return 0;
+        bytes[1] |= 1u << index;
+    }
+    for (unsigned i=0;i<4;i++) if (bytes[1] & (1u<<i)) {
+        const auto &v=s.regions[i];
+        int x=v.left+(TileWindow::Width-SliceWidth)/2;
+        int y=v.top+(TileWindow::Height-SliceHeight)/2;
+        w.u16(x); w.u16(y); w.u8(v.depth);
+        for (int dy=0;dy<SliceHeight;++dy)
+            for (int dx=0;dx<SliceWidth;++dx)
+                w.u8(v.cells[v.index(x+dx,y+dy,v.depth)]);
+    }
+    return w.ok ? w.n : 0;
+}
+
+bool acceptFrame(const uint8_t *bytes, int total, uint32_t rev, View &view,
+                 TileWindow *window, unsigned seat) {
+    Read r{bytes,total};
+    const uint8_t *slices[4]{};
+    unsigned mask=0;
+    if (bytes[0]==RegionImage) {
+        r.u8();
+        mask=r.u8();
+        if (mask>15) return false;
+        for (unsigned i=0;i<4;++i) if (mask & (1u<<i)) {
+            slices[i]=bytes+r.pos;
+            int x=int16_t(r.u16()), y=int16_t(r.u16());
+            if (x < -32010 || x>32000 || y < -32006 || y>32000 || !validLayer(r.u8())) return false;
+            for (int j=0;j<SliceWidth*SliceHeight;++j)
+                if (r.u8()>TILE_COUNT) return false;
+            if (!r.ok) return false;
+        }
+    }
+    int length=total-r.pos;
+    const auto *body=bytes+r.pos;
+    if (length<6) return false;
+    int offset=body[0]==WALK_IMAGE ? 7 : 2;
+    if (length < offset+21) return false;
+    Read header{body,length,offset};
+    if (header.u32()!=rev) return false;
+    if (bytes[0]==RegionImage) {
+        unsigned actors=0;
+        for (unsigned i=0;i<4;++i) {
+            unsigned actor=body[offset+17+i];
+            if (actor<4) actors |= 1u<<actor;
+        }
+        if (actors!=mask) return false;
+    }
+    if (!decode(body,length,view)) return false;
+    if (!window) return true;
+    window->depth=-1;
+    unsigned index=seat<4 ? view.map[seat] : 255;
+    if (index<4 && slices[index]) {
+        Read part{slices[index],5+SliceWidth*SliceHeight};
+        int x=int16_t(part.u16()), y=int16_t(part.u16());
+        window->left=x-(TileWindow::Width-SliceWidth)/2;
+        window->top=y-(TileWindow::Height-SliceHeight)/2;
+        window->depth=part.u8();
+        for (auto &t : window->cells) t=TILE_COUNT;
+        for (int dy=0;dy<SliceHeight;++dy)
+            for (int dx=0;dx<SliceWidth;++dx)
+                window->cells[window->index(x+dx,y+dy,window->depth)]=Tile(part.u8());
+    }
+    return true;
+}
+}
+
 int Publisher::next(const Session &s, uint8_t *p) {
     if (!page && s.rev != rev) {
-        length = encode(s, bytes, MAX_IMAGE);
+        int prefix=s.regions ? writeRegions(s,bytes) : 0;
+        if (s.regions && !prefix) return 0;
+        length=encode(s,bytes+prefix,MAX_IMAGE);
+        if (length) length+=prefix;
         rev = length ? s.rev : 0;
     }
     if (!length)
@@ -322,13 +404,13 @@ int Publisher::next(const Session &s, uint8_t *p) {
     return w.n;
 }
 
-bool Subscriber::recv(const uint8_t *p, int n) {
+bool Subscriber::recv(const uint8_t *p, int n, TileWindow *window, unsigned seat) {
     if (n < 10 || n > 230 || p[0] != SNAPSHOT || p[1] != WIRE)
         return false;
     Read r{p + 2, n - 2};
     auto rev = r.u32();
     int total = r.u16(), pg = r.u8();
-    if (!rev || rev <= view.rev || rev < assembling || total < 1 || total > MAX_IMAGE ||
+    if (!rev || rev <= view.rev || rev < assembling || total < 1 || total > MAX_FRAME ||
         pg >= (total + CHUNK - 1) / CHUNK)
         return false;
     int off = pg * CHUNK, sz = (total - off) > CHUNK ? CHUNK : total - off;
@@ -346,13 +428,7 @@ bool Subscriber::recv(const uint8_t *p, int n) {
     mask |= 1u << pg;
     if (mask != (1u << ((total + CHUNK - 1) / CHUNK)) - 1u)
         return false;
-    const int revisionOffset = bytes[0] == WALK_IMAGE ? 7 : 2;
-    if (total < revisionOffset + 4) {
-        mask = 0;
-        return false;
-    }
-    Read head{bytes + revisionOffset, total - revisionOffset};
-    if (head.u32() != rev || !decode(bytes, total, view)) {
+    if (!acceptFrame(bytes,total,rev,view,window,seat)) {
         mask = 0;
         return false;
     }
