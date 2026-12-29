@@ -107,5 +107,24 @@
       "title": "Fashion Show",
       "goal": 1
     }
-  ]
+  ],
+  "genre": "adventure",
+  "description": {
+    "en": "Early access (v0.1.0) - in active development.\n\nExplore a pixel-art world, gather resources, craft tools, build and survive. A native Minicraft+ port for Arclet Mono and Color. This is a playable development preview: some features are incomplete, and gameplay and saves may change. Start a fresh world.\n\nOriginal Minicraft by Markus \"Notch\" Persson; Minicraft+ by its contributors. GPL-3.0 source: https://github.com/ostapyrih/minicraft-plus-revived/tree/654d0a88d0d74ec149b34eff3f8263ed29916154",
+    "uk": "Ранній доступ (v0.1.0), активна розробка.\n\nДосліджуйте піксельний світ, збирайте ресурси, створюйте інструменти, будуйте та виживайте. Нативний порт Minicraft+ для Arclet Mono і Color. Це грабельна попередня версія: частина можливостей ще не готова, а ігровий процес і збереження можуть змінюватися. Починайте новий світ.\n\nОригінальний Minicraft створив Маркус «Notch» Перссон, Minicraft+ розвивають учасники спільноти. Вихідний код (GPL-3.0): https://github.com/ostapyrih/minicraft-plus-revived/tree/654d0a88d0d74ec149b34eff3f8263ed29916154"
+  },
+  "icon": "store/icon.png",
+  "cover": "store/cover.png",
+  "screenshots": [
+    "store/screenshot1.png",
+    "store/screenshot2.png",
+    "store/screenshot3.png",
+    "store/screenshot4.png",
+    "store/screenshot5.png"
+  ],
+  "services": {
+    "matches": true,
+    "runtime": true,
+    "awards": true
+  }
 }
