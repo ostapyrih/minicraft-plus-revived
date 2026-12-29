@@ -40,7 +40,7 @@ def oracle(tmp):
 
 def native_pose(tmp):
     source = (HERE.parent / 'src/native_render.cpp').read_text()
-    lines, = re.findall(r'(unsigned fr = [^;]+;\s+unsigned flip = [^;]+;)\s+arc::draw\(mono \? art::hero', source)
+    lines, = re.findall(r'(unsigned fr = [^;]+;\s+unsigned flip = [^;]+;)\s+playerSprite\(skin,fr,cx\*cell,cy\*cell,flip\);', source)
     # Only the change of (frame, flip) matters, independent of SDK flag value.
     (tmp / 'movement_pose.h').write_text("""
 unsigned pose(const play::State &s) {

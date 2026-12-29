@@ -15,8 +15,8 @@ with tempfile.TemporaryDirectory() as work:
     for profile in ('mono','color'):
         root=t/profile;root.mkdir();path=root/(b'map_a'.hex()+'.named')
         i,n,j,m=map(int,subprocess.check_output([exe,'seed',path]).split())
-        run(sim,profile,root,['A','A','B',*scroll(i,n),'A','RIGHT',*scroll(j,m),'A','B'])
+        run(sim,profile,root,['LEFT','A','B',*scroll(i,n),'A','RIGHT',*scroll(j,m),'A','B'])
         subprocess.run([exe,'equipped',path],check=True)
-        before=path.read_bytes();run(sim,profile,root,['A','A']);assert path.read_bytes()==before
-        run(sim,profile,root,['A','A',*['UP']*16]);subprocess.run([exe,'hurt',path],check=True)
+        before=path.read_bytes();run(sim,profile,root,['LEFT','A']);assert path.read_bytes()==before
+        run(sim,profile,root,['LEFT','A',*['UP']*16]);subprocess.run([exe,'hurt',path],check=True)
         print(f'PASS {profile}: 10 leather at bench -> craft armour -> equip in bag -> reopen -> two hostile contacts, 28 armour and 9 HP.')

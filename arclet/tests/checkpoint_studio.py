@@ -13,24 +13,24 @@ with tempfile.TemporaryDirectory() as work:
         def use(keys):run(d,mode,keys)
         subprocess.run([sim,'--display',mode,'--input',H/'mono.input','--saves',d,'--frames','48'],check=True)
         old=a.read_bytes();assert not restore.exists()
-        use(['A','DOWN','A','DOWN']);other=b.read_bytes()
-        use(['A','RIGHT','A']);stamp=restore.read_bytes()
+        use(['LEFT','DOWN','A','DOWN']);other=b.read_bytes()
+        use(['LEFT','RIGHT','A']);stamp=restore.read_bytes()
         assert stamp==old
         assert int.from_bytes(stamp[-4:],'little')==zlib.crc32(stamp[:-4],ord('a'))
-        use(['A','A','LEFT','UP','UP']);new=a.read_bytes();assert old!=new and restore.read_bytes()==stamp
+        use(['LEFT','A','LEFT','UP','UP']);new=a.read_bytes();assert old!=new and restore.read_bytes()==stamp
         # Both destructive choices require a separate confirmation; B leaves BOTH objects untouched.
-        use(['A','RIGHT','A','B']);use(['A','RIGHT','DOWN','A','B'])
+        use(['LEFT','RIGHT','A','B']);use(['LEFT','RIGHT','DOWN','A','B'])
         assert a.read_bytes()==new and restore.read_bytes()==stamp
         # Damaged backup and other-slot backup never replace a good primary.
         broken=bytearray(stamp);broken[-1]^=1;restore.write_bytes(broken)
-        use(['A','RIGHT','DOWN','A','A']);assert a.read_bytes()==new
+        use(['LEFT','RIGHT','DOWN','A','A']);assert a.read_bytes()==new
         backupB=named(d,'restore_b');backupB.write_bytes(stamp)
-        use(['A','DOWN','RIGHT','DOWN','A','A']);assert b.read_bytes()==other
+        use(['LEFT','DOWN','RIGHT','DOWN','A','A']);assert b.read_bytes()==other
         # Damaged current save won't overwrite a valid restore point. An explicit restore repairs it.
         restore.write_bytes(stamp);a.write_bytes(b'damaged test primary')
-        use(['A','RIGHT','A','A']);assert restore.read_bytes()==stamp and a.read_bytes()==b'damaged test primary'
-        use(['A','RIGHT','DOWN','A','A']);assert a.read_bytes()==old and b.read_bytes()==other
-        use(['A','A'])
+        use(['LEFT','RIGHT','A','A']);assert restore.read_bytes()==stamp and a.read_bytes()==b'damaged test primary'
+        use(['LEFT','RIGHT','DOWN','A','A']);assert a.read_bytes()==old and b.read_bytes()==other
+        use(['LEFT','A'])
         from resume import check_resume
         check_resume(old,a.read_bytes(),15)
         assert restore.read_bytes()==stamp

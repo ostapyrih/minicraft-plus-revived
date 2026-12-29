@@ -3,7 +3,13 @@
 #include <arclet/arclet.h>
 namespace localmaps {
 using namespace coop;
-const char *name(int n);
+struct Key {
+    char text[24]{};
+    Key(const char *prefix,int slot);
+    operator const char *() const { return text; }
+};
+inline Key name(int slot) { return Key("map",slot); }
+int slotNumber(const char *key);
 struct Maps {
     int slot = -1;
     uint8_t bytes[MAX_IMAGE]{};
@@ -16,6 +22,8 @@ struct Maps {
     bool contains(const char *key) const;
     bool exists(int n) const;
     bool hasCheckpoint(int n) const;
+    bool duplicate(int from,int to);
+    bool erase(int n);
     bool checkpoint(int n);
     bool restore(int n);
     bool select(int n, Game &g);

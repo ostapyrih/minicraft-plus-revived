@@ -147,7 +147,7 @@ void Screen::titleDraw() {
         ui.label({0,(mono?17:36)+(i-first)*(mono?9:11),w,8},line,Text::Body,
                  ARC_ALIGN_CENTER,mono||i!=selection?7:161);
     }
-    ui.softkeys({0,h-8,w,8},"A:OK","> Multiplayer");
+    ui.softkeys({0,h-8,w,8},"<Slots","> Multiplayer");
 }
 
 void Screen::bookDraw() {
@@ -240,6 +240,15 @@ const char *Screen::label(int page, int i) {
 void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
+    if (mode>=PlayMenu) { worldDraw(); return; }
+    if (mode==Controls) {
+        const char *keys[]={"D-pad: walk",preferences&16?"B: use / attack":"A: use / attack",
+            preferences&16?"A: crafting":"B: crafting","Craft > Inventory","Craft < Pause"};
+        ui.label({1,1,W-2,8},"Controls");
+        for (int i=0;i<5;++i) ui.label({1,11+i*(mono?9:16),W-2,8},keys[i]);
+        ui.softkeys({0,H-8,W,8},"","B:back");
+        return;
+    }
     if (mode==Home) { titleDraw(); return; }
     if (mode==Book) { bookDraw(); return; }
     if (mode==Skins) {
@@ -340,7 +349,7 @@ void Screen::menuDraw() {
         return;
     }
     const bool showRoom = mode == Pause && network.playing && network.wasOnline;
-    int rows = mono ? (showRoom ? 3 : 4) : 5;
+    int rows = mono ? (showRoom || mode==Slots ? 3 : 4) : 5;
     int first=selection<rows ? 0 : selection-rows+1;
     if (count()>rows) {
         char counter[26];
@@ -350,10 +359,16 @@ void Screen::menuDraw() {
     for (int i = first; i < count() && i < first + rows; i++) {
         char txt[30];
         if (mode==Settings)
-            snprintf(txt,sizeof txt,"%s",i ? ((preferences&2)?"Autosave 30s":"Autosave 10s")
-                                             : ((preferences&1)?"Coordinates on":"Coordinates off"));
+            snprintf(txt,sizeof txt,"%s",
+                     i==0 ? (preferences&1?"Coordinates on":"Coordinates off") :
+                     i==1 ? (preferences&2?"Save every 30s":"Save every 10s") :
+                     i==2 ? (preferences&4?"Sound off":"Sound on") :
+                     i==3 ? (preferences&8?"Autosave off":"Autosave on") :
+                     i==4 ? (preferences&16?"Use B / Craft A":"Use A / Craft B") : "Controls");
         else if (mode == Pause && i==4 && network.playing)
             snprintf(txt,sizeof txt,"Leave session");
+        else if (mode==Slots && i==3)
+            snprintf(txt,sizeof txt,"All saved worlds");
         else if (mode == Slots)
             snprintf(txt, sizeof txt, "Local %d: %s", i + 1, maps.exists(i) ? "Continue" : "Create");
         else if (mode == Pause && i == 4 && maps.slot < 0 && network.step == coop::Client::Solo)
@@ -362,7 +377,7 @@ void Screen::menuDraw() {
             snprintf(txt, sizeof txt, "%s", label(mode, i));
         ui.button({1, 12 + (i - first) * (mono ? 10 : 17), W - 2, mono ? 10 : 17}, txt, i == selection);
     }
-    if(mode==Slots && (!maps.exists(selection) || !hostingSlot))ui.label({1,H-15,W-1,7},!maps.exists(selection)?(maps.hasCheckpoint(selection)?"< Seed  > Restore":"< V2   Villages V3 >"):"> Checkpoint");
+    if(mode==Slots && selection<3 && (!maps.exists(selection) || !hostingSlot))ui.label({1,H-15,W-1,7},!maps.exists(selection)?(maps.hasCheckpoint(selection)?"< Seed  > Restore":"< V2   Villages V3 >"):"> Checkpoint");
     if (mode == TestRooms)
         ui.label({1, H - 15, W - 1, 7}, "No online save");
     if (showRoom)
@@ -589,26 +604,12 @@ void Screen::draw() {
             if(allow.allowed) snprintf(hud,sizeof hud,"Bed: A to sleep");
             else snprintf(hud,sizeof hud,"Bed: wait %u turns",unsigned((allow.remainingSeconds+2)/3));
         }
+        if (equipped!=ITEM_COUNT && !s.items[equipped]) equipped=ITEM_COUNT;
+        if (equipped!=ITEM_COUNT)
+            snprintf(hud,sizeof hud,">%s x%u",names[equipped],unsigned(s.items[equipped]));
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
-        arc::game_ui::Painter ui(arc::sys());
-        ui.label({0, 0, W, 8}, mode == 1 ? "CRAFT    > BAG" : "BAG    < CRAFT");
-        int n = mode == 1 ? NR : int(ITEM_COUNT);
-        int first = selection < 2 ? 0 : selection - 2;
-        if (first + 4 > n)
-            first = n - 4;
-        for (int j = first; j < first + 4; j++) {
-            char line[45];
-            if (mode == 1) {
-                const auto &r = recipes[j];
-                snprintf(line, sizeof line, "%s%s", names[r.out],
-                         craftable(s, r) && (!r.station || game.station(r.station)) ? " +" : "");
-            } else
-                snprintf(line, sizeof line, "%s %u", names[j], unsigned(s.items[j]));
-            ui.button({1, 10 + (j - first) * (mono ? 9 : 17), W - 2, mono ? 9 : 17}, line, j == selection);
-        }
-        ui.label({1, H - 16, W - 1, 7}, message());
-        ui.softkeys({0, H - 8, W, 8}, "A:use", "B:back");
+        itemDraw();
     }
     arc::endFrame();
 }

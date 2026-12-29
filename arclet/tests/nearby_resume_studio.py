@@ -50,7 +50,7 @@ def run(root):
     previous=gzip.decompress(Path(__file__).with_name('fixtures').joinpath('nearby-guest-v17.save.gz').read_bytes())
     # Historical v17 image from the same Studio earning route, with the old guest no longer assigned a seat.
     slot(legacy).write_bytes(previous)
-    solo(legacy,'color',['A','A','UP','B','LEFT','UP','UP','A'])
+    solo(legacy,'color',['LEFT','A','UP','B','LEFT','UP','UP','A'])
     # The file-backed runtime rejects pre-v29 worlds without changing them.
     assert slot(legacy).read_bytes()==previous
     primary=slot(root/'owner');fixture=root/'fixture'
@@ -64,16 +64,16 @@ def run(root):
     assert all(not any(items) for _,items in actors(primary.read_bytes())[1])
     phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+leave(383)),
         ('friend','color',guest(35,59)+[(98,'DOWN'),(101,'DOWN'),(104,'DOWN')]+[(t,'A') for t in (117,133,149,165,181,197)]+
-            [(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')]+leave(351))],411)
+            [(243,'B'),(249,'A'),(253,'B')]+leave(351))],411)
     m,earned=check('both left');saved=primary.read_bytes()
     assert earned[0][1][0]>=1 and earned[1][1][9]==2 and earned[0][1][9]==0
     assert not slot(root/'friend').exists()
-    solo(root/'owner','color',['A','RIGHT','A'])
-    solo(root/'owner','mono',['A','A','UP','B','LEFT','UP','UP','A'])
+    solo(root/'owner','color',['LEFT','RIGHT','A'])
+    solo(root/'owner','mono',['LEFT','A','UP','B','LEFT','UP','UP','A'])
     _,paused=check('solo');assert primary.read_bytes()!=saved and paused[1:]==earned[1:] and paused[0][1]==earned[0][1]
-    solo(root/'owner','color',['A','RIGHT','DOWN','A','A'])
+    solo(root/'owner','color',['LEFT','RIGHT','DOWN','A','A'])
     assert primary.read_bytes()==saved,'explicit restore must include all actor data'
-    solo(root/'owner','mono',['A','A','LEFT','B','LEFT','UP','UP','A'])
+    solo(root/'owner','mono',['LEFT','A','LEFT','B','LEFT','UP','UP','A'])
     _,prior=check('restored then solo');assert prior[1:]==earned[1:] and prior[0][1]==earned[0][1]
     phase(root,2,[('owner','color',host(99)+[(136,'A'),(151,'DOWN'),(166,'A'),(180,'B'),(196,'A'),(211,'A')]+leave(272)),
       ('newcomer','mono',guest(31,74)+[(113,'RIGHT'),(250,'LEFT')]+leave(310)),

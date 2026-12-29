@@ -6,11 +6,12 @@ namespace handheld {
 int Screen::count() const {
     switch (mode) {
     case Home: return 6;
+    case Settings: return 6;
     case Skins:
     case Help: return 4;
     case Pause: return 5;
     case Awards: return int(AwardCount);
-    case Slots:
+    case Slots: return hostingSlot ? 4 : 3;
     case TestRooms:
         return 3;
     case OnlineMenu:
@@ -23,6 +24,7 @@ int Screen::count() const {
 void Screen::page(int n) {
     mode = n;
     selection = 0;
+    if (n==Worlds) { firstShown=-1; refreshWorlds(); }
 }
 
 void Screen::info(const char *msg, int back) {
@@ -52,6 +54,17 @@ void Screen::leaveWorld() {
 
 void Screen::menuInput(bool u, bool d, bool l, bool r) {
     bool a = arc::pressed(ARC_BTN_A), b = arc::pressed(ARC_BTN_B);
+    if (worldInput(u,d,l,r,a,b)) return;
+    if (mode==Controls) {
+        if (b || a) { page(Settings); selection=5; }
+        return;
+    }
+    if (mode==Home && l) {
+        hostingSlot=false;
+        ArcSaveEntry entry{};
+        page(arc::sys().saves->list(0,&entry)<0 ? Temporary : Slots);
+        return;
+    }
     if (mode==Home && r) { page(Multi); return; }
     if (mode==ConfirmLeave) {
         if (u || d) selection=1-selection;
@@ -80,6 +93,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         if (b) { page(origin); selection=originRow; return; }
         if (u || d) selection=(selection+count()+(d?1:-1))%count();
         if (mode==Settings && (a || l || r)) {
+            if (selection==5) { page(Controls); return; }
             preferences ^= 1u<<selection;
             if (!arc::saveWrite("preferences",preferences)) info("Session setting only",Settings);
         } else if (mode==Help && a) { book=selection; page(Book); }
@@ -91,7 +105,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             maps.slot = -1;
             game.start(0x100u);
             game.dirty = false;
-            loadedWorld = true;
+            loadedWorld = true; equipped=ITEM_COUNT;
             page(0);
         }
         return;
@@ -101,7 +115,8 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(returnTo);
         return;
     }
-    if(mode==Slots && (l || (r && !maps.hasCheckpoint(selection))) && !maps.exists(selection)){
+    if (mode==Slots && hostingSlot && (selection==3 || maps.exists(selection)) && r) { page(Worlds); return; }
+    if(mode==Slots && selection<3 && (l || (r && !maps.hasCheckpoint(selection))) && !maps.exists(selection)){
         chosenGenerator=r?3:2;
         backupSlot=selection; chosenSeed=0x100u+uint32_t(selection)*0x10001u;
         codeIndex=15;deathChestChoice=false;page(WorldSeed);return;
@@ -121,16 +136,20 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             chosenSeed=(chosenSeed&~mask)|(uint64_t((digit+(u?1:15))%16)<<shift);}
         if(a){
             if(!maps.createSeeded(backupSlot,chosenSeed,game,chosenGenerator,deathChestChoice)){info("World not created",Slots);return;}
-            loadedWorld=true;game.dirty=false;
+            loadedWorld=true;equipped=ITEM_COUNT;game.dirty=false;
             if(hostingSlot)startConnection(0);else page(0);
         }
         return;
     }
     if(mode==Slots && r && !hostingSlot){
-        backupSlot=selection;page(MapBackup);return;
+        managingCheckpoint=false;backupSlot=selection;page(MapBackup);return;
     }
     if(mode==MapBackup){
-        if(b){page(Slots);selection=backupSlot;return;}
+        if(b){
+            if (managingCheckpoint) { page(Manage); selection=3; }
+            else { page(Slots); selection=backupSlot; }
+            return;
+        }
         if(u||d)selection=1-selection;
         if(a){
             if(!selection){
@@ -200,10 +219,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(selection==1 ? Settings : selection==2 ? Skins : selection==3 ? Awards : Help);
             if (mode==Skins) selection=skin;
         } else {
-            hostingSlot = false;
-            // USB Run has no named save volume. Never treat a read error as an empty slot.
-            ArcSaveEntry entry{};
-            page(arc::sys().saves->list(0, &entry) < 0 ? Temporary : Slots);
+            openPlay();
         }
         break;
     case Multi:
@@ -222,11 +238,12 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         }
         break;
     case Slots:
+        if (hostingSlot && selection==3) { page(Worlds); break; }
         if (!maps.select(selection, game)) {
             info("Save unreadable", Slots);
             break;
         }
-        loadedWorld = true;
+        loadedWorld = true; equipped=ITEM_COUNT;
         if (game.dirty && !maps.save(game)) {
             info("Save failed", Slots);
             break;

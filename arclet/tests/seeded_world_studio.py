@@ -8,7 +8,7 @@ SLOT=b'map_a'.hex()+'.named'
 
 def creation(seed):
     # The left-most digit is highest. The editor starts on digit 15 at the low nibble of slot A's 0x100.
-    old=f'{0x100:016x}';new=f'{seed:016x}';idx=15;keys=['A','LEFT']
+    old=f'{0x100:016x}';new=f'{seed:016x}';idx=15;keys=['LEFT','LEFT']
     for pos in range(15,-1,-1):
         diff=(int(new[pos],16)-int(old[pos],16))%16
         if not diff:continue
@@ -44,10 +44,10 @@ def run(sim,t):
         d=t/mode;d.mkdir();f=d/SLOT;caps=[]
         solo(sim,d,mode,creation(SEED));subprocess.run([probe,'check',f,f'{SEED:x}'],check=True)
         for walk,expected in legs:
-            solo(sim,d,mode,['A','A',*walk])
+            solo(sim,d,mode,['LEFT','A',*walk])
             subprocess.run([probe,'check',f,f'{SEED:x}',*expected],check=True)
             saved=f.read_bytes();caps.append(saved)
-            solo(sim,d,mode,['A','A']);assert f.read_bytes()==saved,'cold reopen mutated seeded state'
+            solo(sim,d,mode,['LEFT','A']);assert f.read_bytes()==saved,'cold reopen mutated seeded state'
         captures.append(caps)
     assert captures[0]==captures[1]
     print('PASS: both displays created the full-width seed in the editor, left the finite 128×128 map, cleared a natural expansion tree, cold reopened outside, walked home and cold reopened again; both full save images matched.')

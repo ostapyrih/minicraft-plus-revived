@@ -82,11 +82,11 @@ def run(root):
                 if not i:subprocess.run([fixture,saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(110,'A'),(122,'RIGHT' if i else 'LEFT'),(177 if i else 147,'A')])
             elif i==1:
-                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')])
+                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],(215,'B'),(327,'A'),(333,'B')])
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
             else:actions.append((104,'UP'))
             write_input(d/'pad',actions);output=(d/'sim.log').open('w')
-            procs.append((subprocess.Popen([sim,'--realtime','--frames','265','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
+            procs.append((subprocess.Popen([sim,'--realtime','--frames','265' if any((a.lamp,a.chest,a.terrain,a.slime,a.potato,a.skeleton,a.fishing,a.bow,a.beds,a.paged)) else '390','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
         for proc,_ in procs:assert proc.wait(40)==0
     finally:
         for proc,f in procs:

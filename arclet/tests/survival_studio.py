@@ -20,7 +20,7 @@ if len(set(seeds))!=len(seeds):parser.error('duplicate seed')
 def batch(d,profile,keys,seed):
     pad=d/'pad';rows=[]
     fresh=not (d/(b'map_a'.hex()+'.named')).exists()
-    entry=creation(seed) if fresh and seed is not None else ['A','A']
+    entry=creation(seed) if fresh and seed is not None else ['LEFT','A']
     for i,k in enumerate([*entry,*keys],1):rows.extend((f'{3*i} {k}',f'{3*i+1} -'))
     pad.write_text('\n'.join(rows)+'\n')
     subprocess.run([sim,'--display',profile,'--frames',str(len(rows)*3//2+6),'--saves',d,'--input',pad],check=True)

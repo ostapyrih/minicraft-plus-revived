@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "adapters/local_maps.h"
 #include "storage/local_roster.h"
 #include "domain/chests.h"
@@ -5,11 +6,26 @@
 #include "domain/creeper.h"
 
 namespace localmaps {
-namespace {
-const char *restoreName(int n) {
-    static const char *names[] = {"restore_a", "restore_b", "restore_c"};
-    return n >= 0 && n < 3 ? names[n] : "";
+Key::Key(const char *prefix,int slot) {
+    if (slot<0) return;
+    if (slot<26) snprintf(text,sizeof text,"%s_%c",prefix,'a'+slot);
+    else snprintf(text,sizeof text,"%s_z%d",prefix,slot);
 }
+
+int slotNumber(const char *key) {
+    if (__builtin_strncmp(key,"map_",4) || key[4]<'a' || key[4]>'z') return -1;
+    if (!key[5]) return key[4]-'a';
+    if (key[4]!='z' || key[5]=='0') return -1;
+    int slot=0;
+    for (const char *p=key+5;*p;++p) {
+        if (*p<'0' || *p>'9' || slot>(INT32_MAX-(*p-'0'))/10) return -1;
+        slot=slot*10+(*p-'0');
+    }
+    return slot>=26 ? slot : -1;
+}
+
+namespace {
+Key restoreName(int slot) { return Key("restore",slot); }
 int lookup(const char *key, unsigned &length) {
     if (!key || !*key) return -1;
     ArcSaveEntry entry{};
@@ -64,8 +80,13 @@ struct Writer {
     }
 };
 unsigned slotCrc(const char *key) {
-    // Primary and checkpoint share the same final slot letter.
-    return ~0u ^ unsigned(key[__builtin_strlen(key)-1]);
+    // Preserve the original checksum for A-C. Extended slots bind the
+    // checksum to every suffix byte, shared by the primary and checkpoint.
+    while (*key && *key!='_') ++key;
+    if (!*key) return ~0u;
+    unsigned sum=~0u ^ unsigned(*++key);
+    while (*++key) sum=crc(sum,reinterpret_cast<const uint8_t*>(key),1);
+    return sum;
 }
 bool verified(const char *key, unsigned length, uint8_t *buffer) {
     if (length < 8) return false;
@@ -270,10 +291,6 @@ bool pressure(const State &s) {
     return s.count >= MAX_EDITS - 16 || used >= MAX_CHESTS || farms >= MAX_PLOTS - 1;
 }
 }
-const char *name(int n) {
-    static const char *names[] = {"map_a","map_b","map_c"};
-    return n >= 0 && n < 3 ? names[n] : "";
-}
 bool Maps::contains(const char *key) const {
     unsigned n;
     return lookup(key,n) == 1;
@@ -296,7 +313,7 @@ bool Maps::loadCells(Game &g) {
     return true;
 }
 bool Maps::select(int n, Game &g) {
-    if (n < 0 || n >= 3) return false;
+    if (n < 0) return false;
     damaged = false;
     length = records = 0;
     slot = n;
@@ -324,7 +341,7 @@ bool Maps::select(int n, Game &g) {
     return false;
 }
 bool Maps::createSeeded(int n, uint64_t seed, Game &g, unsigned generator, bool deathChest) {
-    if ((generator!=2 && generator!=3) || !select(n,g) || length) return false;
+    if (!world::seeded(generator) || !select(n,g) || length) return false;
     if (!g.startSeeded(seed,generator)) return false;
     g.fileBacked = true;
     g.s.recoverOnDeath = deathChest;
@@ -334,7 +351,7 @@ bool Maps::commit(Game &game, const Session *room) {
     const auto &source = game.s;
     if (slot < 0 || damaged || !valid(source)) return false;
     const auto *api = arc::sys().saves;
-    const char *key = name(slot);
+    const Key key = name(slot);
     if (length && !verified(key,length,bytes)) return false;
     stage.g.s.bedVotes = 0;
     localroster::markDiskRoster(stage);
@@ -455,6 +472,31 @@ bool Maps::copy(const char *from, const char *to) {
         offset += n;
     }
     return api->finish(1)==0;
+}
+bool Maps::duplicate(int from,int to) {
+    unsigned size,unused;
+    if (from==to || lookup(name(to),unused)!=0 || lookup(restoreName(to),unused)!=0 ||
+        lookup(name(from),size)!=1 || !verified(name(from),size,bytes)) return false;
+    auto *api=arc::sys().saves;
+    if (api->begin(name(to),size)!=0) return false;
+    Writer w;
+    w.measuring=false;
+    w.sum=slotCrc(name(to));
+    for (unsigned offset=0;offset<size-4;) {
+        unsigned n=size-4-offset;
+        if (n>unsigned(MAX_IMAGE)) n=MAX_IMAGE;
+        if (api->read(name(from),offset,bytes,n)!=int(n) || !w.add(bytes,n))
+            return w.finish(false);
+        offset+=n;
+    }
+    return w.finish(true);
+}
+bool Maps::erase(int n) {
+    if (n<0) return false;
+    auto api=arc::sys().saves;
+    if (api->remove(restoreName(n))<0 || api->remove(name(n))!=1) return false;
+    if (slot==n) { slot=-1; records=length=0; }
+    return true;
 }
 bool Maps::checkpoint(int n) { return copy(name(n),restoreName(n)); }
 bool Maps::restore(int n) { return copy(restoreName(n),name(n)); }

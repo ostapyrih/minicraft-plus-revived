@@ -5,7 +5,7 @@ from native_build import source_args
 H=Path(__file__).parent;sim=Path(sys.argv[1]).resolve()
 def scroll(i,n):return ['DOWN']*i if i<=n//2 else ['UP']*(n-i)
 def run(d,mode,keys):
-    keys=['A','A',*keys]; pad=d/'in';pad.write_text(''.join(f'{3*i} {k}\n{3*i+1} -\n' for i,k in enumerate(keys,1)))
+    keys=['LEFT','A',*keys]; pad=d/'in';pad.write_text(''.join(f'{3*i} {k}\n{3*i+1} -\n' for i,k in enumerate(keys,1)))
     subprocess.run([sim,'--display',mode,'--input',pad,'--saves',d,'--frames',str(len(keys)*3+6)],check=True)
 with tempfile.TemporaryDirectory() as work:
     t=Path(work);exe=t/'route';records=[]

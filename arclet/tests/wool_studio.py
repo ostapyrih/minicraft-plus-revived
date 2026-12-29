@@ -5,7 +5,7 @@ from native_build import source_args
 H=Path(__file__).parent;sim=Path(sys.argv[1]).resolve()
 def scroll(i,n):return ['DOWN']*i if i<=n//2 else ['UP']*(n-i)
 def batch(profile,d,keys):
-    keys=['A','A',*keys];pad=d/'input'
+    keys=['LEFT','A',*keys];pad=d/'input'
     pad.write_text(''.join(f'{3*i} {k}\n{3*i+1} -\n' for i,k in enumerate(keys,1)))
     subprocess.run([sim,'--display',profile,'--input',pad,'--saves',d,'--frames',str(len(keys)*3+6)],check=True)
 with tempfile.TemporaryDirectory() as work:

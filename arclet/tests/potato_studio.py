@@ -4,7 +4,7 @@ import tempfile,subprocess,sys
 from native_build import source_args
 H=Path(__file__).parent;sim=Path(sys.argv[1]).resolve()
 def batch(d,profile,keys):
-    pad=d/'pad';keys=['A','A',*keys]
+    pad=d/'pad';keys=['LEFT','A',*keys]
     pad.write_text(''.join(f'{3*i} {k}\n{3*i+1} -\n' for i,k in enumerate(keys,1)))
     subprocess.run([sim,'--display',profile,'--frames',str(len(keys)*3+6),'--saves',d,'--input',pad],check=True)
 with tempfile.TemporaryDirectory() as work:

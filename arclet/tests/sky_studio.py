@@ -15,12 +15,12 @@ def play(d,profile,keys):
 with tempfile.TemporaryDirectory() as w:
     for profile in ('mono','color'):
         d=Path(w)/profile;d.mkdir()
-        file,pos=play(d,profile,['A','A',*['UP']*5,'A','UP'])
+        file,pos=play(d,profile,['LEFT','A',*['UP']*5,'A','UP'])
         assert pos==(0,-4,0),(profile,pos)
         raw=bytearray(file.read_bytes());off=2+23+15+2*pick;assert raw[off:off+2]==b'\0\0'
         raw[off]=1;file.write_bytes(raw)
-        file,pos=play(d,profile,['A','A',*['A']*20,'UP','A'])
+        file,pos=play(d,profile,['LEFT','A',*['A']*20,'UP','A'])
         assert pos==(0,-6,4),(profile,pos)
-        before=file.read_bytes();assert play(d,profile,['A','A'])[1]==pos and before==file.read_bytes()
-        assert play(d,profile,['A','A','A'])[1]==(0,-6,0)
+        before=file.read_bytes();assert play(d,profile,['LEFT','A'])[1]==pos and before==file.read_bytes()
+        assert play(d,profile,['LEFT','A','A'])[1]==(0,-6,0)
         print(f'PASS {profile}: empty bag cannot enter, gem pick breaks the 200-HP gate; entered sky, reopened unchanged and descended.')

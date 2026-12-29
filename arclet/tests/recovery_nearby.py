@@ -14,7 +14,7 @@ with (nullcontext(os.environ['RECOVERY_TEST_WORK']) if 'RECOVERY_TEST_WORK' in o
         for i in range(4):
             d=t/str(i);d.mkdir();slot=d/SLOT
             if not i:
-                solo(sim,d,'mono',['A','LEFT','B','DOWN','A','A',*rows[:rows.index('#dropped')]])
+                solo(sim,d,'mono',['LEFT','LEFT','B','DOWN','A','A',*rows[:rows.index('#dropped')]])
                 subprocess.run([exe,'dropped',slot],check=True)
             steps=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
             steps+=[(15,'A'),(18,'A'),(76,'A')] if not i else [(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')]
@@ -27,5 +27,5 @@ with (nullcontext(os.environ['RECOVERY_TEST_WORK']) if 'RECOVERY_TEST_WORK' in o
             if p.poll() is None:p.kill();p.wait()
     assert not any((t/str(i)/SLOT).exists() for i in (1,2,3))
     subprocess.run([exe,'room',t/'0'/SLOT],check=True)
-    old=(t/'0'/SLOT).read_bytes();solo(sim,t/'0','mono',['A','A']);assert old==(t/'0'/SLOT).read_bytes()
+    old=(t/'0'/SLOT).read_bytes();solo(sim,t/'0','mono',['LEFT','A']);assert old==(t/'0'/SLOT).read_bytes()
     print('PASS: all four Studio clients crossed into the cave and reached for the naturally created grave. Exactly one received the only three wood, no guest save; host preserved outcome on cold reopen.')

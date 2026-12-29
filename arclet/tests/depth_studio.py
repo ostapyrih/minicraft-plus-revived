@@ -23,11 +23,11 @@ with tempfile.TemporaryDirectory() as work:
     for profile in ('mono','color'):
         p=Path(work)/profile;p.mkdir()
         # At x=1 face stairs then A, x=5 face second, y=3 face third. Nothing injected/teleported.
-        descend=['A','A','RIGHT','A',*['RIGHT']*3,'A',*['DOWN']*3,'A']
+        descend=['LEFT','A','RIGHT','A',*['RIGHT']*3,'A',*['DOWN']*3,'A']
         assert run(p,profile,'down',descend)==(6,4,3),profile
-        assert run(p,profile,'resume',['A','A'])==(6,4,3)
+        assert run(p,profile,'resume',['LEFT','A'])==(6,4,3)
         assert (p/(b'#ach-lowest_caves'.hex()+'.named')).read_bytes()==(1).to_bytes(4,'little')
         # A mob now survives leaving the gold floor. Fight through the
         # occupied corridor, then face and use the next staircase.
-        assert run(p,profile,'return',['A','A','A',*['UP']*3,*['A']*9,'UP','A',*['LEFT']*3,'A'])==(2,0,0),profile
+        assert run(p,profile,'return',['LEFT','A','A',*['UP']*3,*['A']*9,'UP','A',*['LEFT']*3,'A'])==(2,0,0),profile
         print(f'PASS {profile}: fresh world surface -> iron -> gold -> gem, save/reopen, round trip to surface.')

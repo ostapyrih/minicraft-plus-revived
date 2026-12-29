@@ -66,3 +66,15 @@ Studio 128×64 captures from the classic starting world using `tests/mono.input`
 - Run `tests/chunk_pairs.py` for signed positions, local indices, timer mutation and tile sampling with identical bounded draws. Check a full 9 by 9 neighbourhood, floor inactivity, eviction, failed writes, death and cold re-entry. Keep unloaded AI, random-sequence parity and high-density multi-player stress open until independently verified.
 - Run `tests/achievement_pairs.py` against the Java craft reward branch for every available recipe with and without ingredients. Confirm both simulator profiles write local woodcutter and plank progress. In WASM, verify separate actors across a retry and reconnect. Record live platform synchronization separately.
 - Run `tests/menu_pairs.py SIM` and `tests/menu_audit.py SIM EMPTY_OUTPUT_DIRECTORY` and review each panel against the [menu inventory](docs/menu-audit.md). Verify cancel restores the selected row, both settings survive restart, award navigation wraps and local unlocks persist. For each Java route, compare available actions, selection, return destination and side effects under equivalent input. Review clipping and focus on both panels. Keep unpaired routes open even if the captures differ from each other.
+
+## World and item menus
+
+Run from the Arclet project with the stock Studio simulator and a JDK. Keep the Java and controller checks separate.
+
+- `python tests/world_menu_pairs.py` executes the pinned Java seed parser and compares survival availability and stable recipe sorting for the same supplied recipe and stock vectors. The Java stock adapter models quantities only. This cannot establish stack order, capacity or catalog completeness.
+- `python tests/initial_surface_pairs.py` compares generated tile and data bytes. `python tests/native_build.py generator_identity_test` also exercises every type, theme and village flag through the native generator cache and session codec. Reject changes to an existing preset's identity.
+- `python tests/world_menu_studio.py SIM` exercises creation, duplicate rejection, copying, renaming, deletion and cancellation, scrolling, hosting selection and profile settings. Verify the destination CRC and unchanged source bytes, then reopen and modify only the selected world.
+- `python tests/item_menu_studio.py SIM` requires actual harvesting, crafting, stock changes, search, equipping, stowing and planting on each panel. `python tests/nearby_studio.py SIM` must also craft after a remote harvest with distinct inventories.
+- `python tests/menu_audit.py SIM EMPTY_DIR` captures layout states. Inspect the keyboard, generation, controls, options, crafting costs and empty bag on both displays. Check nonempty inventories with the item controller scenario. Record firmware size and QEMU stack and heap measurements separately.
+
+Keep the full parity gate open for missing world modes, generation sizes, settings, stock mutations and UI flows listed in docs/menu-audit.md. A controller success alone is insufficient to close a Java comparison.

@@ -30,7 +30,7 @@ def isolated_sim(root,studio,sdk,*,ground=False):
 
 def room(sim,d,i,guestactions,frames):
     # First OPEN our preexisting local map and render it, then quit to Home IN THE SAME PROCESS.
-    warm=['A','A','B','LEFT','UP','A','DOWN','A']
+    warm=['LEFT','A','B','LEFT','UP','A','DOWN','A']
     actions=[(3*k,key) for k,key in enumerate(warm,1)]
     shift=27
     controls=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
@@ -48,7 +48,7 @@ def ground_frames(sim,gen,mode,name):
     dest=gen/name
     dest.mkdir()
     shutil.copyfile(gen/SLOT,dest/SLOT)
-    pad(dest/'pad',[(3,'A'),(6,'A')])
+    pad(dest/'pad',[(3,'LEFT'),(6,'A')])
     subprocess.run([sim,'--saves',dest,'--display',mode,'--input',dest/'pad',
                     '--frames','38','--snap',','.join(map(str,range(7,39))),
                     '--out',dest],check=True,stdout=subprocess.DEVNULL)
@@ -64,7 +64,7 @@ def run(t,sim):
         # Match the live snapshot at frame seven, without advancing the source save.
         own=d/'own';own.mkdir()
         shutil.copyfile(d/SLOT,own/SLOT)
-        pad(own/'pad',[(3,'A'),(6,'A')])
+        pad(own/'pad',[(3,'LEFT'),(6,'A')])
         subprocess.run([sim,'--saves',own,'--display',('mono','color')[i],'--input',own/'pad',
                         '--frames','7','--snap','7','--out',own],check=True,stdout=subprocess.DEVNULL)
     old=(folders[1]/SLOT).read_bytes()

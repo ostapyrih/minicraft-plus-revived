@@ -15,7 +15,7 @@ for display in ('mono', 'color'):
             out = root / str(attempt)
             out.mkdir()
             pad = out / 'pad'
-            pad.write_text('1 -\n2 A\n3 -\n5 A\n6 -\n' +
+            pad.write_text('1 -\n2 LEFT\n3 -\n5 A\n6 -\n' +
                            ('10 DOWN\n15 -\n' if not attempt else ''))
             subprocess.run([sim, '--display', display, '--input', pad, '--frames', '24',
                             '--snap', '10,11,12,13,14,15,18', '--out', out, '--saves', saves], check=True)

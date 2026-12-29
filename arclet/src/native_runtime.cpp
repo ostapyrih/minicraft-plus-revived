@@ -38,7 +38,7 @@ int handheld::run(const ArcSys *sys) {
     uint8_t skin=0;
     if (arc::saveRead("skin",skin) && skin<4) screen.skin=skin;
     uint16_t awards=0;
-    if (arc::saveRead("preferences",settings) && settings<4) screen.preferences=settings;
+    if (arc::saveRead("preferences",settings) && settings<32) screen.preferences=settings;
     if (arc::saveRead("award_history",awards) && awards<(1u<<handheld::Screen::AwardCount))
         screen.unlocked=awards;
     screen.mono = mono;
@@ -69,7 +69,10 @@ int handheld::run(const ArcSys *sys) {
             screen.mode = 0;
         else if (screen.mode == 4 && network.step == coop::Client::Solo)
             screen.page(Screen::Home);
+        int previousMode=screen.mode, previousRow=screen.selection;
         screen.input();
+        if (!(screen.preferences&4) && (screen.mode!=previousMode || screen.selection!=previousRow))
+            arc::note(0,ARC_WAVE_TRIANGLE,screen.mode!=previousMode?720:480,3,24);
         if (screen.quit) break;
         if (network.step==coop::Client::Solo) publishAwards(game.earned[0],screen);
         else if (network.playing && network.state && network.link.slot<4) {
@@ -82,7 +85,7 @@ int handheld::run(const ArcSys *sys) {
             sys->core->log("[minicraft] first frame drawn");
             firstFrame = false;
         }
-        if (network.step == coop::Client::Solo && screen.mode==0 && maps.slot >= 0 && game.dirty && ++idle >= ((screen.preferences&2) ? 600u : 200u)) {
+        if (network.step == coop::Client::Solo && screen.mode==0 && !(screen.preferences&8) && maps.slot >= 0 && game.dirty && ++idle >= ((screen.preferences&2) ? 600u : 200u)) {
             if (maps.save(game))
                 game.dirty = false;
             else

@@ -1,5 +1,6 @@
 #pragma once
 #include "coop_client.h"
+#include "../domain/menu_model.h"
 namespace handheld {
 using namespace play;
 struct Screen {
@@ -19,7 +20,22 @@ struct Screen {
     bool mono = true;
     int cell = 8;
     enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore, WorldSeed, DeathChoice, Temporary,
-           Settings, Awards, Help, Book, Skins, ConfirmLeave };
+           Settings, Awards, Help, Book, Skins, ConfirmLeave, Controls, PlayMenu, Worlds, Generate, Manage, DeleteWorld, Keyboard };
+    char worldName[37]{}, seedText[21]{}, edit[37]{};
+    int shown[6]{},worldCount=0,firstShown=-1;
+    char shownNames[6][37]{};
+    bool managingCheckpoint=false;
+    void refreshWorlds();
+    int editFrom=0, editRow=0, worldSlot=0;
+    bool worldInput(bool up,bool down,bool left,bool right,bool accept,bool back);
+    void worldDraw();
+    void openPlay();
+    void newWorld();
+    MenuRows rows{};
+    bool awaitingItems=false;
+    Item equipped=ITEM_COUNT;
+    void openItems(int tab);
+    void itemDraw();
     int origin=Home, originRow=0;
     bool quit=false;
     uint8_t skin=0;

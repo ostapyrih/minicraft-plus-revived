@@ -30,29 +30,34 @@ void Screen::input() {
             network.pick = (network.pick + (d ? 1 : 3)) % 4;
         return;
     }
-    if (arc::pressed(ARC_BTN_B)) {
-        mode = mode ? 0 : 1;
-        selection = 0;
-        hint = "A choose  <> tabs";
+    if ((mode==1 || mode==2) && awaitingItems && !network.waiting && !network.qSize)
+        openItems(mode);
+    if ((mode==1 || mode==2) && rows.count &&
+        (arc::pressed(ARC_BTN_START) || (arc::held(ARC_BTN_UP) && arc::pressed(ARC_BTN_B)))) {
+        editFrom=mode; editRow=selection; edit[0]=0; page(Keyboard);
+        return;
+    }
+    if (arc::pressed(!mode && (preferences&16)?ARC_BTN_A:ARC_BTN_B)) {
+        if (mode) page(0); else openItems(1);
         return;
     }
     if (mode) {
         if (l || r) {
-            mode = r ? (mode == 1 ? 2 : Pause) : (mode == 1 ? Pause : 1);
-            selection = 0;
+            if (mode==1 && l) page(Pause);
+            else openItems(mode==1?2:1);
             return;
         }
-        int n = mode == 1 ? NR : int(ITEM_COUNT);
-        if (u || d)
-            selection = (selection + (d ? 1 : -1) + n) % n;
+        if (!rows.count) return;
+        if (u || d) selection=(selection+(d?1:-1)+rows.count)%rows.count;
         if (arc::pressed(ARC_BTN_A)) {
-            hint = nullptr;
-            if (network.playing)
-                network.send(mode == 1 ? coop::Craft : coop::Place, selection);
-            else if (mode == 1)
-                game.make(selection);
-            else if (!game.useItem(Item(selection)))
-                hint = selection==Iobsidianheart && game.notice==Notice::HealthLimit ? nullptr : "Cannot use here";
+            int id=rows.ids[selection];
+            if (mode==1) {
+                if (network.playing) network.send(coop::Craft,id);
+                else game.make(id);
+            } else {
+                equipped=Item(id);
+                page(0);
+            }
         }
     } else {
         l |= arc::held(ARC_BTN_LEFT);
@@ -68,8 +73,15 @@ void Screen::input() {
                 for (int i = 0; i < 3; ++i)
                     game.walk(l ? -1 : r ? 1 : 0, (l || r) ? 0 : u ? -1 : 1);
         }
-        if (arc::pressed(ARC_BTN_A)) {
+        if (arc::pressed((preferences&16)?ARC_BTN_B:ARC_BTN_A)) {
             hint = nullptr;
+            if (equipped!=ITEM_COUNT && game.s.items[equipped]) {
+                bool used=network.playing ? network.send(coop::Place,equipped) : game.useItem(equipped);
+                if (!used) hint="Cannot use here";
+                else if (gear(equipped).t==rules::Bow || itemLamp(equipped)!=Lamp::None)
+                    equipped=ITEM_COUNT;
+                return;
+            }
             const bool natural=facingVillage(game)>=0;
             if (natural || facingChest(game.s)) {
                 takeFromChest = villageMenu = natural;

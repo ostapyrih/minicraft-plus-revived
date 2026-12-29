@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for key in (b'#ach-woodcutter',b'#ach-planks'):
             assert (saves/(key.hex()+'.named')).read_bytes()==(1).to_bytes(4,'little')
         subprocess.run([exe,state],check=True)
-        (work/'open.in').write_text('2 A\n3 -\n5 A\n6 -\n');run(work/'again',9,('8','--input',work/'open.in'))
+        (work/'open.in').write_text('2 LEFT\n3 -\n5 A\n6 -\n');run(work/'again',9,('8','--input',work/'open.in'))
         from resume import check_resume
         check_resume(prior, state.read_bytes(), 9)
         for key in (b'#ach-woodcutter',b'#ach-planks'):

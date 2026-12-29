@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as work:
         for mob in ('pig','cow'):
             root=t/(profile+mob);root.mkdir();path=root/(b'map_a'.hex()+'.named')
             i,n,j,m=map(int,subprocess.check_output([exe,'seed',path,mob]).split())
-            run(sim,profile,root,['A','A','A','B',*scroll(i,n),'A','RIGHT',*scroll(j,m),'A','B'])
+            run(sim,profile,root,['LEFT','A','A','B',*scroll(i,n),'A','RIGHT',*scroll(j,m),'A','B'])
             subprocess.run([exe,'verify',path,mob],check=True)
-            data=path.read_bytes();run(sim,profile,root,['A','A']);assert path.read_bytes()==data
+            data=path.read_bytes();run(sim,profile,root,['LEFT','A']);assert path.read_bytes()==data
             print(f'PASS {profile}/{mob}: controller kill -> oven -> eat (+3 hunger); save reload stable.')

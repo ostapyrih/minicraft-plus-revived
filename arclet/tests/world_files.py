@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as work:
     subprocess.run([exe, original], check=True)
     for moving in (False, True):
         inputs = root / 'pad'
-        inputs.write_text('1 -\n2 A\n3 -\n5 A\n6 -\n' + ('11 LEFT\n48 -\n' if moving else ''))
+        inputs.write_text('1 -\n2 LEFT\n3 -\n5 A\n6 -\n' + ('11 LEFT\n48 -\n' if moving else ''))
         history = []
         for display in ('mono', 'color'):
             saves = root / str(moving) / display

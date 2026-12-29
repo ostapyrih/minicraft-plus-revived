@@ -16,7 +16,7 @@ ROOM=0x8000000100000707
 MODES=('mono','color')
 SOLO_WALK=['UP','UP','RIGHT','RIGHT','RIGHT']
 ROOM_WALK=['DOWN','RIGHT','RIGHT','DOWN','RIGHT']
-OPEN=['A','A']
+OPEN=['LEFT','A']
 
 def new_world(seed):
     keys=creation(seed)
