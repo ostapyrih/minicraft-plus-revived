@@ -11,7 +11,7 @@ def room(sim,d,exe,held,leave):
         for i in range(4):
             path=d/str(i);path.mkdir();saves=path/'saves';saves.mkdir()
             if i==0: (saves/SLOT).write_bytes(held)
-            keys=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+            keys=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
             if not i:keys.extend([(15,'A'),(18,'A'),(76,'A'),(162,'UP')])
             else:keys.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
             if i==1:

@@ -1,12 +1,15 @@
 #include "adapters/screen.h"
+#include "generated/menuart.h"
 #include "storage/online_catalog.h"
 
 namespace handheld {
 int Screen::count() const {
     switch (mode) {
     case Home: return 6;
+    case Skins:
+    case Help: return 4;
     case Pause: return 5;
-    case Awards: return int(Award::Count);
+    case Awards: return int(AwardCount);
     case Slots:
     case TestRooms:
         return 3;
@@ -41,10 +44,6 @@ void Screen::leaveWorld() {
         network.stop(game);
         page(network.step == coop::Client::Solo ? Home : 4);
     } else {
-        if (maps.slot >= 0 && game.dirty && !maps.save(game)) {
-            info("Save failed", Pause);
-            return;
-        }
         game.dirty = false;
         loadedWorld = false;
         page(Home);
@@ -53,19 +52,28 @@ void Screen::leaveWorld() {
 
 void Screen::menuInput(bool u, bool d, bool l, bool r) {
     bool a = arc::pressed(ARC_BTN_A), b = arc::pressed(ARC_BTN_B);
-    if (mode==ConfirmLeave || mode==ConfirmQuit) {
-        if (b) {
-            bool quitting=mode==ConfirmQuit;
-            page(quitting ? Home : Pause);
-            selection=quitting ? 5 : 1;
-        } else if (a) {
-            if (mode==ConfirmQuit) quit=true;
-            else leaveWorld();
-        }
+    if (mode==Home && r) { page(Multi); return; }
+    if (mode==ConfirmLeave) {
+        if (u || d) selection=1-selection;
+        if (b || (a && !selection)) { page(Pause); selection=4; }
+        else if (a) leaveWorld();
         return;
     }
-    if (mode==Guide || mode==Controls) {
-        if (a || b) { int row=mode==Guide; page(Help); selection=row; }
+    if (mode==Book) {
+        const auto &entry=menuart::books[book+(mono?0:4)];
+        if (b) { page(Help); selection=book; }
+        else if (l && selection) --selection;
+        else if (r && unsigned(selection+1)<entry.pages) ++selection;
+        return;
+    }
+    if (mode==Skins) {
+        if (u || d) selection=(selection+(d?1:3))%4;
+        if (a && !b) {
+            skin=uint8_t(selection);
+            skinConfirmed=true;
+            if (!arc::saveWrite("skin",skin)) { info("Session skin only",Home); return; }
+        }
+        if (a || b) { page(Home); selection=2; }
         return;
     }
     if (mode==Settings || mode==Awards || mode==Help) {
@@ -74,7 +82,7 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         if (mode==Settings && (a || l || r)) {
             preferences ^= 1u<<selection;
             if (!arc::saveWrite("preferences",preferences)) info("Session setting only",Settings);
-        } else if (mode==Help && a) page(selection ? Guide : Controls);
+        } else if (mode==Help && a) { book=selection; page(Book); }
         return;
     }
     if (mode == Temporary) {
@@ -185,12 +193,13 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         return;
     switch (mode) {
     case Home:
-        if (selection>=2) {
+        if (selection==5) quit=true;
+        else if (selection) {
             origin=Home;
             originRow=selection;
-            page(selection==2 ? Settings : selection==3 ? Awards : selection==4 ? Help : ConfirmQuit);
-        } else if (selection) page(Multi);
-        else {
+            page(selection==1 ? Settings : selection==2 ? Skins : selection==3 ? Awards : Help);
+            if (mode==Skins) selection=skin;
+        } else {
             hostingSlot = false;
             // USB Run has no named save volume. Never treat a read error as an empty slot.
             ArcSaveEntry entry{};
@@ -256,16 +265,16 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
             page(0);
             break;
         }
-        if (selection==1) page(ConfirmLeave);
-        else if (selection==2) {
+        if (selection==4) page(ConfirmLeave);
+        else if (selection==3) {
             if (network.step!=coop::Client::Solo) info("Host saves the world",Pause);
             else if (maps.slot<0) info("Temporary world",Pause);
             else if (!maps.save(game)) info("Save failed",Pause);
-            else { game.dirty=false; info("World saved",Pause); }
+            else { game.dirty=false; page(0); }
         } else {
             origin=Pause;
             originRow=selection;
-            page(selection==3 ? Settings : Awards);
+            page(selection==1 ? Settings : Awards);
         }
         break;
     }

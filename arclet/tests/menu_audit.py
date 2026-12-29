@@ -17,13 +17,14 @@ print('Audited',len(inventory),'Java screen classes')
 cases={
     'home':'', 'slots':'A', 'seed':'A LEFT', 'death':'A LEFT B', 'world':'A A',
     'craft':'A A B', 'inventory':'A A B RIGHT', 'pause':'A A B LEFT',
-    'multiplayer':'DOWN A', 'nearby':'DOWN A DOWN A', 'online':'DOWN A A',
-    'practice':'DOWN A A UP A', 'join':'DOWN A A DOWN DOWN A',
-    'checkpoint':'A A B LEFT DOWN A A A RIGHT',
-    'settings':'DOWN DOWN A', 'awards':'DOWN DOWN DOWN A', 'help':'UP UP A',
-    'controls':'UP UP A A', 'guide':'UP UP A DOWN A', 'quit':'UP A',
-    'leave':'A A B LEFT DOWN A', 'saved':'A A B LEFT DOWN DOWN A',
-    'coordinates':'A A B LEFT DOWN DOWN DOWN A A B B'
+    'multiplayer':'RIGHT', 'nearby':'RIGHT DOWN A', 'online':'RIGHT A',
+    'practice':'RIGHT A UP A', 'join':'RIGHT A DOWN DOWN A',
+    'checkpoint':'A A B LEFT UP A DOWN A A RIGHT',
+    'settings':'DOWN A', 'awards':'DOWN DOWN DOWN A', 'help':'UP UP A',
+    'instructions':'UP UP A A', 'guide':'UP UP A DOWN A', 'skins':'DOWN DOWN A',
+    'about':'UP UP A DOWN DOWN A','credits':'UP UP A UP A',
+    'leave':'A A B LEFT UP A', 'discard':'A A B LEFT UP A DOWN',
+    'coordinates':'A A B LEFT DOWN A A B B'
 }
 for display in ('mono','color'):
     captures=set()
@@ -50,24 +51,50 @@ for display in ('mono','color'):
         assert frame not in captures,(display,name)
         captures.add(frame)
     for name,route in (
-        ('quit','UP'), ('leave','A A B LEFT DOWN'),
-        ('pause_settings','A A B LEFT DOWN DOWN DOWN'),
-        ('pause_awards','A A B LEFT UP'), ('guide','UP UP A DOWN'),
-        ('home_settings','DOWN DOWN'), ('home_awards','DOWN DOWN DOWN')
+        ('skins','DOWN DOWN'), ('leave','A A B LEFT UP'),
+        ('pause_settings','A A B LEFT DOWN'),
+        ('pause_awards','A A B LEFT DOWN DOWN'), ('guide','UP UP A DOWN'),
+        ('home_settings','DOWN'), ('home_awards','DOWN DOWN DOWN')
     ):
         assert capture(name+'_before',route)==capture(name+'_back',route+' A B'),(display,name)
     assert capture('last_award','DOWN DOWN DOWN A UP')==capture(
-        'wrap_award','DOWN DOWN DOWN A'+' DOWN'*13)
-    capture('quit_confirmed','UP A A',quitting=True)
-    assert capture('leave_confirmed','A A B LEFT DOWN A A')==capture('main_again','')
+        'wrap_award','DOWN DOWN DOWN A'+' DOWN'*14)
+    capture('quit_confirmed','UP A',quitting=True)
+    assert capture('leave_confirmed','A A B LEFT UP A DOWN A')==capture('main_again','')
+    assert capture('cancel_default','A A B LEFT UP A A')==capture('main_row','A A B LEFT UP')
+    assert capture('save_return','A A B LEFT UP UP A')==capture('playing','A A B LEFT UP UP B')
+    # Load a previously saved world. Cancelling must keep the active game,
+    # and confirmed discard must leave the entire slot byte-identical.
+    capture('discard_world','A A')
+    slot=out/display/'discard_world'/(b'map_a'.hex()+'.named')
+    before=slot.read_bytes()
+    capture('discard_world','A A DOWN B LEFT UP A DOWN A')
+    assert slot.read_bytes()==before
+    capture('discard_world','A A DOWN B LEFT UP UP A B LEFT UP A DOWN A')
+    assert slot.read_bytes()!=before
+    first=capture('read',cases['guide'])
+    assert capture('read',cases['guide']+' LEFT')==first
+    assert capture('read',cases['guide']+' RIGHT')!=first
+    assert capture('read',cases['guide']+' RIGHT LEFT')==first
+    previews=[capture('player',cases['skins']+' DOWN'*i) for i in range(4)]
+    assert len(set(previews))==4
+    badge=out/display/'player'/(b'#ach-skin'.hex()+'.named')
+    capture('player',cases['skins']+' DOWN B')
+    assert not badge.exists()
+    capture('player',cases['skins']+' DOWN A')
+    assert badge.read_bytes()==(1).to_bytes(4,'little')
+    assert capture('player',cases['skins'])==previews[1]
+    capture('player',cases['skins']+' DOWN B')
+    assert capture('player',cases['skins'])==previews[1]
+    assert capture('player','A A')!=capture('default','A A')
     fresh=capture('history',cases['awards'])
     history=out/display/'history'/(b'award_history'.hex()+'.named')
     history.write_bytes(bytes([1,0]))
     assert capture('history',cases['awards'])!=fresh
     assert capture('history',cases['awards']+' DOWN')==capture('second',cases['awards']+' DOWN')
-    initial=capture('prefs','DOWN DOWN A')
-    changed=capture('prefs','DOWN DOWN A A DOWN A UP')
+    initial=capture('prefs','DOWN A')
+    changed=capture('prefs','DOWN A A DOWN A UP')
     assert changed!=initial
     assert (out/display/'prefs'/(b'preferences'.hex()+'.named')).read_bytes()==bytes([3])
-    assert capture('prefs','DOWN DOWN A')==changed
+    assert capture('prefs','DOWN A')==changed
     print(display,len(captures),'distinct controller screens')

@@ -20,9 +20,13 @@ Nearby hosts load the union of the players' interaction areas. A complete world 
 
 ## Achievements and menus
 
-The SDK infers the awards service from the 14 declarations in game.json. Only the local player's earned flags reach the platform API. The platform owns persistence and synchronization. A file import does not unlock awards. Clothing, lava and demolition events still lack matching gameplay hooks. See the [Java screen comparison](docs/menu-audit.md) for the remaining gaps. The in-game list shows unlocks recorded on this profile since the viewer was added. It cannot query previous or remote platform progress.
+The SDK infers the awards service from the 15 declarations in game.json. Only the local player's earned flags reach the platform API. The platform owns persistence and synchronization. A file import does not unlock awards. Lava and demolition events still lack matching gameplay hooks. See the [Java screen comparison](docs/menu-audit.md) for the remaining gaps. The in-game list shows unlocks recorded on this profile since the viewer was added. It cannot query previous or remote platform progress.
 
-Open Settings from the main menu or pause to toggle coordinates and choose a solo autosave interval of 10 or 30 seconds at 20 fps. Press B then Left in the world to pause. Save world writes a persistent solo world without leaving. Confirm leaving with A or cancel with B. Help covers controls and the first crafting steps.
+Press Right on the title screen for Multiplayer. Options controls coordinates and solo autosave (10 or 30 seconds at 20 fps). Skins previews the four built-in appearances. Confirm with A to save the profile selection and earn Fashion Show. B cancels. In Help, use Left and Right to turn pages. Instructions contains the original desktop bindings.
+
+On Arclet, hold the D-pad to move. A uses the equipped item. B opens crafting. From crafting, Right opens the bag and Left pauses. **Save Game** writes the current persistent solo world and resumes play. **Main Menu** opens with Cancel selected. Quit without saving discards changes since the last write. It cannot undo autosaves or already committed terrain pages.
+
+See [resource licenses](docs/resource-licenses.md) for attribution and pack contents. Keep resources.bin alongside the Studio simulator. The SDK packages menu.bin with the device build.
 
 Run these from the arclet directory with the matching SDK, Studio simulator and server module.
 
@@ -31,6 +35,7 @@ python tests/chunk_pairs.py
 python tests/achievement_pairs.py
 python tests/world_files.py "$SDK" "$SIM" --nearby
 python tests/menu_audit.py "$SIM" "$(mktemp -d)"
+python tests/menu_pairs.py "$SIM"
 python tests/checkpoint_studio.py "$SIM"
 python tests/profiles.py "$SIM"
 python tests/walk_studio.py "$SIM"
@@ -61,7 +66,7 @@ arclet-studio sim arclet --display color --window
 
 Update the firmware on the board and in the virtual console separately. Older emulator images without Online 1.1 reject this package before the game starts.
 
-**Run** over USB uses a temporary session. When saves are unavailable, Singleplayer asks before starting a disposable world. **Install** and launch from the library for persistent worlds and local hosting.
+**Run** over USB uses a temporary session. When saves are unavailable, Play asks before starting a disposable world. **Install** and launch from the library for persistent worlds and local hosting.
 
 The console package is `arclet/build/minicraft-plus-mono.arc` (tested on Arclet OS 0.2.30). The separate server module is `arclet/build/minicraft-plus-mono.server.wasm`. Keep both outputs from the same build. SDK 0.2.1 embedded the server in the console package and rejected modules over 64 KiB.
 
@@ -105,7 +110,7 @@ The Studio scenario boots fresh Mono/Color, walks, harvests, crafts, switches ba
 
 ## World menus and co-op
 
-Singleplayer lists only three device-local save slots. Nearby host selects the same local slot; joining never copies another host’s world over one of yours. A nearby host can reopen its changed local map in Singleplayer. Online is separate: own-world list/create via the future service adapter currently says **Cloud not connected**, not “no worlds”. A private temporary practice room is explicitly nonpersistent; entering its code uses official Arclet Universal Sessions. No production service or credentials are substituted.
+Play lists only three device-local save slots. Nearby host selects the same local slot; joining never copies another host’s world over one of yours. A nearby host can reopen its changed local map in Play. Online is separate: own-world list/create via the future service adapter currently says **Cloud not connected**, not “no worlds”. A private temporary practice room is explicitly nonpersistent; entering its code uses official Arclet Universal Sessions. No production service or credentials are substituted.
 
 Four real Studio clients (two Mono, two Color) have joined, readied and played through the official nearby loopback transport. One shared tree generated one player's wood, the same player crafted planks, and all four connected seats moved. This does not demonstrate physical ESP-NOW or a deployed Development world. Studio nearby cannot admit new radio peers into an already-started room. Each local world keeps its owner and up to three guest characters. Leaving a room, closing both games, playing solo, or making/restoring a checkpoint does not silently delete their bags. At a cold start the room has **no previous guest identities**. A new seat never proves it belongs to a returning player. If a character is reserved, the host sees the new participant’s P-number and may choose an empty profile, decline admission, or explicitly give them a previous character (A/B/C). The guest sees their temporary seat number; check it with the person you intend to admit. Granting a previous character takes a second confirmation and transfers its entire progress. Guests cannot select another guest's bag. With all three guest characters reserved, new peers are not given one by default. This is a local, human decision, not an account-authenticated reconnection. Data erased by older builds cannot be reconstructed.
 
@@ -215,7 +220,7 @@ After a Knight victory you can earn another attempt, rather than permanently los
 The surface now has dawn, day, dusk and night. In the first day of a new world no hostile mobs spawn above ground. From the second night onwards they can appear on the surface; underground remains dangerous throughout the day. A placed torch stops new hostile spawns in the seven-by-seven square around it, only on that layer. Existing mobs aren't killed or repelled. Lanterns aren't implemented. World time is derived from the shared, saved turn: one handheld day takes 360 actions rather than 64,800 desktop video ticks. The phase boundaries/wrap are checked against the pinned Java updater, and the surface HUD shows the phase and day. Offline, Nearby and the WASM authority calculate the same phase without depending on wall-clock time.
 
 ### Local recovery points
-In **Singleplayer → Local worlds**, highlight a slot and press **Right**. “Make checkpoint” copies its latest saved world and inventory into a separate recovery point. Continue playing normally: autosave never overwrites that point. “Restore checkpoint” asks for confirmation before replacing **only the highlighted local world**. Replacing a previous checkpoint also asks first; B cancels. No online world or other slot is involved. Recovery remains available from the slot list even if the primary world cannot be opened.
+In **Play → Local worlds**, highlight a slot and press **Right**. “Make checkpoint” copies its latest saved world and inventory into a separate recovery point. Continue playing normally: autosave never overwrites that point. “Restore checkpoint” asks for confirmation before replacing **only the highlighted local world**. Replacing a previous checkpoint also asks first; B cancels. No online world or other slot is involved. Recovery remains available from the slot list even if the primary world cannot be opened.
 
 Checkpoints copy the entire file. The game verifies a slot-bound CRC32 before copying in either direction. A corrupt primary cannot overwrite a valid checkpoint. Neither operation claims off-device backup or protection if the entire storage medium fails. `python arclet/tests/checkpoint_studio.py SIM` verifies through both real SDK profile UIs, including refusing damaged/wrong-slot backup and restoring a damaged disposable primary.
 

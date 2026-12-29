@@ -8,13 +8,15 @@ localmaps::Maps maps;
 using namespace achievements;
 static constexpr arc::Achievement entries[] = {
     a_woodcutter, a_planks, a_benchmarking, a_doors, a_upgrade, a_boat, a_plant_seed,
-    a_bow, a_fish, a_find_gem, a_lowest_caves, a_obsidian_dungeon, a_airwizard, a_obsidianknight
+    a_bow, a_fish, a_find_gem, a_lowest_caves, a_obsidian_dungeon, a_airwizard, a_obsidianknight, a_skin
 };
-static_assert(sizeof(entries)/sizeof(*entries)==unsigned(play::Award::Count));
+static_assert(sizeof(entries)/sizeof(*entries)==handheld::Screen::AwardCount);
 void publishAwards(uint16_t flags, handheld::Screen &screen) {
+    static_assert(handheld::Screen::AwardCount<=16);
+    if (screen.skinConfirmed) flags |= 1u<<handheld::Screen::SkinAward;
     static uint16_t delivered=0;
     auto before=screen.unlocked;
-    for (unsigned i=0;i<unsigned(play::Award::Count);++i) {
+    for (unsigned i=0;i<handheld::Screen::AwardCount;++i) {
         unsigned bit=1u<<i;
         if ((flags & bit) && !(delivered & bit) && entries[i].unlock()>=0) delivered|=bit;
     }
@@ -33,9 +35,11 @@ int handheld::run(const ArcSys *sys) {
     arc::frameRate(20);
     Screen screen{game, network, maps};
     uint8_t settings=0;
+    uint8_t skin=0;
+    if (arc::saveRead("skin",skin) && skin<4) screen.skin=skin;
     uint16_t awards=0;
     if (arc::saveRead("preferences",settings) && settings<4) screen.preferences=settings;
-    if (arc::saveRead("award_history",awards) && awards<(1u<<unsigned(play::Award::Count)))
+    if (arc::saveRead("award_history",awards) && awards<(1u<<handheld::Screen::AwardCount))
         screen.unlocked=awards;
     screen.mono = mono;
     screen.cell = mono ? 8 : 16;
@@ -78,7 +82,7 @@ int handheld::run(const ArcSys *sys) {
             sys->core->log("[minicraft] first frame drawn");
             firstFrame = false;
         }
-        if (network.step == coop::Client::Solo && maps.slot >= 0 && game.dirty && ++idle >= ((screen.preferences&2) ? 600u : 200u)) {
+        if (network.step == coop::Client::Solo && screen.mode==0 && maps.slot >= 0 && game.dirty && ++idle >= ((screen.preferences&2) ? 600u : 200u)) {
             if (maps.save(game))
                 game.dirty = false;
             else

@@ -129,10 +129,25 @@ struct Plan {
         printf("@ %d %d %d %d %u %u %u\n", g.s.x, g.s.y, editX, editY, g.s.turn, g.s.items[Iwood], g.s.count);
     }
 };
+static unsigned slotChecksum(const uint8_t *raw, unsigned size) {
+    unsigned v=~unsigned('a');
+    for (unsigned i=0;i<size;++i) {
+        v^=raw[i];
+        for (int j=0;j<8;++j) v=(v>>1)^(0xedb88320u & (0u-(v&1u)));
+    }
+    return ~v;
+}
 View loadFile(const char *p) {
     FILE *f = fopen(p, "rb");
-    uint8_t raw[KEEP_IMAGE + 2];
-    assert(f && fread(raw, sizeof raw, 1, f));
+    uint8_t raw[MAX_IMAGE + 6];
+    assert(f);
+    auto size = fread(raw, 1, sizeof raw, f);
+    assert(size >= 4 && fgetc(f) == EOF);
+    unsigned length = raw[0] + 256u * raw[1];
+    assert(length >= 2 && length + 2 <= size);
+    assert(size==length+6);
+    auto sum=slotChecksum(raw,size-4);
+    for (unsigned i=0;i<4;++i) assert(raw[size-4+i]==uint8_t(sum>>(8*i)));
     fclose(f);
     View v;
     assert(decode(raw + 2, raw[0] + 256 * raw[1], v));
@@ -146,13 +161,15 @@ void saveActorView(const char *file, View v, unsigned who, uint64_t seed) {
     s.g.s.seedHigh = uint32_t(seed >> 32);
     s.players[0] = v.players[who];
     s.players[0].apply(s.g.s);
-    uint8_t bytes[KEEP_IMAGE + 2]{};
-    int n = encode(s, bytes + 2, KEEP_IMAGE);
+    uint8_t bytes[MAX_IMAGE + 6]{};
+    int n = encode(s, bytes + 2, MAX_IMAGE);
     assert(n);
     bytes[0] = n;
     bytes[1] = n >> 8;
     auto *f = fopen(file, "wb");
-    assert(f && fwrite(bytes, sizeof bytes, 1, f));
+    auto sum=slotChecksum(bytes,n+2);
+    for (unsigned i=0;i<4;++i) bytes[n+2+i]=uint8_t(sum>>(8*i));
+    assert(f && fwrite(bytes, n+6, 1, f));
     fclose(f);
 }
 struct NearbyTrip {
@@ -187,11 +204,21 @@ NearbyTrip roomPlan() {
                     n -= dx[k] + W * dy[k];
                 }
                 std::reverse(r.keys.begin(), r.keys.end());
-                for (int k : r.keys)
-                    assert(g.move(dx[k], dy[k]));
+                auto tiles = r.keys;
+                r.keys.clear();
+                for (int k : tiles) {
+                    // One display input is three pixels. Five commands approach
+                    // each tile centre with at most one pixel of error per tile.
+                    for (int step=0;step<5;++step) {
+                        r.keys.push_back(k);
+                        for (int pixel=0;pixel<3;++pixel) assert(g.walk(dx[k],dy[k]));
+                    }
+                }
+                assert(g.s.x==x && g.s.y==y);
                 if (g.s.dx != dx[d] || g.s.dy != dy[d]) {
                     r.keys.push_back(d);
-                    assert(!g.move(dx[d], dy[d]));
+                    for (int pixel=0;pixel<3;++pixel) g.walk(dx[d],dy[d]);
+                    assert(g.s.x==x && g.s.y==y);
                 }
                 for (int h = 0; g.tile(nx, ny, Surface) == tree;) {
                     assert(++h < 12);

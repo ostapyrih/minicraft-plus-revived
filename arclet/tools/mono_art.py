@@ -139,3 +139,11 @@ def sprites(label, count):
                 bit = 128 >> x
                 pixels.append(7 if row & bit else 15 if cutout and not halo & bit else 0)
         yield pixels
+
+# Keep a distinct silhouette at 8 pixels. The cape trails both side poses.
+SKINS = (
+    ACTORS['hero'],
+    ('3c 7e ff 42 3c 5a 7e 64','3c 7e ff 7e 7e 5a 7e 26','38 7c 7e 44 38 ec b8 24','38 7c 7e 44 38 f6 b8 18'),
+    ('7e 7e 42 5a 3c 7e 24 64','7e 7e 7e 3c 7e 66 3c 26','7c 7c 46 3c 38 6c 38 24','7c 7c 46 3c 38 36 38 18'),
+    ('3c 7e 72 42 7e 5a 3c 64','3c 7e 7e 7e 7e 5a 3c 26','38 7c 66 64 78 6c 38 24','38 7c 66 64 78 76 38 18'),
+)

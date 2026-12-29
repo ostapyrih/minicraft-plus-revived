@@ -115,7 +115,7 @@ def nearby(sim,exe,t,ids,port):
     for i in range(4):
         d=t/('player-'+str(i));d.mkdir();out=d/'out';out.mkdir()
         if not i:solo(sim,d,MODES[i%2],new_world(ROOM))
-        keys=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+        keys=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
         keys+=([(15,'A'),(18,'A'),(76,'A')] if not i else
                [(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
         keys+=[(115+i*10+55*k,key) for k,key in enumerate(ROOM_WALK)]+[(open_frame,'A')]

@@ -2,6 +2,7 @@
 #include "adapters/screen.h"
 #include "domain/daylight.h"
 #include "generated/art.h"
+#include "generated/menuart.h"
 #include "generated/colorart.h"
 #include <arclet/game_ui.h>
 
@@ -115,23 +116,111 @@ const char *Screen::message() const {
     return "";
 }
 
+namespace {
+bool readMenu(unsigned offset,void *buf,unsigned size) {
+    auto res=arc::sys().resources;
+    return res && res->read(offset,buf,size)==int(size);
+}
+}
+
+void Screen::titleDraw() {
+    using namespace arc::game_ui;
+    Painter ui(arc::sys());
+    int w=arc::width(),h=arc::height();
+    // Read strips from flash, keeping the complete sheet off the task stack.
+    uint8_t strip[240];
+    for (int y=0;y<16;y+=2) {
+        if (!readMenu(120*y,strip,sizeof strip)) {
+            ui.label({0,3,w,8},"Minicraft+",Text::Body,ARC_ALIGN_CENTER);
+            break;
+        }
+        for (int i=0;i<240;++i) {
+            unsigned c=strip[i];
+            if (mono ? c==161 : c!=0)
+                arc::pixel((w-120)/2+i%120,(mono?0:12)+y+i/120,mono?7:c);
+        }
+    }
+    const int first=mono && selection>=4 ? 2 : 0;
+    for (int i=first;i<first+(mono?4:6);++i) {
+        char line[28];
+        snprintf(line,sizeof line,i==selection?"> %s <":"%s",label(Home,i));
+        ui.label({0,(mono?17:36)+(i-first)*(mono?9:11),w,8},line,Text::Body,
+                 ARC_ALIGN_CENTER,mono||i!=selection?7:161);
+    }
+    ui.softkeys({0,h-8,w,8},"A:OK","> Multiplayer");
+}
+
+void Screen::bookDraw() {
+    arc::game_ui::Painter ui(arc::sys());
+    const auto &entry=menuart::books[book+(mono?0:4)];
+    int w=arc::width(),h=arc::height(),rows=mono?5:11;
+    char lines[11][26],count[24];
+    snprintf(count,sizeof count,"%d/%u",selection+1,entry.pages);
+    ui.label({1,0,w-38,8},label(Help,book));
+    ui.label({w-37,0,37,8},count);
+    if (readMenu(entry.offset+selection*rows*26,lines,rows*26)) {
+        for (int i=0;i<rows;++i) {
+            lines[i][25]=0;
+            ui.label({2,10+9*i,w-4,8},lines[i]);
+        }
+    } else ui.label({1,15,w-2,8},"Book unavailable");
+    ui.softkeys({0,h-8,w,8},"<> Page","B:back");
+}
+
+void Screen::playerSprite(unsigned index,unsigned frame,int x,int y,unsigned flip) {
+    if (!index) {
+        arc::draw(mono ? art::hero : colorart::hero,frame,x,y,flip);
+        return;
+    }
+    unsigned pose=index*4+frame;
+    if (mono) {
+        for (int j=0;j<8;++j) {
+            unsigned mask=menuart::masks[pose*8+j];
+            for (int i=0;i<8;++i)
+                arc::pixel(x+(flip?7-i:i),y+j,(mask&(128>>i))?7:0);
+        }
+        return;
+    }
+    static uint8_t pixels[256];
+    static unsigned cached=0;
+    if (pose!=cached) {
+        cached=0;
+        if (!readMenu(1920+pose*256,pixels,sizeof pixels)) {
+            arc::draw(colorart::hero,frame,x,y,flip);
+            return;
+        }
+        cached=pose;
+    }
+    for (int i=0;i<256;++i)
+        if (pixels[i]) arc::pixel(x+(flip?15-i%16:i%16),y+i/16,pixels[i]);
+}
+
 void Screen::palette(const ArcSys *sys) {
+    static_assert(sizeof(colorart::palette)/2<=144);
+    if (!mono) sys->gfx->palette(160,sizeof(menuart::colors)/2,menuart::colors);
     if (!mono)
         sys->gfx->palette(16, sizeof(colorart::palette) / sizeof(*colorart::palette), colorart::palette);
 }
 
 const char *Screen::label(int page, int i) {
-    static const char *home[] = {"Singleplayer", "Multiplayer", "Settings", "Achievements", "Help", "Quit"};
+    static const char *home[] = {"Play", "Options", "Skins", "Achievements", "Help", "Quit"};
     static const char *multi[] = {"Online", "Nearby (ESP-NOW)"};
     static const char *near[] = {"Host a local map", "Join a nearby game"};
     static const char *online[] = {"My online worlds", "Create online world", "Join an invitation",
                                    "Temporary practice"};
     static const char *tests[] = {"Create private room", "Join by room code", "Resume last room"};
-    static const char *pause[] = {"Return to game", "Save and leave", "Save world", "Settings", "Achievements"};
+    static const char *pause[] = {"Return to Game", "Options", "Achievements", "Save Game", "Main Menu"};
     switch (page) {
     case Home:
         return home[i];
-    case Help: return i ? "First steps" : "Controls";
+    case Help: {
+        static const char *names[]={"Instructions","Storyline Guide","About","Credits"};
+        return names[i];
+    }
+    case Skins: {
+        static const char *names[]={"Paul","Paul with cape","Familiar boy","Familiar girl"};
+        return names[i];
+    }
     case Multi:
         return multi[i];
     case Near:
@@ -151,21 +240,25 @@ const char *Screen::label(int page, int i) {
 void Screen::menuDraw() {
     arc::game_ui::Painter ui(arc::sys());
     int W = arc::width(), H = arc::height();
-    if (mode==ConfirmLeave || mode==ConfirmQuit) {
-        const char *question=mode==ConfirmQuit ? "Quit to console?" :
-            network.playing ? "Leave session?" : maps.slot<0 ? "Discard this run?" : "Save and leave?";
-        ui.label({2,3,W-4,8},"CONFIRM");
-        ui.button({2,H/2-7,W-4,14},question,true);
-        ui.softkeys({0,H-8,W,8},"A:yes","B:cancel");
+    if (mode==Home) { titleDraw(); return; }
+    if (mode==Book) { bookDraw(); return; }
+    if (mode==Skins) {
+        ui.label({1,1,W-2,8},"Skins");
+        playerSprite(selection,0,W-2*cell,0,0);
+        for (int i=0;i<4;++i)
+            ui.button({1,(mono?12:21)+i*(mono?10:17),W-2,mono?10:17},label(Skins,i),selection==i);
+        ui.softkeys({0,H-8,W,8},"A:select","B:cancel");
         return;
     }
-    if (mode==Controls || mode==Guide) {
-        static const char *keys[]={"D-pad  Walk / face","A  Use / attack","B  Craft / close","Right  Bag in craft","Left  Pause in craft"};
-        static const char *steps[]={"Face a tree.","Press A to chop.","B opens crafting.","Make planks.","Use them in the bag."};
-        ui.label({1,1,W-2,8},mode==Controls ? "CONTROLS" : "FIRST STEPS");
-        for (int i=0;i<5;i++)
-            ui.label({2,11+i*(mono?9:17),W-4,8},mode==Controls ? keys[i] : steps[i]);
-        ui.softkeys({0,H-8,W,8},"","B:back");
+    if (mode==ConfirmLeave) {
+        ui.label({1,1,W-2,8},network.playing?"Leave session?":"Exit to main menu?");
+        if (!network.playing) {
+            ui.label({1,11,W-2,8},"All unsaved progress");
+            ui.label({1,20,W-2,8},"will be lost");
+        }
+        ui.button({1,H-33,W-2,11},"Cancel",!selection);
+        ui.button({1,H-21,W-2,11},network.playing?"Leave session":"Quit without saving",selection);
+        ui.softkeys({0,H-8,W,8},"A:select","B:back");
         return;
     }
     if (mode==Awards) {
@@ -193,10 +286,10 @@ void Screen::menuDraw() {
         ui.softkeys({0, H - 8, W, 8}, "A:play", "B:back");
         return;
     }
-    const char *title = mode == Settings ? "SETTINGS"
+    const char *title = mode == Settings ? "OPTIONS"
                         : mode == Help ? "HELP"
                         : mode == Info && returnTo==Pause ? "PAUSED"
-                        : mode == Info && returnTo==Settings ? "SETTINGS"
+                        : mode == Info && returnTo==Settings ? "OPTIONS"
                         : mode == Home         ? "MINICRAFT+"
                         : mode == DeathChoice ? "ON DEATH"
                         : mode == WorldSeed  ? (chosenGenerator==3 ? "V3: VILLAGES" : "V2: SEEDED WORLD")
@@ -259,11 +352,11 @@ void Screen::menuDraw() {
         if (mode==Settings)
             snprintf(txt,sizeof txt,"%s",i ? ((preferences&2)?"Autosave 30s":"Autosave 10s")
                                              : ((preferences&1)?"Coordinates on":"Coordinates off"));
-        else if (mode == Pause && i==1 && network.playing)
+        else if (mode == Pause && i==4 && network.playing)
             snprintf(txt,sizeof txt,"Leave session");
         else if (mode == Slots)
             snprintf(txt, sizeof txt, "Local %d: %s", i + 1, maps.exists(i) ? "Continue" : "Create");
-        else if (mode == Pause && i == 1 && maps.slot < 0 && network.step == coop::Client::Solo)
+        else if (mode == Pause && i == 4 && maps.slot < 0 && network.step == coop::Client::Solo)
             snprintf(txt, sizeof txt, "Leave without saving");
         else
             snprintf(txt, sizeof txt, "%s", label(mode, i));
@@ -465,7 +558,7 @@ void Screen::draw() {
         }
         unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + ((s.steps >> 3) & 1);
         unsigned flip = (s.dx < 0 || (!s.dx && ((s.steps >> 3) & 1))) ? ARC_FLIP_X : 0;
-        arc::draw(mono ? art::hero : colorart::hero, fr, cx * cell, cy * cell, flip);
+        playerSprite(skin,fr,cx*cell,cy*cell,flip);
         if(dark)for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)if(!light.sees(x-left,y-top))
             for(int j=1;j<cell;j+=3)arc::line(x*cell-ox,y*cell+j-oy,(x+1)*cell-1-ox,y*cell+j-oy,0);
         arc::sys().gfx->clip(0, 0, W, H);

@@ -16,7 +16,7 @@ with (nullcontext(os.environ['RECOVERY_TEST_WORK']) if 'RECOVERY_TEST_WORK' in o
             if not i:
                 solo(sim,d,'mono',['A','LEFT','B','DOWN','A','A',*rows[:rows.index('#dropped')]])
                 subprocess.run([exe,'dropped',slot],check=True)
-            steps=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+            steps=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
             steps+=[(15,'A'),(18,'A'),(76,'A')] if not i else [(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')]
             steps+=[(105+i*3,'RIGHT'),(138+i*4,'A'),(175+i*3,'LEFT'),(201+i*4,'A')]
             pads=d/'commands';pad(pads,steps)

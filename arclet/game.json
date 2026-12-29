@@ -14,6 +14,7 @@
   ],
   "license": "GPL-3.0",
   "flash_xip": true,
+  "resources": "menu.bin",
   "uses": {
     "features": [
       "local",
@@ -99,6 +100,11 @@
     {
       "id": "obsidianknight",
       "title": "Defeat the Obsidian Knight",
+      "goal": 1
+    },
+    {
+      "id": "skin",
+      "title": "Fashion Show",
       "goal": 1
     }
   ]

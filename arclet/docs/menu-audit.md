@@ -4,17 +4,17 @@ The pinned Java screens and the Arclet interface differ. This is a source invent
 
 | Java classes | Current Arclet behavior | Remaining differences |
 | --- | --- | --- |
-| TitleDisplay, PlayDisplay | Singleplayer, Multiplayer, Settings, Achievements, Help and Quit. Quit asks for confirmation. | Singleplayer combines creation and loading in one slot list. Skin selection is missing. |
+| TitleDisplay, PlayDisplay | Original title with Play, Options, Skins, Achievements, Help and Quit in Java order. Right opens Arclet multiplayer. | Play still combines creation and loading in one slot list. No desktop update link. |
 | WorldSelectDisplay, WorldGenDisplay | Three slots, create or continue, seed editor, two seeded generators, death rule and local checkpoints. | No equivalent world browser, world naming or full generation settings. |
 | MultiplayerDisplay | Nearby, hosted world, invitation code, temporary practice and resume. | Arclet-specific transport and room flows. Persistent online catalog remains unavailable. |
-| PauseDisplay | B then Left opens Resume, Save and leave, Save world, Settings and Achievements. Leaving requires confirmation. | Saving in place applies to persistent solo worlds. World options and conditional quests are missing. |
+| PauseDisplay | B then Left opens Return to Game, Options, Achievements, Save Game and Main Menu. Save resumes solo play. Main Menu defaults to Cancel. | Persistent solo saves only. World options and conditional quests are incomplete. |
 | CraftingDisplay, RecipeMenu | B opens a recipe list. | Availability, navigation and station handling differ. |
 | PlayerInvDisplay, InventoryMenu, ItemListMenu | B then Right opens the bag. | Item counts and action selection replace the desktop list controls. |
 | ContainerDisplay | Chest deposit and withdrawal. | Native item selection replaces desktop transfer navigation. |
-| AchievementsDisplay | Browse 14 SDK declarations with Up and Down. The profile stores a local history of accepted unlocks. | No readback of earlier platform unlocks or other devices. The Java achievement catalog is incomplete. |
+| AchievementsDisplay | Browse 15 SDK declarations with Up and Down. The profile stores a local history of accepted unlocks. | No readback of earlier platform unlocks or other devices. The Java achievement catalog is incomplete. |
 | OptionsMainMenuDisplay, OptionsWorldDisplay, ControlsDisplay, LanguageSettingsDisplay, KeyInputDisplay | Settings persists coordinates and solo autosave interval. Help shows controls. | Fixed bindings and English text. World, input, language and other desktop options remain incomplete. |
-| SkinDisplay, ResourcePackDisplay | Built-in assets on both panels. | No matching customization screens. |
-| QuestsDisplay, TutorialDisplayHandler, BookDisplay, InfoDisplay | Help includes First steps and Controls. | No equivalent journal, guided tutorial, book reader or full Java help flow. |
+| SkinDisplay, ResourcePackDisplay | Select and preview the four built-in skins. Confirm saves the selection and triggers Fashion Show. | No external skins, resource pack browser or remote skin replication. |
+| QuestsDisplay, TutorialDisplayHandler, BookDisplay, InfoDisplay | Help includes all four original books. Left and Right turn pages. B restores focus. | No journal or guided tutorial. Text wraps to each panel. |
 | SignDisplay, SignDisplayMenu, OnScreenKeyboardMenu | D-pad editing for codes and seeds. | No sign editor or general text keyboard. |
 | LoadingDisplay, LevelTransitionDisplay, PlayerDeathDisplay, EndGameDisplay | Changes occur in the play view with native feedback. | No matching transition, death and score flows. |
 | PopupDisplay, TempDisplay | Native information, confirmation and backup prompts. | Different lifecycle and dismiss controls. |
@@ -24,6 +24,12 @@ Run `python tests/menu_audit.py SIMULATOR EMPTY_OUTPUT_DIRECTORY` to enumerate t
 
 ## Verification record
 
-The Studio controller pass covers 23 states per display. These include the world and network routes, settings, coordinate HUD, achievements, both help pages, manual save feedback and both exit confirmations. Tests compare frames on returning to the selected row, wrapping the achievement list and reopening saved settings. Mono uses 128 by 64 pixels with two colors and Color uses 320 by 240. The inventory includes helper classes among 36 Java classes.
+The Studio controller pass covers 25 states per panel. Run `python tests/menu_pairs.py SIMULATOR` with a JDK. It compares title pixels, menu order, all book words, and navigation against the Java turnPage method with rendering stubbed out. The books occupy 62 pages on Mono and 25 on Color. The Mono logo uses the light foreground only. The Color logo uses the RGB565 palette and 2x panel scaling.
 
-The separate Mono ESP32-S3 QEMU check covered installed solo play, HOME and reopening the slot. Both launches exited cleanly. The game task had 2,820 bytes minimum stack headroom. It did not test a physical panel or the radio. Studio loopback, WASM and local SDK award delivery are separate checks.
+The separate Mono ESP32-S3 QEMU check covered installed solo play, HOME and reopening the slot. Both launches exited cleanly. The game task had 2,788 bytes minimum stack headroom. It did not test a physical panel or the radio. Studio loopback, WASM and local SDK award delivery are separate checks.
+
+## Device and transport checks
+
+The updated development package is 411,112 bytes including a 21,226-byte menu resource. The preceding build was 364,316 bytes. In the two Mono ESP32-S3 QEMU launches the minimum stack headroom was 2,788 bytes, down 32 bytes. Both runs reported a 9,520-byte internal heap peak and exited with code zero. These measurements cover the title and solo play, not every book, skin, board or network state.
+
+The stock simulator checks menu navigation, local persistence, four-player Nearby and cold rehosting. The separate seeded Nearby test captures the terrain layer in a temporary build before sprites obscure it. A cold replay checks every terrain pixel across water animation phases. Replacing the guest's seed must produce a mismatch. This layer test does not check mob or peer placement.

@@ -19,9 +19,18 @@ struct Screen {
     bool mono = true;
     int cell = 8;
     enum { Home = 5, Slots, Multi, Near, OnlineMenu, Info, JoinCode, Pause, TestRooms, MapBackup, ConfirmBackup, ConfirmRestore, WorldSeed, DeathChoice, Temporary,
-           Settings, Awards, Help, Controls, Guide, ConfirmLeave, ConfirmQuit };
+           Settings, Awards, Help, Book, Skins, ConfirmLeave };
     int origin=Home, originRow=0;
     bool quit=false;
+    uint8_t skin=0;
+    // Local UI event follows the gameplay bits. Never accept it over the wire.
+    static constexpr unsigned SkinAward=unsigned(Award::Count);
+    static constexpr unsigned AwardCount=SkinAward+1;
+    bool skinConfirmed=false;
+    int book=0;
+    void playerSprite(unsigned index,unsigned frame,int x,int y,unsigned flip);
+    void titleDraw();
+    void bookDraw();
     uint8_t preferences=0;
     uint16_t unlocked=0;
     static const char *awardTitle(int row);

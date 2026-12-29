@@ -40,7 +40,7 @@ def run(root):
     try:
         for i in range(a.players):
             d=root/str(i);d.mkdir();out=d/'out';out.mkdir();saves=d/'saves';saves.mkdir()
-            actions=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+            actions=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
             if not i:actions.extend([(15,'A'),(18,'A'),(76,'A')])
             else:actions.extend([(15,'DOWN'),(18,'A'),(28+i*5,'A'),(59,'A')])
             if a.paged:

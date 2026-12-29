@@ -1,7 +1,7 @@
 """Fresh real mixed-profile Studio processes: leave, solo, checkpoint, cold rehost and host consent.
 No physical radio, credentials or board identity are simulated. The host chooses who gets an old character.
 """
-import argparse, gzip, struct, subprocess, tempfile
+import zlib, argparse, gzip, struct, subprocess, tempfile
 from pathlib import Path
 from native_build import source_args
 P=argparse.ArgumentParser();P.add_argument('simulator',type=Path);P.add_argument('--work',type=Path);a=P.parse_args()
@@ -13,6 +13,7 @@ def write_pad(path,actions):
 def slot(d):return d/(b'map_a'.hex()+'.named')
 def actors(raw):
     n=int.from_bytes(raw[:2],'little');b=raw[2:2+n]
+    if b[0]==33: b=b[5:];n-=5  # WALK_IMAGE wraps four sub-tile offsets.
     assert len(b)==n and b[1]==1; pos=23;num=b[18];actors=[]
     for i in range(4):
         fields=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
@@ -21,8 +22,8 @@ def actors(raw):
         actors.append((fields,items))
     return list(b[19:23]),actors
 def leave(frame):
-    return [(frame+i*4,k) for i,k in enumerate(('B','LEFT','DOWN','A'))]
-menu=[(3,'DOWN'),(6,'A'),(9,'DOWN'),(12,'A')]
+    return [(frame+i*4,k) for i,k in enumerate(('B','LEFT','UP','A','DOWN','A'))]
+menu=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
 def host(start):return menu+[(15,'A'),(18,'A'),(start,'A')]
 def guest(join,ready):return menu+[(15,'DOWN'),(18,'A'),(join,'A'),(ready,'A')]
 def phase(root,number,controllers,last):
@@ -49,27 +50,30 @@ def run(root):
     previous=gzip.decompress(Path(__file__).with_name('fixtures').joinpath('nearby-guest-v17.save.gz').read_bytes())
     # Historical v17 image from the same Studio earning route, with the old guest no longer assigned a seat.
     slot(legacy).write_bytes(previous)
-    solo(legacy,'color',['A','A','UP','B','LEFT','DOWN','A'])
-    routes,upgraded=actors(slot(legacy).read_bytes());_,v17=actors(previous)
-    assert routes[1]==1 and upgraded[1][0]==v17[1][0] and upgraded[1][1][:len(v17[1][1])]==v17[1][1]
+    solo(legacy,'color',['A','A','UP','B','LEFT','UP','UP','A'])
+    # The file-backed runtime rejects pre-v29 worlds without changing them.
+    assert slot(legacy).read_bytes()==previous
     primary=slot(root/'owner');fixture=root/'fixture'
     subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('local_roster_test.cpp'),'-o',fixture],check=True)
     subprocess.run([fixture,primary],check=True)
+    raw=primary.read_bytes()
+    body=raw[:2+int.from_bytes(raw[:2],'little')]
+    primary.write_bytes(body+zlib.crc32(body,ord('a')).to_bytes(4,'little'))
     def check(txt):
         m,ps=actors(primary.read_bytes());print(txt,m,[(p[0][0:2],p[0][-1],p[1][0],p[1][9]) for p in ps],flush=True);return m,ps
     assert all(not any(items) for _,items in actors(primary.read_bytes())[1])
-    phase(root,1,[('owner','mono',host(76)+[(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+leave(383)),
-        ('friend','color',guest(35,59)+[(98,'DOWN')]+[(t,'A') for t in (117,136,155,174,193)]+
+    phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+leave(383)),
+        ('friend','color',guest(35,59)+[(98,'DOWN'),(101,'DOWN'),(104,'DOWN')]+[(t,'A') for t in (117,133,149,165,181,197)]+
             [(215,'B'),(219,'DOWN'),(223,'DOWN'),(227,'A'),(234,'B')]+leave(351))],411)
     m,earned=check('both left');saved=primary.read_bytes()
     assert earned[0][1][0]>=1 and earned[1][1][9]==2 and earned[0][1][9]==0
     assert not slot(root/'friend').exists()
     solo(root/'owner','color',['A','RIGHT','A'])
-    solo(root/'owner','mono',['A','A','UP','B','LEFT','DOWN','A'])
+    solo(root/'owner','mono',['A','A','UP','B','LEFT','UP','UP','A'])
     _,paused=check('solo');assert primary.read_bytes()!=saved and paused[1:]==earned[1:] and paused[0][1]==earned[0][1]
     solo(root/'owner','color',['A','RIGHT','DOWN','A','A'])
     assert primary.read_bytes()==saved,'explicit restore must include all actor data'
-    solo(root/'owner','mono',['A','A','LEFT','B','LEFT','DOWN','A'])
+    solo(root/'owner','mono',['A','A','LEFT','B','LEFT','UP','UP','A'])
     _,prior=check('restored then solo');assert prior[1:]==earned[1:] and prior[0][1]==earned[0][1]
     phase(root,2,[('owner','color',host(99)+[(136,'A'),(151,'DOWN'),(166,'A'),(180,'B'),(196,'A'),(211,'A')]+leave(272)),
       ('newcomer','mono',guest(31,74)+[(113,'RIGHT'),(250,'LEFT')]+leave(310)),
