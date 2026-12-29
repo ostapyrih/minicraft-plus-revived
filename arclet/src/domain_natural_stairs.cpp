@@ -1,3 +1,4 @@
+#include "domain/world.h"
 #include "domain/natural_stairs.h"
 #include "domain/expansion.h"
 #include "domain/level_random.h"
@@ -79,11 +80,11 @@ bool Atlas::down(int level,int x,int y){
     if(!rawDown(level,x,y))return false;
     // In v3 an initial village may straddle coordinate 127. Covered expansion stairs
     // are not parent entrances; otherwise a cave landing could lead back into a wall.
-    if(sources_.covered&&sources_.covered(key_.worldSeed,level,x,y))return false;
+    if(sources_.covered&&sources_.covered(key_.worldSeed,key_.generator,level,x,y))return false;
     return level==1||!down(level+1,x,y);
 }
 bool Atlas::read(const initial::SurfaceSpec &s,Sources source,int level,int x,int y,Tile raw,Tile &out){
-    if((s.generator!=2&&s.generator!=3)||level>1||level< -4)return false;
+    if(!seeded(s.generator)||level>1||level< -4)return false;
     if(level==1){out=raw;return true;}
     select(s,source);
     if(error_)return false;

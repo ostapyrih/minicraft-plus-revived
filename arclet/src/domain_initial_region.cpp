@@ -14,7 +14,7 @@ union Bank {
 };
 static_assert(sizeof(Bank)<=10280,"one finite-map layer must fit the documented handheld budget");
 }
-bool handheldRegion(uint64_t seed,int depth,int x,int y,Tile &out) {
+bool handheldRegion(uint64_t seed,int depth,int x,int y,Tile &out,unsigned generator) {
     if(unsigned(x)>=128 || unsigned(y)>=128)return false;
     static Bank bank;
     static unsigned active=0;
@@ -22,6 +22,8 @@ bool handheldRegion(uint64_t seed,int depth,int x,int y,Tile &out) {
     if(depth==Surface){
         if(active!=0){new(&bank.surface,MinicraftPlace{}) SurfaceRegion{}; active=0;}
         SurfaceSpec spec;spec.worldSeed=seed;
+        spec.type=Type(preset(generator)%4);
+        spec.theme=Theme(preset(generator)/4);
         if(!bank.surface.read(spec,x,y,c))return false;
     }else if(depth>=IronCave&&depth<=GemCave){
         if(active!=1){new(&bank.caves,MinicraftPlace{}) CaveRegion{};active=1;}

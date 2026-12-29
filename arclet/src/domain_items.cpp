@@ -95,6 +95,8 @@ bool Game::station(unsigned type) {
 }
 
 Item Game::best(rules::Tool kind) const {
+    if (selectedTool!=ITEM_COUNT)
+        return s.items[selectedTool] && gear(selectedTool).t==kind ? selectedTool : ITEM_COUNT;
     Item found = ITEM_COUNT;
     int level = -1;
     for (int i = 0; i < ITEM_COUNT; i++) {
@@ -151,7 +153,19 @@ bool Game::useItem(Item item) {
     if (itemLamp(item)!=Lamp::None)return equipLamp(*this,itemLamp(item));
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
-    if (buildingItem(item) || gear(item).t == rules::Axe) return useConstruction(*this,item);
+    auto tool=gear(item).t;
+    if (buildingItem(item)) return useConstruction(*this,item);
+    if (tool==rules::Axe) {
+        Tile facing=tile(s.x+s.dx,s.y+s.dy,s.depth);
+        if (facing==floorplank || facing==wallplank || facing==fence || facing==door || facing==opendoor)
+            return useConstruction(*this,item);
+    }
+    if (tool==rules::Axe || tool==rules::Pickaxe || tool==rules::Sword) {
+        selectedTool=item;
+        bool used=action();
+        selectedTool=ITEM_COUNT;
+        return used;
+    }
     if (isLandscapeItem(item))return useLandscapeItem(*this,item);
     if (s.heldLamp!=Lamp::None && gear(item).t==rules::Bow)return false;
     if (gear(item).t == rules::Bow)

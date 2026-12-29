@@ -122,6 +122,8 @@ struct Game {
     StarterLayout starter{};
     Notice notice = Notice::Ready;
     Item resultItem = Iwood;
+    // Scoped to one explicit equipment action, never persisted across actors.
+    Item selectedTool = ITEM_COUNT;
     bool dirty = false;
     bool otherHallPlayers=false; // Authority context for last player leaving the encounter.
     void start(uint32_t seed = 0x100);

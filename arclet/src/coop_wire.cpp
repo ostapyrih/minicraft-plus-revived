@@ -27,7 +27,7 @@ static bool hasSapling(const State &s) {
 int encode(const Session &t, uint8_t *out, int limit) {
     Write w{out, limit};
     auto &s = t.g.s;
-    if(s.generator<1 || s.generator>3 || s.count>MAX_EDITS || !validPlots(s) || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
+    if((s.generator!=1 && !seeded(s.generator)) || s.count>MAX_EDITS || !validPlots(s) || (s.generator==1 && s.seedHigh) || !validVillageState(s))return 0;
     if(!recovery::valid(s.graves))return 0;
     if(!s.recoverOnDeath)for(const auto &marker:s.graves.markers)if(marker.open)return 0;
     bool walking = false;
@@ -39,7 +39,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(WALK_IMAGE);
         for (const auto &a : t.players) w.u8((a.pixelX + 8) | ((a.pixelY + 8) << 4));
     }
-    w.u8(s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : s.generator==3 ? VILLAGE_IMAGE : BASE_IMAGE);
+    w.u8(s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : withVillages(s.generator) ? VILLAGE_IMAGE : BASE_IMAGE);
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
@@ -123,7 +123,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
     }
     for (const auto &a : t.players)
         w.u8(unsigned(a.heldLamp));
-    if(s.generator==3)writeVillage(w,s.villages);
+    if(withVillages(s.generator))writeVillage(w,s.villages);
     if(s.recoverOnDeath)writeRecovery(w,s);
     return w.ok ? w.n : 0;
 }
@@ -147,8 +147,9 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
         if (schema < BASE_IMAGE) return false;
     }
     unsigned generator=r.u8();
-    if (schema<BASE_IMAGE || schema>RECOVERY_IMAGE || !generator ||
-        (schema>=SAPLING_IMAGE ? generator>3 : schema==VILLAGE_IMAGE ? generator!=3 : generator>(schema>=21?2u:1u)))
+    if (schema<BASE_IMAGE || schema>RECOVERY_IMAGE || (generator!=1 && !seeded(generator)) ||
+        (schema==VILLAGE_IMAGE && !withVillages(generator)) ||
+        (schema==BASE_IMAGE && withVillages(generator)))
         return false;
     auto &s = v.state;
     s.version = 3;
@@ -257,7 +258,7 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
         if(!validLamps(s.lamps))return false;
         for(auto &a:v.players){a.heldLamp=Lamp(r.u8());if(!a.valid())return false;}
     }
-    if(generator==3 && !readVillage(r,s.villages))return false;
+    if(withVillages(generator) && !readVillage(r,s.villages))return false;
     if (schema<RECOVERY_IMAGE && (schema==SAPLING_IMAGE) != hasSapling(s)) return false;
     if(schema==RECOVERY_IMAGE && (!readRecovery(r,s)||!s.recoverOnDeath))return false;
     if (walking) {

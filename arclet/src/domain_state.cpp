@@ -19,7 +19,7 @@ bool valid(const State &s) {
     if (s.pixelX < -8 || s.pixelX > 7 || s.pixelY < -8 || s.pixelY > 7) return false;
     if(!recovery::valid(s.graves))return false;
     if(!s.recoverOnDeath)for(const auto &m:s.graves.markers)if(m.open)return false;
-    if (!validLamps(s.lamps) || s.heldLamp>Lamp::Gold || s.generator<1 || s.generator>3 || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
+    if (!validLamps(s.lamps) || s.heldLamp>Lamp::Gold || (s.generator!=1 && !seeded(s.generator)) || (s.generator==1 && s.seedHigh) || !validHome(s.home) || s.bedVotes>15 || s.version != 3 || s.layout > 1 || !fishing::validLine(s.fishingLine) || !validArchery(s.archery) || !validArmor(s.armor) ||
         s.count > MAX_EDITS || !validLayer(s.depth) || !validVitality(s.hearts, s.hp) || s.hunger > 10 ||
         s.stamina > 10 || (s.dx * s.dx + s.dy * s.dy) != 1)
         return false;
@@ -67,7 +67,7 @@ unsigned random(State &s, unsigned bound) {
 }
 
 bool Game::startSeeded(uint64_t seed,unsigned generator) {
-    if(generator!=2 && generator!=3)return false;
+    if(!seeded(generator))return false;
     start(uint32_t(seed));
     s.generator=generator;
     s.seedHigh=uint32_t(seed>>32);
