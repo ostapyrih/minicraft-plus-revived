@@ -19,7 +19,7 @@ python arclet/tests/parity.py --movement
 python arclet/tests/native_build.py walk_test
 python arclet/tests/walk_studio.py PATH_TO_SIMULATOR
 python arclet/tests/nearby_studio.py PATH_TO_SIMULATOR
-python arclet/tests/wasm_session.py PATH_TO_STUDIO arclet/build/minicraft-plus-mono.server.wasm --walk
+python arclet/tests/wasm_session.py PATH_TO_STUDIO arclet/build/minicraft-plus.server.wasm --walk
 python -u arclet/tests/parity.py
 ```
 

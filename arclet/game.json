@@ -1,9 +1,9 @@
 {
   "sdk": "0.2.11",
-  "id": "minicraft-plus-mono",
+  "id": "minicraft-plus",
   "name": {
-    "en": "Minicraft+ Arclet",
-    "uk": "Minicraft+ Arclet"
+    "en": "Minicraft+",
+    "uk": "Minicraft+"
   },
   "type": "native",
   "version": "0.1.0",

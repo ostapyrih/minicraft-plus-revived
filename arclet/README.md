@@ -40,8 +40,8 @@ python tests/checkpoint_studio.py "$SIM"
 python tests/profiles.py "$SIM"
 python tests/walk_studio.py "$SIM"
 python tests/nearby_studio.py "$SIM"
-python tests/wasm_session.py "$STUDIO" build/minicraft-plus-mono.server.wasm --walk
-python tests/sapling_wasm.py "$STUDIO" build/minicraft-plus-mono.server.wasm
+python tests/wasm_session.py "$STUDIO" build/minicraft-plus.server.wasm --walk
+python tests/sapling_wasm.py "$STUDIO" build/minicraft-plus.server.wasm
 python tests/parity.py
 ```
 
@@ -68,7 +68,7 @@ Update the firmware on the board and in the virtual console separately. Older em
 
 **Run** over USB uses a temporary session. When saves are unavailable, Play asks before starting a disposable world. **Install** and launch from the library for persistent worlds and local hosting.
 
-The console package is `arclet/build/minicraft-plus-mono.arc` (tested on Arclet OS 0.2.30). The separate server module is `arclet/build/minicraft-plus-mono.server.wasm`. Keep both outputs from the same build. SDK 0.2.1 embedded the server in the console package and rejected modules over 64 KiB.
+The console package is `arclet/build/minicraft-plus.arc` (tested on Arclet OS 0.2.30). The separate server module is `arclet/build/minicraft-plus.server.wasm`. Keep both outputs from the same build. SDK 0.2.1 embedded the server in the console package and rejected modules over 64 KiB.
 
 With a saved checkout but no Python imaging package, the pinned generated headers already work for **standard Studio Build/Run**. To refresh after changing source art, use the project build command above. The source bundle alone can be built with the SDK's standard build action; original-art regeneration requires the full fork. Use a developer/test key offline; no production signing or Store upload is needed.
 
