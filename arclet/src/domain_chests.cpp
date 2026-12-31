@@ -64,16 +64,23 @@ bool transferItem(Game &g, Item item, bool withdraw) {
     // Resolve the target in authoritative space, never from a client-provided chunk or chest index.
     auto &s = g.s;
     auto *c = facingChest(s);
-    if (!c)return withdraw && takeVillage(g,item);
+
     if (unsigned(item) >= ITEM_COUNT)
         return false;
+    s.pack.sync(s.items,s.wear);
+    if (!c) {
+        Pack next=s.pack;
+        if (!withdraw || next.add(item,1) || !takeVillage(g,item)) return false;
+        s.pack=next;
+        return true;
+    }
     if (withdraw) {
         if (s.items[item] == UINT16_MAX)
             return false;
         for (auto &t : c->slots)
-            if (t.quantity && t.item == item && (!s.wear[item] || !t.wear)) {
-                if (t.wear)
-                    s.wear[item] = t.wear;
+            if (t.quantity && t.item == item) {
+                if (s.pack.add(item,1,t.wear)) return false;
+                s.wear[item]=s.pack.wearOf(item);
                 ++s.items[item];
                 if (!--t.quantity)
                     t = {};
@@ -88,7 +95,7 @@ bool transferItem(Game &g, Item item, bool withdraw) {
     for (auto &t : c->slots) {
         if (!t.quantity && !target)
             target = &t;
-        if (!s.wear[item] && t.quantity && t.item == item && !t.wear && t.quantity < UINT16_MAX) {
+        if (!s.wear[item] && t.quantity && t.item == item && !t.wear && t.quantity < stackLimit(item)) {
             target = &t;
             break;
         }
@@ -101,7 +108,8 @@ bool transferItem(Game &g, Item item, bool withdraw) {
     }
     ++target->quantity;
     --s.items[item];
-    s.wear[item] = 0;
+    s.pack.remove(item,1,true);
+    s.wear[item]=s.pack.wearOf(item);
     g.dirty = true;
     return true;
 }

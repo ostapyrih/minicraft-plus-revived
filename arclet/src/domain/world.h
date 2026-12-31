@@ -24,12 +24,13 @@ Tile natural(uint32_t seed, int x, int y, int depth);
 bool pass(Tile t, bool boat);
 struct Cache {
     struct Cell {
-        int16_t x, y;
-        int8_t d;
+        // The array index already holds the low 4 X and 3 Y bits.
+        // The remaining high bits and layer are common to one cache page.
+        uint8_t x,y;
         Tile t;
-        bool used;
     };
     Cell cells[16 * 8]{};
+    unsigned page=0;
     uint64_t cachedSeed=0;
     unsigned cachedGenerator=0;
     bool hasSeed=false;

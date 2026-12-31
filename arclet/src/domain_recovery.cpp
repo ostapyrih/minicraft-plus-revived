@@ -53,6 +53,18 @@ Transfer drop(Ledger &l, unsigned actor, Position p, Bag b) {
         return Transfer::Invalid;
     if (l.markers[actor].open)
         return Transfer::Occupied;
+    // A legacy grave stores only the first wear per ID. Keep the kit intact
+    // when the grave cannot preserve an additional worn copy.
+    if (b.pack) {
+        b.pack->sync(b.items,b.wear);
+        for (unsigned j=0;j<b.pack->count;j++) {
+            auto slot=b.pack->slots[j];
+            if (!slot.wear) continue;
+            if (b.pack->hand.qty && b.pack->hand.item==slot.item) return Transfer::Full;
+            for (unsigned k=0;k<j;k++)
+                if (b.pack->slots[k].item==slot.item) return Transfer::Full;
+        }
+    }
     unsigned required = 0, available = 0;
     for (unsigned i = 0; i < ITEM_COUNT; ++i)
         required += bool(b.items[i]);
@@ -80,6 +92,7 @@ Transfer drop(Ledger &l, unsigned actor, Position p, Bag b) {
             l.stacks[j++] = {b.items[i], b.wear[i], uint8_t(i), uint8_t(actor)};
             b.items[i] = b.wear[i] = 0;
         }
+    if (b.pack) *b.pack=Pack{};
     return Transfer::Done;
 }
 Transfer reclaim(Ledger &l, unsigned grave, Position toucher, Bag b) {
@@ -89,18 +102,21 @@ Transfer reclaim(Ledger &l, unsigned grave, Position toucher, Bag b) {
     if (!m.open || !same(m.at, toucher))
         return Transfer::Empty;
     bool changed = false;
+    if (b.pack) b.pack->sync(b.items,b.wear);
     for (auto &e : l.stacks)
         if (e.quantity && e.grave == grave) {
             auto i = e.item;
-            if (e.wear && b.wear[i])
+            if (!b.pack && e.wear && b.wear[i])
                 continue; // two different worn tools cannot share the active-wear field
             unsigned room = UINT16_MAX - b.items[i];
             if (!room)
                 continue;
             unsigned n = room < e.quantity ? room : e.quantity;
+            if (b.pack) n-=b.pack->add(Item(i),n,e.wear);
+            if (!n) continue;
             b.items[i] += n;
             if (e.wear) {
-                b.wear[i] = e.wear;
+                b.wear[i] = b.pack?b.pack->wearOf(Item(i)):e.wear;
                 e.wear = 0;
             }
             e.quantity -= n;
@@ -110,7 +126,7 @@ Transfer reclaim(Ledger &l, unsigned grave, Position toucher, Bag b) {
         }
     if (m.held != Lamp::None) {
         const auto item = lampItem(m.held);
-        if (b.items[item] != UINT16_MAX) {
+        if (b.items[item] != UINT16_MAX && (!b.pack || !b.pack->add(item,1))) {
             ++b.items[item];
             m.held = Lamp::None;
             changed = true;
@@ -145,7 +161,7 @@ void claimOnDefeat(Game &g, unsigned actor, Armor intact) {
     if (!b.x || !b.items || !b.wear)
         return;
     auto res =
-        recovery::drop(g.s.graves, actor, {*b.x, *b.y, *b.depth}, {b.items, b.wear, &intact, b.heldLamp});
+        recovery::drop(g.s.graves, actor, {*b.x, *b.y, *b.depth}, {b.items, b.wear, &intact, b.heldLamp, b.pack});
     if (res == recovery::Transfer::Done && b.archery)
         b.archery->equipped = 0;
     // A previous unrecovered grave or a full pool must NEVER silently take the new kit.
@@ -161,7 +177,7 @@ bool collectFrom(Game &g, int x, int y) {
     recovery::Position contact{int16_t(x), int16_t(y), s.depth};
     for (unsigned i = 0; i < recovery::Graves; ++i)
         if (s.graves.markers[i].open && recovery::same(s.graves.markers[i].at, contact)) {
-            auto result = recovery::reclaim(s.graves, i, contact, {s.items, s.wear, &s.armor, &s.heldLamp});
+            auto result = recovery::reclaim(s.graves, i, contact, {s.items, s.wear, &s.armor, &s.heldLamp, &s.pack});
             changed |= result == recovery::Transfer::Done || result == recovery::Transfer::Partial;
         }
     if (changed) {

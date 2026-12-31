@@ -67,6 +67,7 @@ void Game::tick() {
     ++s.turn;
     unsigned floors = 1u << s.depth;
     for (auto &peer : peers) if (peer.depth) floors |= 1u << *peer.depth;
+    if (s.ground.count) tickDrops(*this,floors);
     if (fileBacked)
         for (unsigned d=0; d<=KnightHall; ++d)
             if (floors & (1u<<d)) ++liveTicks[d];

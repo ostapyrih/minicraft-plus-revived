@@ -68,6 +68,7 @@ struct TargetBody {
     fishing::Line *line=nullptr;
     uint16_t *items=nullptr,*wear=nullptr;Archery *archery=nullptr;Lamp *heldLamp=nullptr;
     int8_t *pixelX=nullptr, *pixelY=nullptr;
+    Pack *pack=nullptr;
 };
 
 struct Game;

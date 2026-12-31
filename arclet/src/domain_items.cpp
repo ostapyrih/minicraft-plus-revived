@@ -70,22 +70,36 @@ bool craftable(const State &s, const Recipe &r) {
 bool craft(State &s, const Recipe &r) {
     if (!craftable(s, r) || s.items[r.out] > 65535 - r.qty)
         return false;
-    s.items[r.a] -= r.qa;
-    s.items[r.b] -= r.qb;
-    if (r.qa)
-        s.wear[r.a] = 0;
-    if (r.qb)
-        s.wear[r.b] = 0;
-    s.items[r.c] -= r.qc;
-    s.items[r.d] -= r.qd;
-    if(r.qc) s.wear[r.c]=0;
-    if(r.qd) s.wear[r.d]=0;
-    s.items[r.out] += r.qty;
+    Pack next=s.pack;
+    if (!next.sync(s.items,s.wear)) return false;
+    Item cost[]={r.a,r.b,r.c,r.d};
+    unsigned amounts[]={r.qa,r.qb,r.qc,r.qd};
+    for (unsigned i=0;i<4;i++)
+        if (next.remove(cost[i],amounts[i],false)) return false;
+    unsigned excess=next.add(r.out,r.qty);
+    // Java drops each product that cannot fit. Never spend the materials
+    // unless all resulting entities can be represented.
+    if (s.ground.count+excess>GroundSlots) return false;
+    s.pack=next;
+    for (unsigned i=0;i<4;i++) if (amounts[i]) {
+        s.items[cost[i]]-=amounts[i];
+        s.wear[cost[i]]=next.wearOf(cost[i]);
+    }
+    s.items[r.out]+=r.qty-excess;
+    for (unsigned i=0;i<excess;i++) dropAt(s,{r.out,1,0});
     return true;
 }
 
 void give(State &s, Item i, int n) {
-    s.items[i] = uint16_t(s.items[i] > 65535 - n ? 65535 : s.items[i] + n);
+    if (n<=0) return;
+    s.pack.sync(s.items,s.wear);
+    unsigned extra=s.pack.add(i,unsigned(n),0,true);
+    s.items[i]+=unsigned(n)-extra;
+    while (extra) {
+        unsigned q=extra<stackLimit(i)?extra:stackLimit(i);
+        if (!dropAt(s,{i,uint8_t(q),0})) break;
+        extra-=q;
+    }
 }
 
 bool Game::station(unsigned type) {
@@ -113,8 +127,10 @@ void Game::finishWear(Item i, int remain) {
     auto a = gear(i);
     int maximum = rules::maxDur(a.t, a.level);
     if (rules::depleted(remain, maximum)) {
+        s.pack.sync(s.items,s.wear);
+        s.pack.remove(i,1,true);
         --s.items[i];
-        s.wear[i] = 0;
+        s.wear[i] = s.pack.wearOf(i);
     } else
         s.wear[i] = maximum - remain;
 }

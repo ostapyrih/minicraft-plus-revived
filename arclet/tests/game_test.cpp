@@ -17,6 +17,14 @@ int main(){
  assert(g.takeStairs(stairsup,2,0));assert(g.s.depth==0&&g.tile(2,0,0)==stairsdown);
  for(int x=-67;x<68;x+=7)for(int y=-67;y<68;y+=9){auto a=g.cache.read(256,x,y,0);
    g.cache.read(256,x+16,y+8,0);assert(g.cache.read(256,x,y,0)==a);}
+ // Same array index and low tag, distinct page/layer. Include signed wrap.
+ int edges[]={-32769,-32768,-2049,-2048,-1,0,2047,2048,32767,32768};
+ for(int x:edges)for(int y:edges)for(int d=0;d<=KnightHall;++d){
+   assert(g.cache.read(256,x,y,d)==natural(256,x,y,d));
+   assert(g.cache.read(256,x+4096,y,d)==natural(256,x+4096,y,d));
+   assert(g.cache.read(256,x,y+2048,d)==natural(256,x,y+2048,d));
+   assert(g.cache.read(256,x,y,d)==natural(256,x,y,d));
+ }
  State full=g.s;for(int i=0;full.count<MAX_EDITS;i++)assert(set(full,100+i,100,0,grass));
  State before=full;assert(!set(full,-100,-100,0,rock));assert(!memcmp(&before,&full,sizeof(full)));
  auto broken=g.s;broken.count=999;assert(!valid(broken));broken=g.s;broken.depth=9;assert(!valid(broken));

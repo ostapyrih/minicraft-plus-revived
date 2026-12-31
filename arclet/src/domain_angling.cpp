@@ -85,8 +85,10 @@ bool useFishingRod(Game &g, Item item) {
     s.wear[item] = casts;
     g.notice = Notice::LineCast;
     if (fishing::broken(casts, level, random(s, 100))) {
-        s.wear[item] = 0;
+        s.pack.sync(s.items,s.wear);
+        s.pack.remove(item,1,true);
         --s.items[item];
+        s.wear[item]=s.pack.wearOf(item);
         s.fishingLine = {};
         g.notice = Notice::RodBroken;
     }

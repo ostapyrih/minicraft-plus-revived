@@ -1,4 +1,5 @@
 #include "coop/wire.h"
+#include "coop/inventory_codec.h"
 #include "coop/village_codec.h"
 #include "domain/chests.h"
 #include "coop/recovery_codec.h"
@@ -39,7 +40,10 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(WALK_IMAGE);
         for (const auto &a : t.players) w.u8((a.pixelX + 8) | ((a.pixelY + 8) << 4));
     }
-    w.u8(s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : withVillages(s.generator) ? VILLAGE_IMAGE : BASE_IMAGE);
+    unsigned mask=inventoryMask(t);
+    bool extended=mask || s.ground.count;
+    bool sparse=s.ground.count>=8 || (mask&(mask-1));
+    w.u8((sparse?SparseStockFlag:0) | (extended?InventoryFlag:0) | (s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : withVillages(s.generator) ? VILLAGE_IMAGE : BASE_IMAGE));
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
@@ -60,8 +64,15 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(p.hunger);
         w.u8(p.stamina);
         w.u32(p.ack);
-        for (auto q : p.items)
-            w.u16(q);
+        if (sparse) {
+            unsigned entries=0;
+            for (auto q:p.items) entries+=q!=0;
+            w.u8(entries);
+            for (int i=0;i<ITEM_COUNT;i++) if (p.items[i]) {
+                w.u8(i);
+                w.u16(p.items[i]);
+            }
+        } else for (auto q:p.items) w.u16(q);
         unsigned used = 0;
         for (auto q : p.wear)
             if (q)
@@ -125,6 +136,7 @@ int encode(const Session &t, uint8_t *out, int limit) {
         w.u8(unsigned(a.heldLamp));
     if(withVillages(s.generator))writeVillage(w,s.villages);
     if(s.recoverOnDeath)writeRecovery(w,s);
+    if (extended) writeInventory(w,t,mask);
     return w.ok ? w.n : 0;
 }
 
@@ -146,6 +158,10 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
         schema = r.u8();
         if (schema < BASE_IMAGE) return false;
     }
+    bool extended=schema&InventoryFlag;
+    bool sparse=schema&SparseStockFlag;
+    if (sparse && !extended) return false;
+    schema&=~(InventoryFlag|SparseStockFlag);
     unsigned generator=r.u8();
     if (schema<BASE_IMAGE || schema>RECOVERY_IMAGE || (generator!=1 && !seeded(generator)) ||
         (schema==VILLAGE_IMAGE && !withVillages(generator)) ||
@@ -183,8 +199,17 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
         a.hunger = r.u8();
         a.stamina = r.u8();
         a.ack = r.u32();
-        for (unsigned i = 0; i < itemN; i++)
-            a.items[i] = r.u16();
+        for (auto &q:a.items) q=0;
+        for (auto &q:a.wear) q=0;
+        if (sparse) {
+            unsigned entries=r.u8();
+            if (entries>itemN) return false;
+            while (entries--) {
+                unsigned k=r.u8(),q=r.u16();
+                if (k>=itemN || !q || a.items[k]) return false;
+                a.items[k]=q;
+            }
+        } else for (unsigned i=0;i<itemN;i++) a.items[i]=r.u16();
         if (schema >= 2) {
             unsigned ct = r.u8();
             if (ct > itemN)
@@ -267,6 +292,7 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
             v.players[i].pixelY = int(p[1+i] >> 4) - 8;
         }
     }
+    if (!readInventory(r,s,v.players,extended)) return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

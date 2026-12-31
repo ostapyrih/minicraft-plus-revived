@@ -4,13 +4,14 @@
 namespace coop {
 using namespace play;
 constexpr unsigned MAX_PLAYERS = 4, GENERATOR = 1;
-enum Action : unsigned char { Left = 1, Right, Up, Down, Use, Craft, Place, Deposit, Withdraw };
+enum Action : unsigned char { Left = 1, Right, Up, Down, Use, Craft, Place, Deposit, Withdraw, Stow, DropHeld, DropHeldOne, EquipSlot=32, DropOne=64, DropStack=96 };
 struct Actor {
     int16_t x = 0, y = 0;
     int8_t dx = 0, dy = 1;
     int8_t pixelX = 0, pixelY = 0; // Relative to tile centre, -8 through +7.
     uint8_t depth = 0, hp = 10, steps = 0, hunger = 10, stamina = 10;
     uint16_t items[ITEM_COUNT]{}, wear[ITEM_COUNT]{};
+    Pack pack{};
     HomeTile home{};
     Armor armor{};
     Archery archery{};

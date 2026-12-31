@@ -96,7 +96,7 @@ bool pass(Tile t, bool boat) {
 void Cache::clear() {
     hasSeed=false;
     for (auto &c : cells)
-        c.used = false;
+        c.t = TILE_COUNT;
 }
 
 Tile Cache::read(uint32_t seed, int x, int y, int d) {
@@ -106,13 +106,19 @@ Tile Cache::read(uint32_t seed, int x, int y, int d) {
 }
 
 Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
-    if (!hasSeed || cachedSeed!=seed || cachedGenerator!=generator) {
+    // Centre a page at the origin so crossing zero does not thrash the cache.
+    const unsigned ux=uint16_t(unsigned(x)+2048),uy=uint16_t(unsigned(y)+1024);
+    const unsigned key=(ux>>12) | ((uy>>11)<<4) | (unsigned(d)<<9);
+    const bool cacheable=x==int16_t(x) && y==int16_t(y) && validLayer(d);
+    if (!hasSeed || cachedSeed!=seed || cachedGenerator!=generator || key!=page) {
+        page=key;
         clear();
         cachedSeed=seed; cachedGenerator=generator;
         hasSeed=true;
     }
     Cell &c = cells[(uint32_t(x) & 15) + 16 * (uint32_t(y) & 7)];
-    if (!c.used || c.x != x || c.y != y || c.d != d) {
+    const uint8_t tx=uint8_t(ux>>4),ty=uint8_t(uy>>3);
+    if (!cacheable || c.t==TILE_COUNT || c.x!=tx || c.y!=ty) {
         Tile value=TILE_COUNT;
         if(seeded(generator) && d!=KnightHall)initial::handheldTile(seed,d,x,y,value,generator);
         // All six playable Java terrain elevations are handled above. The extra boss arena is
@@ -122,8 +128,8 @@ Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
             else value=rock; // Bad coordinates/IDs never silently switch a seeded map to v1.
         }
         // Do not alias distant coordinates when packing the handheld cache.
-        if (x != int16_t(x) || y != int16_t(y) || d != int8_t(d)) return value;
-        c={int16_t(x),int16_t(y),int8_t(d),value,true};
+        if (!cacheable) return value;
+        c={tx,ty,value};
     }
     return c.t;
 }

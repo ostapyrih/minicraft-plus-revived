@@ -3,6 +3,8 @@
 
 namespace coop {
 void Actor::read(const State &s) {
+    pack=s.pack;
+    pack.sync(s.items,s.wear);
     heldLamp=s.heldLamp;
     home=s.home;
     archery = s.archery;
@@ -26,6 +28,7 @@ void Actor::read(const State &s) {
 }
 
 void Actor::apply(State &s) const {
+    s.pack=pack;
     s.heldLamp=heldLamp;
     s.home=home;
     s.archery = archery;
@@ -116,7 +119,7 @@ void Session::bind(unsigned seat) {
     g.activeActor=seatMap[seat];
     if (regions) g.window=&regions[g.activeActor];
     for(auto ix:seatMap)if(ix<4 && ix!=g.activeActor) {
-        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY};
+        auto &q=players[ix]; g.peers[ix]={&q.x,&q.y,&q.depth,&q.hp,&q.armor,&q.home,&q.fishingLine,q.items,q.wear,&q.archery,&q.heldLamp,&q.pixelX,&q.pixelY,&q.pack};
     }
 }
 
@@ -152,11 +155,12 @@ void Session::advance(unsigned ticks) {
 }
 
 bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
-    if (seat >= 4 || seatMap[seat] >= 4 || !seq || rev == UINT32_MAX || key < Left || key > Withdraw ||
-        (key <= Down ? arg > 3 : key == Craft   ? arg >= unsigned(NR)
-         : key >= Place ? arg >= ITEM_COUNT
-                        : arg != 0))
-        return false;
+    const unsigned slot=unsigned(key)%32;
+    const bool indexed=key>=EquipSlot && key<DropStack+BagSlots && slot<BagSlots;
+    if (seat>=4 || seatMap[seat]>=4 || !seq || rev==UINT32_MAX || key<Left ||
+        (key>DropHeldOne && !indexed) ||
+        (key<=Down ? arg>3 : key==Craft ? arg>=unsigned(NR) :
+         key==Use || key==Stow ? arg!=0 : arg>=ITEM_COUNT)) return false;
     auto &p = players[seatMap[seat]];
     if (seq != p.ack + 1u)
         return false;
@@ -183,7 +187,22 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
         transferItem(g, Item(arg), key == Withdraw);
         break;
     case Place:
-        g.useItem(Item(arg));
+        if (!g.s.pack.hand.qty || g.s.pack.hand.item==Item(arg)) g.useItem(Item(arg));
+        break;
+    case Stow:
+        stow(g.s);
+        break;
+    case DropHeld:
+    case DropHeldOne:
+        if (g.s.pack.hand.qty && g.s.pack.hand.item==Item(arg))
+            discard(g.s,BagSlots,key==DropHeldOne);
+        break;
+    default:
+        g.s.pack.sync(g.s.items,g.s.wear);
+        if (slot<g.s.pack.count && g.s.pack.slots[slot].item==Item(arg)) {
+            if (key<DropOne) equipSlot(g.s,slot);
+            else discard(g.s,slot,key<DropStack);
+        }
         break;
     }
     for(auto &peer:g.peers)peer={};

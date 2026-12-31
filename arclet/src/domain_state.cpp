@@ -11,7 +11,7 @@ TargetBody Game::body(unsigned index) {
     if (index >= 4)
         return {};
     if (index == activeActor)
-        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.home, &s.fishingLine,s.items,s.wear,&s.archery,&s.heldLamp,&s.pixelX,&s.pixelY};
+        return {&s.x, &s.y, &s.depth, &s.hp, &s.armor, &s.home, &s.fishingLine,s.items,s.wear,&s.archery,&s.heldLamp,&s.pixelX,&s.pixelY,&s.pack};
     return peers[index];
 }
 

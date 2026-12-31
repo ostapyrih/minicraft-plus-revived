@@ -4,6 +4,7 @@
 #include <stdint.h>
 namespace play {
 struct Game;
+struct Pack;
 void claimOnDefeat(Game &, unsigned, Armor intact);
 void collectAtFeet(Game &);
 bool collectFrom(Game &, int x, int y);
@@ -35,6 +36,7 @@ struct Bag {
     uint16_t *items = nullptr, *wear = nullptr;
     Armor *armor = nullptr;
     Lamp *held = nullptr;
+    Pack *pack = nullptr;
 };
 bool valid(const Ledger &);
 bool same(Position, Position);

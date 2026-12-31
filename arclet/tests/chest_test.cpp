@@ -95,6 +95,25 @@ int main() {
     assert(grave && decode(bytes,grave,v) && grave+4+73<=MAX_IMAGE && MAX_PAGE<32);
     printf("PASS full recovery ledger: %d bytes; +4 seed and <=73 village ledger = <=%d/%d.\n",grave,grave+77,MAX_IMAGE);
 
+    // Retain every other pool and replace the artificial all-ID totals with
+    // four legal bags, each carrying 28 distinct worn tools including the hand.
+    for (auto &p:s.players) {
+        for (auto &q:p.items) q=0;
+        for (auto &q:p.wear) q=0;
+        p.pack=Pack{};
+        for (int i=ITEM_COUNT-1;i>=0 && p.pack.count<BagSlots;--i) {
+            if (wearLimit(Item(i))<2) continue;
+            p.items[i]=p.wear[i]=1;
+            if (!p.pack.hand.qty) p.pack.hand={Item(i),1,1};
+            else assert(!p.pack.add(Item(i),1,1));
+        }
+        assert(p.pack.count==BagSlots);
+    }
+    for (unsigned i=0;i<GroundSlots;++i) assert(dropAt(g.s,{Iironpickaxe,1,7}));
+    int packed=encode(s,bytes,sizeof bytes);
+    assert(packed && packed+77<=MAX_IMAGE && decode(bytes,packed,v));
+    assert(v.state.ground.count==GroundSlots && v.players[3].pack.count==BagSlots);
+    printf("PASS full worn inventories, floor and recovery ledger %d/%d bytes.\n",packed,MAX_IMAGE);
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
            "%d/%d bytes.\n",
            n, MAX_IMAGE);

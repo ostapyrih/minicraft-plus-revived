@@ -14,6 +14,7 @@
 #include "farming.h"
 #include "../generated/recipes.h"
 #include "interaction.h"
+#include "inventory.h"
 #include "tool_rules.h"
 namespace play {
 using namespace world;
@@ -65,6 +66,8 @@ struct State {
     int8_t dx, dy;
     uint8_t depth, hp;
     uint16_t items[ITEM_COUNT], wear[ITEM_COUNT], count;
+    Pack pack{};
+    Ground ground{};
     Edit edits[MAX_EDITS];
     TerrainPatches patches{};
     Chest chests[MAX_CHESTS]{};
@@ -79,7 +82,7 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 4096, "small persistent state");
+static_assert(sizeof(State) <= 4096 + sizeof(Pack) + sizeof(Ground), "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);
