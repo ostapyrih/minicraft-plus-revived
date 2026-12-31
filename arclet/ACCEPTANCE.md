@@ -48,13 +48,18 @@ python arclet/tests/profiles.py PATH_TO_SIMULATOR
 python arclet/tests/walk_studio.py PATH_TO_SIMULATOR
 ```
 
-### Mono reference frames
+### Mono and Color reference frames
 
-Studio 128×64 captures from the classic starting world using `tests/mono.input`. Inspect the helmet against grass, the animal near the shore, the stair direction and the tree line. Repeat with the same input on Color.
+Studio 128×64 Mono and 320×240 Color captures from the classic starting world using `tests/mono.input`. Inspect the helmet against grass, the animal near the shore, the stair direction and the tree line.
 
 | Frame 8 | Frame 13 |
 | --- | --- |
 | ![Starting position on Mono](docs/mono-start.png) | ![Walking south on Mono](docs/mono-walk.png) |
+| ![Starting position on Color](docs/color-start.png) | ![Walking south on Color](docs/color-walk.png) |
+
+Run `python tests/tree_pairs.py` for the upstream species sampler, all 256 neighbor maps for each of the seven tree types, and every Color atlas pixel. Run `python tests/tree_studio.py SIM` and `python tests/stairs_studio.py SIM` for the final framebuffer. Transparent pixels must show the expected substrate. The stair test uses temporary camera positions on the starter map and reads the ground choice from Java. The tree comparison fixes the Simplex seed. Java shares mutable generator noise across levels. Arclet uses the last underground initialization seed (Gem) for stable species across saves and peers. Changes to the Java noise state during later exploration remain unverified.
+
+SDK 0.2.11 builds the package at 437,056 bytes with the new tree art and search. The previous menu package was 425,072 bytes. Static terrain and species caches add 480 bytes plus their coordinate and seed keys. Installed Mono ESP32-S3 QEMU on OS 0.2.30 reported 9,520 bytes peak internal heap and 2,100 bytes remaining task stack on the first world creation run. This does not measure a physical board.
 
 ## Simulation and file-backed world checks
 

@@ -11,7 +11,6 @@ TERRAIN = {
     'ashed': '00 24 10 00 08 42 00 00',
     'hole': '3c 42 81 80 80 81 42 3c',
     'rock': '1e 31 61 81 83 46 3c 00',
-    'tree': '18 3c 18 7e 3c 7e 18 18',
     'hardrock': '7e c3 a5 99 81 42 3c 00',
     'lavastone': '72 8c 88 70 0e 11 11 0e',
     'stairsdown': 'e0 20 38 08 0e 02 03 00',
@@ -40,7 +39,18 @@ TERRAIN = {
 }
 
 # Use sparse white shapes with a dark margin, including between adjoining items.
+# Paired exposed and joined canopy masks in TreeType order.
+CANOPIES = [
+    ('3c 7e db ff 7e 3c 18 3c','bd ff 77 df fb ef fe b7'),
+    ('18 3c 18 7e 3c 7e 18 18','db 7e ff bd db 7e ff bd'),
+    ('18 3c 76 7e 3c 18 10 18','f7 bd ef fb 7e df fb de'),
+    ('24 7e ff b5 7e 18 18 3c','bb f7 de 7f db fe ef 7b'),
+    ('18 3c 3c 7e 7e 3c 18 18','ee ff bb f7 dd ff 77 db'),
+    ('18 18 3c 18 7e 3c ff 18','db ff bd 7e db ff bd 7e'),
+    ('3c 7e ff db db 99 18 3c','ed ff db db ff b7 b7 ff'),
+]
 OBJECTS = {
+    'tree': CANOPIES[0][0],
     'torch': '08 18 34 1c 08 08 08 08',
     'sapling': '00 62 36 1c 08 08 1c 00',
     'workbench': '00 34 08 7e ff 42 42 00',
@@ -126,20 +136,23 @@ def sprites(label, count):
         raise ValueError(f'{label} needs {count} complete Mono frames')
     if label == 'grass':
         masks += [bytes.fromhex(v) for v in GRASS_VARIANTS]
-    cutout = label in OBJECTS or label in ACTORS or label in BODIES
+    cutout = label in OBJECTS or label in ACTORS or label in BODIES or label in (
+        'flower','stairsdown','stairsup','cactus','cloudcactus','ironore','goldore','gemore','lapis')
     for mask in masks:
-        pixels = []
-        for y, row in enumerate(mask):
-            halo = row | row >> 1 | row << 1
-            if y:
-                halo |= mask[y-1]
-            if y < 7:
-                halo |= mask[y+1]
-            for x in range(8):
-                bit = 128 >> x
-                pixels.append(7 if row & bit else 15 if cutout and not halo & bit else 0)
-        yield pixels
+        yield raster(mask,cutout)
 
+def raster(mask,cutout):
+    pixels = []
+    for y, row in enumerate(mask):
+        halo = row | row >> 1 | row << 1
+        if y:
+            halo |= mask[y-1]
+        if y < 7:
+            halo |= mask[y+1]
+        for x in range(8):
+            bit = 128 >> x
+            pixels.append(7 if row & bit else 15 if cutout and not halo & bit else 0)
+    return pixels
 # Keep a distinct silhouette at 8 pixels. The cape trails both side poses.
 SKINS = (
     ACTORS['hero'],

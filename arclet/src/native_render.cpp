@@ -1,4 +1,6 @@
 #include "domain/slime.h"
+#include "domain/initial_surface.h"
+#include "domain/tree_canopy.h"
 #include "adapters/screen.h"
 #include "domain/daylight.h"
 #include "generated/art.h"
@@ -136,7 +138,7 @@ void Screen::titleDraw() {
         }
         for (int i=0;i<240;++i) {
             unsigned c=strip[i];
-            if (mono ? c==161 : c!=0)
+            if (mono ? c==menuart::highlight : c!=0)
                 arc::pixel((w-120)/2+i%120,(mono?0:12)+y+i/120,mono?7:c);
         }
     }
@@ -145,7 +147,7 @@ void Screen::titleDraw() {
         char line[28];
         snprintf(line,sizeof line,i==selection?"> %s <":"%s",label(Home,i));
         ui.label({0,(mono?17:36)+(i-first)*(mono?9:11),w,8},line,Text::Body,
-                 ARC_ALIGN_CENTER,mono||i!=selection?7:161);
+                 ARC_ALIGN_CENTER,mono||i!=selection?7:menuart::highlight);
     }
     ui.softkeys({0,h-8,w,8},"<Slots","> Multiplayer");
 }
@@ -196,8 +198,8 @@ void Screen::playerSprite(unsigned index,unsigned frame,int x,int y,unsigned fli
 }
 
 void Screen::palette(const ArcSys *sys) {
-    static_assert(sizeof(colorart::palette)/2<=144);
-    if (!mono) sys->gfx->palette(160,sizeof(menuart::colors)/2,menuart::colors);
+    static_assert(sizeof(colorart::palette)/2<=menuart::base-16);
+    if (!mono) sys->gfx->palette(menuart::base,sizeof(menuart::colors)/2,menuart::colors);
     if (!mono)
         sys->gfx->palette(16, sizeof(colorart::palette) / sizeof(*colorart::palette), colorart::palette);
 }
@@ -461,21 +463,69 @@ void Screen::draw() {
             for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lampRadius(a.kind));}
             for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,5);}
         }
+        // A one-cell border handles trees just beyond a scrolling viewport.
+        // Cache only species across frames. Recheck occupancy after every edit.
+        static uint8_t species[12][20];
+        static uint64_t previousSeed;
+        static int previousX,previousY;
+        const auto seed=s.fullSeed();
+        if (previousSeed!=seed || previousX!=s.x || previousY!=s.y) {
+            __builtin_memset(species,0,sizeof species);
+            previousSeed=seed; previousX=s.x; previousY=s.y;
+        }
+        // The last LevelGen noise reset during Java world creation is Gem.
+        const auto noiseSeed=initial::layerSeed(seed,-3);
+        auto kindAt=[&](int col,int row) {
+            int x=s.x+col-cx+64,y=s.y+row-cy+64;
+            if (unsigned(row+2)>=12 || unsigned(col+2)>=20)
+                return world::treeType(noiseSeed,x,y);
+            auto &cached=species[row+2][col+2];
+            if (!cached) cached=1+world::treeType(noiseSeed,x,y);
+            return unsigned(cached-1);
+        };
+        static Tile view[12][20];
+        const bool cacheView=right-left<=18 && bottom-top<=10;
+        auto visibleTile=[&](int col,int row) {
+            if (cacheView && col>=left && col<right && row>=top && row<bottom)
+                return view[row-top][col-left];
+            return game.tile(s.x+col-cx,s.y+row-cy,s.depth);
+        };
+        if (cacheView)
+            for (int row=top;row<bottom;++row)
+                for (int col=left;col<right;++col)
+                    view[row-top][col-left]=game.tile(s.x+col-cx,s.y+row-cy,s.depth);
         for (int row = top; row < bottom; row++)
             for (int col = left; col < right; col++) {
                 int x = s.x + col - cx, y = s.y + row - cy;
-                auto t = game.tile(x, y, s.depth);
+                auto t = visibleTile(col,row);
                 if(dark&&t==lava)light.add(x,y,6);
-                if (mono && (t == grass || t == treesapling)) {
-                    // Stable visual variation without consuming gameplay RNG.
+                if (t==grass || t==treesapling || t==tree || t==flower) {
                     const unsigned variant = (unsigned(x)*0x9e3779b9u + unsigned(y)*0x729a1b3du) >> 30;
-                    arc::draw(art::grass, variant, col*cell-ox, row*cell-oy);
-                    if (t == grass) continue;
-                }
-                if(t==treesapling) {
-                    if (!mono) arc::draw(sprite(grass),0,col*cell-ox,row*cell-oy);
-                    arc::draw(mono?art::sapling:colorart::sapling,0,col*cell-ox,row*cell-oy);
+                    int px=col*cell-ox,py=row*cell-oy;
+                    arc::draw(sprite(grass),mono?variant:0,px,py);
+                    if (t==flower) arc::draw(sprite(flower),0,px,py);
+                    if (t==treesapling)
+                        arc::draw(mono?art::sapling:colorart::sapling,0,px,py);
+                    if (t==tree) {
+                        auto kind=kindAt(col,row);
+                        auto same=[&](int dx,int dy) {
+                            return visibleTile(col+dx,row+dy)==tree && kindAt(col+dx,row+dy)==kind;
+                        };
+                        const bool sides[]={same(-1,0),same(1,0),same(0,-1),same(0,1)};
+                        for (unsigned q=0;q<4;++q) {
+                            int i=q&1,j=q>>1;
+                            bool v=sides[2+j],h=sides[i];
+                            auto f=world::treeFrame(kind,q,v,h,v && h && same(2*i-1,2*j-1));
+                            arc::draw(mono?art::canopy:colorart::canopy,f,px+i*cell/2,py+j*cell/2);
+                        }
+                    }
                     continue;
+                }
+                if (t==stairsdown || t==stairsup || t==cactus || t==cloudcactus ||
+                    t==ironore || t==goldore || t==gemore || t==lapis) {
+                    const Tile base=t==cactus?sand:(t==cloudcactus ||
+                        ((t==stairsdown || t==stairsup) && s.depth==Sky))?cloud:dirt;
+                    arc::draw(sprite(base),0,col*cell-ox,row*cell-oy);
                 }
                 auto &sp = sprite(t);
                 if(isCrop(t) || t==farmland) {
