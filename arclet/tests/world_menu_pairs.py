@@ -79,10 +79,16 @@ int main(int argc,char **argv){
             printf("%u ",unsigned(s.items[i]));
         }
         MenuRows rows;
-        rows.inventory(s);
-        int index=0;
-        for(int i=0;i<ITEM_COUNT;++i)if(s.items[i])assert(rows.ids[index++]==i);
-        assert(rows.count==index);
+        Pack batch{};
+        for(int i=0;i<ITEM_COUNT;++i){
+            if(s.items[i])batch.add(Item(i),1);
+            if(batch.count==BagSlots || i+1==ITEM_COUNT){
+                rows.inventory(batch);
+                assert(rows.count==batch.count);
+                for(int j=0;j<rows.count;++j)assert(rows.ids[j]==batch.slots[j].item);
+                batch=Pack{};
+            }
+        }
         unsigned stations=k<2?127:1|(1u<<(k%7));
         rows.crafting(s,stations);
         printf("%d ",rows.count);

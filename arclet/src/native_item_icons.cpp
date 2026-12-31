@@ -1,0 +1,72 @@
+#include "adapters/screen.h"
+#include "generated/itemart.h"
+#include <arclet/arclet.h>
+
+namespace handheld {
+namespace {
+static_assert(sizeof(itemart::masks)==ITEM_COUNT*8 && sizeof(itemart::pixels)==ITEM_COUNT*64);
+// During gameplay the terrain, title and skins retain their palette ranges.
+// Only the free tail is changed for items on the floor.
+uint8_t indices[34];
+unsigned used;
+unsigned groundInk(uint8_t pixel) {
+    for (unsigned i=0;i<used;i++) if (indices[i]==pixel) return 222+i;
+    if (used==sizeof indices) {
+        unsigned nearest=0,best=~0u;
+        auto rgb=itemart::palette[pixel-16];
+        for (unsigned i=0;i<used;i++) {
+            auto other=itemart::palette[indices[i]-16];
+            int r=(rgb>>11)-(other>>11),g=((rgb>>5)&63)-((other>>5)&63),b=(rgb&31)-(other&31);
+            unsigned distance=4*r*r+g*g+4*b*b;
+            if (distance<best) { best=distance; nearest=i; }
+        }
+        return 222+nearest;
+    }
+    indices[used]=pixel;
+    arc::sys().gfx->palette(222+used,1,&itemart::palette[pixel-16]);
+    return 222+used++;
+}
+}
+
+void Screen::iconColors(bool inventory) {
+    if (mono || inventory==iconPalette) return;
+    iconPalette=inventory;
+    if (inventory) arc::sys().gfx->palette(16,sizeof(itemart::palette)/2,itemart::palette);
+    else palette(&arc::sys());
+}
+void Screen::icon(Item id,int x,int y,bool world) {
+    for (int j=0;j<8;j++) {
+        unsigned mask=itemart::masks[id*8+j];
+        for (int i=0;i<8;i++) {
+            if (mono) {
+                if (mask&(128>>i)) arc::pixel(x+i,y+j,7);
+            } else {
+                auto p=itemart::pixels[id*64+j*8+i];
+                if (p) arc::pixel(x+i,y+j,world?groundInk(p):p);
+            }
+        }
+    }
+}
+void Screen::groundDraw(int cx,int cy,int ox,int oy) {
+    const auto &s=game.s;
+    used=0;
+    for (unsigned i=0;i<s.ground.count;i++) {
+        auto &d=s.ground.entries[i];
+        if (d.depth!=s.depth || (d.age+120u>=d.lifetime() && !(d.age/6%2))) continue;
+        auto p=dropPose(d);
+        int x=(cx-s.x)*cell-ox+p.x*cell/16-4;
+        int y=(cy-s.y)*cell-oy+p.y*cell/16-4;
+        if (x<=-8 || y<=-8 || x>=arc::width() || y>=arc::height()+16) continue;
+        arc::line(x+1,y+5,x+6,y+5,0);
+        y-=p.z*cell/16;
+        if (mono) {
+            const auto *mask=itemart::masks+d.stack.item*8;
+            for (int j=0;j<8;j++) {
+                unsigned halo=(mask[j]<<1)|(mask[j]>>1)|(j?mask[j-1]:0)|(j<7?mask[j+1]:0);
+                for (int k=0;k<8;k++) if (halo&(128>>k)) arc::pixel(x+k,y+j,0);
+            }
+        }
+        icon(d.stack.item,x,y,true);
+    }
+}
+}

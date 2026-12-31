@@ -160,3 +160,37 @@ SKINS = (
     ('7e 7e 42 5a 3c 7e 24 64','7e 7e 7e 3c 7e 66 3c 26','7c 7c 46 3c 38 6c 38 24','7c 7c 46 3c 38 36 38 18'),
     ('3c 7e 72 42 7e 5a 3c 64','3c 7e 7e 7e 7e 5a 3c 26','38 7c 66 64 78 6c 38 24','38 7c 66 64 78 76 38 18'),
 )
+
+# Inventory symbols occupy one 8-pixel row. The name beside each symbol
+# distinguishes materials that share the same tool silhouette.
+ITEM_MASKS = {
+ 'wood':'00060d1b366c3800','stone':'001c3261427e0000','coal':'00183c767e3c1800',
+ 'acorn':'08183c7e24241800','apple':'08103c7e5e3c2400','gem':'183c5a7e3c180800',
+ 'slime':'00183c7e5a7e3c00','plank':'007e42027e407e00','plankwall':'007e247e487e0000',
+ 'wooddoor':'3c24243c2c243c00','woodfence':'00247e247e242400','pickaxe':'003c0e1a30408000',
+ 'sword':'0003060c58182440','axe':'000c1e3e18306000','shovel':'000e0e1c30205000',
+ 'hoe':'001e021428408000','boat':'0010181c107e3c00','ingot':'00003c427e7c0000',
+ 'lapis':'00183c663c180000','meat':'001c3a221c206000','leather':'00663c24243c6600',
+ 'brick':'00007e527e4a7e00','seed':'0008104224080000','bread':'000c1a366c380000',
+ 'shard':'00040c1c18302000','obsidianheart':'0066ffff7e3c1800','armor':'0066ffbd3c243c00',
+ 'whitewool':'003c7e7e7e7e3c00','string':'003c425a34403c00','shears':'004224183c5a2400',
+ 'bow':'000c121212322c00','arrow':'00070b1520502000','bone':'0005260810645000',
+ 'book':'003e42427e407e00','fishingrod':'000c141424444e00','fish':'00021d7a1d020000',
+ 'cloth':'001e3262627c0000','gunpowder':'001018243c427e00','goldapple':'08103c7e5a7e3c00',
+ 'emptybucket':'007e424224243c00','waterbucket':'007e427e3c243c00','lavabucket':'007e5a663c243c00',
+ 'glass':'007e464a52627e00','glassbottle':'001818243c423c00','potato':'000c1e367e3c0000',
+ 'bakedpotato':'00240c1e367e3c00','clothes':'0066ffbd24243c00','lantern':'183c425a5a427e00'
+}
+def item_mask(name):
+    key={'iron':'ingot','gold':'ingot','antidious':'book','whitebed':'white_bed',
+         'obsidianpoppet':'knight_statue','wheat':'wheat5','obsidianbrick':'brick',
+         'wheatseeds':'seed','grassseeds':'seed','rawpork':'meat','cookedpork':'meat',
+         'rawbeef':'meat','steak':'meat','ironore':'ironore','goldore':'goldore',
+         'cloudore':'gemore'}.get(name,name)
+    for suffix in ('pickaxe','sword','axe','hoe','shovel','bow','fishingrod','armor','clothes','fish','lantern'):
+        if key.endswith(suffix):
+            key=suffix
+            break
+    data=bytes.fromhex((TERRAIN|OBJECTS|ITEM_MASKS)[key])
+    assert len(data)==8
+    return data

@@ -38,7 +38,27 @@ for display in ('mono','color'):
         assert run('use-match',query+' A A')==run('use-acorn','RIGHT DOWN A A')
         before,held=run('held','RIGHT DOWN A')
         assert before==stock and held!=bag
-        assert run('returned','RIGHT DOWN A B RIGHT')==(stock,bag)
+        returned,newbag=run('returned','RIGHT DOWN A B RIGHT')
+        assert returned==stock and newbag!=bag
+        assert run('returned-use','RIGHT DOWN A B RIGHT UP A A')[0]==run('use-acorn2','RIGHT DOWN A A')[0]
+        assert run('cancel-drop','RIGHT UP RIGHT A')==run('selected','RIGHT UP')
+        for tag,keys,n in [('one','RIGHT UP RIGHT DOWN A',1),('stack','RIGHT UP RIGHT UP A',2),('hand','RIGHT UP A A+B DOWN A',1)]:
+            actual,_=run(tag,keys)
+            assert actual[:9]+actual[10:]==stock[:9]+stock[10:] and actual[9]==stock[9]-n,(tag,actual[:10])
+        # Cold reopen before the Java pickup delay. The floor item must survive
+        # including its quantity, position, depth and launch seed.
+        def floor():
+            data=(root/'stack'/(b'map_a'.hex()+'.named')).read_bytes()
+            end=2+int.from_bytes(data[:2],'little')
+            assert data[end-13:end-10]==bytes([1,9,2])
+            return data[end-12:end-2],int.from_bytes(data[end-2:end],'little')
+        launch,age=floor()
+        pad=root/'reopen'
+        pad.write_text('1 -\n2 LEFT\n3 -\n5 A\n6 -\n')
+        subprocess.run([sim,'--input',pad,'--display',display,'--buttons','core','--frames','10',
+                        '--saves',root/'stack','--out',root/'stack'],check=True,stdout=subprocess.DEVNULL)
+        same,older=floor()
+        assert launch==same and age<older<=30,(age,older)
         after,_=run('planted','RIGHT DOWN A A')
         assert after[3]+1==stock[3] and after[:3]+after[4:]==stock[:3]+stock[4:]
-        print(display,'PASS sorted plank recipe, occupied stacks, search, equip, return and plant')
+        print(display,'PASS sorted plank recipe, occupied stacks, search, equip, return, plant, drop one/stack/held and cold floor resume')

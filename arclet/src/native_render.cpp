@@ -413,6 +413,7 @@ const ArcSprite &Screen::sprite(Tile t) {
 
 void Screen::draw() {
     const auto &s = game.s;
+    iconColors(mode==1 || mode==2 || dropChoice>=0);
     arc::clear(0);
     int W = arc::width(), H = arc::height(), cols = W / cell, rows = (H - 8) / cell, cx = cols / 2,
         cy = rows / 2;
@@ -446,6 +447,8 @@ void Screen::draw() {
         } else
             ui.label({1, 29, W - 1, 7}, network.room);
         ui.softkeys({0, H - 8, W, 8}, "A:select", "B:back");
+    } else if (dropChoice>=0) {
+        itemDraw();
     } else if (!mode) {
         const bool night = s.depth==Surface && dayAt(s.turn).phase==DayPhase::Night;
         const bool dark = (s.depth!=Surface&&s.depth!=Sky)||night;
@@ -624,6 +627,7 @@ void Screen::draw() {
         unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + ((s.steps >> 3) & 1);
         unsigned flip = (s.dx < 0 || (!s.dx && ((s.steps >> 3) & 1))) ? ARC_FLIP_X : 0;
         playerSprite(skin,fr,cx*cell,cy*cell,flip);
+        if (s.ground.count) groundDraw(cx,cy,ox,oy);
         if(dark)for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)if(!light.sees(x-left,y-top))
             for(int j=1;j<cell;j+=3)arc::line(x*cell-ox,y*cell+j-oy,(x+1)*cell-1-ox,y*cell+j-oy,0);
         arc::sys().gfx->clip(0, 0, W, H);
@@ -654,9 +658,9 @@ void Screen::draw() {
             if(allow.allowed) snprintf(hud,sizeof hud,"Bed: A to sleep");
             else snprintf(hud,sizeof hud,"Bed: wait %u turns",unsigned((allow.remainingSeconds+2)/3));
         }
-        if (equipped!=ITEM_COUNT && !s.items[equipped]) equipped=ITEM_COUNT;
+        equipped=s.pack.hand.qty?s.pack.hand.item:ITEM_COUNT;
         if (equipped!=ITEM_COUNT)
-            snprintf(hud,sizeof hud,">%s x%u",names[equipped],unsigned(s.items[equipped]));
+            snprintf(hud,sizeof hud,">%s x%u",names[equipped],unsigned(s.pack.hand.qty));
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
         itemDraw();

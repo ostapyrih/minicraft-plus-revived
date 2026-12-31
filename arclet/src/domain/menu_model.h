@@ -60,9 +60,9 @@ struct MenuRows {
             if (match(i,craftingList) && index++==position) return i;
         return selected;
     }
-    void inventory(const State &s) {
-        count=0;
-        for (int i=0;i<ITEM_COUNT;++i) if (s.items[i]) ids[count++]=i;
+    void inventory(const Pack &pack) {
+        count=pack.count;
+        for (int i=0;i<count;i++) ids[i]=pack.slots[i].item;
     }
     void crafting(const State &s,unsigned stations) {
         count=0;

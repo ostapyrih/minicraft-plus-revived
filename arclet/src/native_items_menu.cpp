@@ -3,14 +3,20 @@
 
 namespace handheld {
 void Screen::openItems(int tab) {
+    if (game.s.pack.hand.qty && !network.playing) {
+        if (!stow(game.s)) { hint="No drop space"; return; }
+        game.dirty=true;
+    }
     page(tab);
+    dropChoice=-1;
     rows.matches=rows.position=0;
     rows.query[0]=0;
     equipped=ITEM_COUNT;
     awaitingItems=network.playing && (network.waiting || network.qSize);
     if (awaitingItems) { rows.count=0; return; }
     if (tab==2) {
-        rows.inventory(game.s);
+        game.s.pack.sync(game.s.items,game.s.wear);
+        rows.inventory(game.s.pack);
     } else {
         unsigned stations=1;
         for (unsigned i=1;i<=6;++i) if (game.station(i)) stations|=1u<<i;
@@ -23,7 +29,18 @@ void Screen::itemDraw() {
     int w=arc::width(),h=arc::height();
     auto &s=game.s;
     char line[52];
+    if (dropChoice>=0) {
+        snprintf(line,sizeof line,"%s x%u",names[dropping.item],unsigned(dropping.qty));
+        ui.label({11,0,w-12,8},line);
+        icon(dropping.item,1,0);
+        const char *choices[]={"Cancel","Drop one","Drop stack"};
+        int step=mono?13:19;
+        for (int i=0;i<3;i++) ui.button({1,12+i*step,w-2,step},choices[i],i==dropChoice);
+        ui.softkeys({0,h-8,w,8},"A:select","B:back");
+        return;
+    }
     snprintf(line,sizeof line,"%s %d/%d",mode==1?"Crafting":"Inventory",rows.count?selection+1:0,rows.count);
+    if (mode==2) snprintf(line,sizeof line,"Inventory %d/%u",rows.count,BagSlots);
     if (rows.query[0] && !rows.matches) snprintf(line,sizeof line,"No matches");
     if (rows.matches>1) snprintf(line,sizeof line,"B+<> %.6s %d/%d",rows.query,rows.position+1,rows.matches);
     ui.label({1,0,w-2,8},line);
@@ -54,8 +71,8 @@ void Screen::itemDraw() {
     } else {
         bottom-=9;
         if (wearLimit(Item(id)))
-            snprintf(line,sizeof line,"Wear %u/%d",unsigned(s.wear[id]),wearLimit(Item(id)));
-        else snprintf(line,sizeof line,"%s x%u",names[id],unsigned(s.items[id]));
+            snprintf(line,sizeof line,"Wear %u/%d",unsigned(s.pack.slots[selection].wear),wearLimit(Item(id)));
+        else snprintf(line,sizeof line,"%s x%u",names[id],unsigned(s.pack.slots[selection].qty));
         ui.label({1,bottom,w-2,8},line);
     }
     int step=mono?9:12;
@@ -67,9 +84,10 @@ void Screen::itemDraw() {
         if (mode==1) {
             const auto &r=recipes[entry];
             snprintf(line,sizeof line,"%s%s",craftable(s,r)?"+ ":"",names[r.out]);
-        } else snprintf(line,sizeof line,"%s %u",names[entry],unsigned(s.items[entry]));
-        ui.button({1,9+(i-first)*step,w-2,step},line,i==selection);
+        } else snprintf(line,sizeof line,"%s %u",names[entry],unsigned(s.pack.slots[i].qty));
+        icon(mode==1?recipes[entry].out:Item(entry),1,9+(i-first)*step);
+        ui.button({10,9+(i-first)*step,w-11,step},line,i==selection);
     }
-    ui.softkeys({0,h-8,w,8},mode==1?"A:craft > Bag":"A:equip","B:back");
+    ui.softkeys({0,h-8,w,8},mode==1?"A:craft > Bag":"A:equip >Drop","B:back");
 }
 } // namespace handheld

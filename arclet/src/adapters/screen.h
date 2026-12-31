@@ -32,7 +32,13 @@ struct Screen {
     void openPlay();
     void newWorld();
     MenuRows rows{};
-    bool awaitingItems=false;
+    bool awaitingItems=false,dropHeld=false,iconPalette=false;
+    int dropChoice=-1;
+    Stack dropping{};
+    void icon(Item,int,int,bool world=false);
+    void groundDraw(int,int,int,int);
+    void iconColors(bool);
+    void dropInput(bool,bool);
     Item equipped=ITEM_COUNT;
     void openItems(int tab);
     void itemDraw();

@@ -42,20 +42,29 @@ using namespace play;
 int main(int argc,char **argv){
     State state{};
     for(auto &qty:state.items)qty=10;
-    for(int k=0;k<8;++k){
+    for(int k=-4;k<8;++k){
         MenuRows rows;
-        if(k)rows.crafting(state,1|(1u<<(k-1)));
-        else rows.inventory(state);
+        if(k>0)rows.crafting(state,1|(1u<<(k-1)));
+        else if(k==-4){
+            // Preserve the full catalog stress fixture alongside the real bags.
+            for(int i=0;i<ITEM_COUNT;++i) rows.ids[rows.count++]=i;
+        } else {
+            Pack pack{};
+            int start=(k+3)*26;
+            for(int i=start;i<start+26 && i<ITEM_COUNT;++i) pack.add(Item(i),1);
+            pack.add(Iwoodpickaxe,1);
+            rows.inventory(pack);
+        }
         for(int i=0;i<rows.count;++i)
-            printf("%s ",names[k?int(recipes[rows.ids[i]].out):int(rows.ids[i])]);
+            printf("%s ",names[k>0?int(recipes[rows.ids[i]].out):int(rows.ids[i])]);
         printf("\n");
         fprintf(stderr,"%d ",MenuRows::searchLimit);
         for(int i=1;i<argc;++i){
-            int selected=rows.search(argv[i],k!=0,2);
+            int selected=rows.search(argv[i],k>0,2);
             fprintf(stderr,"%d/%d ",selected,rows.matches);
             int steps[]={-1,-1,1,1,1,-1};
             for(int step:steps){
-                selected=rows.pageMatch(step,k!=0,selected);
+                selected=rows.pageMatch(step,k>0,selected);
                 fprintf(stderr,"%d ",selected);
             }
         }
@@ -72,4 +81,4 @@ with tempfile.TemporaryDirectory() as work:
     native=subprocess.run([d/'test',*args],capture_output=True,check=True)
     expected=subprocess.check_output(['java','-cp',d,'Search',*args],input=native.stdout)
     assert native.stderr==expected
-    print('PASS 72 Java searches, counts and 432 previous/next selections')
+    print('PASS 108 Java searches, counts and 648 previous/next selections')

@@ -62,3 +62,20 @@ for group in [('stairsup', 'stairsdown', 'hole'), ('ironore', 'goldore', 'gemore
     assert len({tuple(mono[name][0]) for name in group}) == len(group), group
 print(f'PASS: {len(mono)} sprites, {sum(map(len, mono.values()))} Mono frames, '
       f'{total} Color frames, {len(colors)} RGB565 colors')
+
+# Compare every emitted icon against its 8x8 source and authored 1-bit mask.
+from item_icons import icons
+from rules import ITEMS
+from mono_art import item_mask
+header=(Path(__file__).resolve().parents[1]/'src/generated/itemart.h').read_text()
+def emitted(label):
+    return [int(x) for x in header.split(label+'[]={',1)[1].split('}',1)[0].split(',')]
+ink,pixels,masks=map(emitted,('palette','pixels','masks'))
+assert len(pixels)==64*len(ITEMS) and len(masks)==8*len(ITEMS)
+for i,(name,icon) in enumerate(zip(ITEMS,icons(),strict=True)):
+    mask=bytes(masks[i*8:i*8+8])
+    assert mask==item_mask(name) and 0<sum(b.bit_count() for b in mask)<64,name
+    for j,p in enumerate(pixels[i*64:i*64+64]):
+        rgba=icon.getpixel((j%8,j//8))
+        assert (p==0 if rgba[3]<128 else 16<=p<=255 and ink[p-16]==rgb565(rgba)),(name,j)
+print('PASS',len(ITEMS),'item masks and Color icon pixels including transparency')
