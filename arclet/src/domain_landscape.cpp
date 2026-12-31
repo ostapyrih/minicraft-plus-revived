@@ -54,6 +54,7 @@ bool useLandscapeItem(Game &g, Item i) {
         return true;
     };
     if (a.t == rules::Shovel) {
+        if (!rewardRoom(s,1)) return false;
         if (t != grass && t != dirt && t != sand)
             return false;
         if ((t == sand && s.items[Isand] == 65535) || (t == dirt && s.items[Idirt] == 65535))
@@ -81,10 +82,20 @@ bool useLandscapeItem(Game &g, Item i) {
             return false;
         if (i != z.into && s.items[z.into] == 65535)
             return false;
-        if (!place(z.tile))
-            return false;
+        Pack next=s.pack;
+        if (!next.sync(s.items,s.wear)) return false;
+        bool held=next.hand.qty && next.hand.item==i;
+        bool spill=false;
+        if (held && next.hand.qty==1) next.hand={z.into,1,0};
+        else {
+            if (next.remove(i,1,held)) return false;
+            spill=next.add(z.into,1)!=0;
+        }
+        if ((spill && s.ground.count==GroundSlots) || !place(z.tile)) return false;
+        s.pack=next;
         --s.items[i];
-        ++s.items[z.into];
+        if (spill) dropAt(s,{z.into,1,0});
+        else ++s.items[z.into];
     }
     g.notice = Notice::Used;
     g.dirty = true;

@@ -129,6 +129,7 @@ bool useKnight(Game &g) {
     }
     if (k.phase != KnightPhase::Active)
         return false;
+    if (!rewardRoom(s,2)) return false;
     damageKnight(g, g.meleeDamage(), s.dx, s.dy, false);
     g.dirty = true;
     return true;
@@ -136,7 +137,7 @@ bool useKnight(Game &g) {
 void damageKnight(Game &g, int amount, int dx, int dy, bool arrow) {
     auto &s = g.s;
     auto &k = s.knight;
-    if (k.phase != KnightPhase::Active)
+    if (k.phase != KnightPhase::Active || !rewardRoom(s,2))
         return;
     bool removed = false;
     amount = knightEntityDamage(arrow, k.hp <= KnightHealth / 2, amount, removed);

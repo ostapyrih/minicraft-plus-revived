@@ -74,6 +74,40 @@ int main(int argc, char **argv) {
         writing.clear();
         return 0;
     };
+    // A held stack and two copies of the same tool used to lose their slot
+    // metadata after filling a bucket in a full inventory.
+    for (int n=1;n<=3;++n) {
+        Maps original;
+        Game player;
+        int slot=100+n;
+        assert(original.select(slot,player));
+        auto &s=player.s;
+        assert(set(s,0,1,Surface,water));
+        Item item=n==3?Iwoodfishingrod:Iemptybucket;
+        give(s,item,n==2?2:1);
+        assert(equipSlot(s,0));
+        if (n==2) {
+            give(s,Iironpickaxe,2);
+            s.pack.slots[1].wear=7;
+            give(s,Iworkbench,25);
+        }
+        assert(player.useItem(item) && s.pack.sync(s.items,s.wear));
+        if (n==3) assert(s.fishingLine.active && discard(s,BagSlots,false));
+        assert(original.save(player));
+        Maps cold;
+        Game restored;
+        assert(cold.select(slot,restored));
+        auto &a=restored.s;
+        assert(a.pack.matches(a.items,a.wear));
+        if (n==1) assert(a.pack.hand.qty==1 && a.pack.hand.item==Iwaterbucket && !a.pack.count);
+        if (n==2) {
+            assert(a.pack.hand.qty==1 && a.pack.hand.item==Iemptybucket && a.pack.count==27);
+            assert(a.ground.count==1 && a.ground.entries[0].stack.item==Iwaterbucket);
+            assert(a.pack.slots[0].wear==0 && a.pack.slots[1].wear==7);
+        }
+        if (n==3) assert(!a.fishingLine.active && a.ground.count==1 && !a.items[Iwoodfishingrod]);
+        disk.clear();
+    }
     Maps m;
     Game g;
     // Keep mobs from more chunks than there are live slots, including the

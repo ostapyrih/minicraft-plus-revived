@@ -15,6 +15,7 @@ bool shearInFront(Game &g) {
     auto *m = g.mob(s.x + s.dx, s.y + s.dy);
     if (!m || (m->kind != Sheep && m->kind != ClippedSheep) || !s.items[Ishears])
         return false;
+    if (!rewardRoom(s,1)) return false;
     bool clipped = m->kind == ClippedSheep;
     ShearEffects fx{&g,
                     [](void *ctx) {

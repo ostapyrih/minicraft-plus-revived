@@ -82,10 +82,11 @@ struct State {
     uint8_t hitD, damage, steps, hunger, stamina;
 };
 // In-memory bound; save and wire formats are explicit, not this struct layout.
-static_assert(sizeof(State) <= 4096 + sizeof(Pack) + sizeof(Ground), "small persistent state");
+static_assert(sizeof(State) <= 4096 + 4*(ITEM_COUNT-101) + sizeof(Pack) + sizeof(Ground), "small persistent state");
 bool valid(const State &s);
 bool craftable(const State &s, const Recipe &r);
 bool craft(State &s, const Recipe &r);
+bool rewardRoom(State &,unsigned stacks);
 void give(State &s, Item i, int n);
 int findEdit(const State &s, int x, int y, int d);
 bool set(State &s, int x, int y, int d, Tile t);

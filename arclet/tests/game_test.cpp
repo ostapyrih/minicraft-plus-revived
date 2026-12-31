@@ -1,3 +1,4 @@
+#include "collect_fixture.h"
 #include "domain/game.h"
 #include "storage/legacy.h"
 #include <cassert>
@@ -8,6 +9,7 @@ int main(){
  Game g;g.start(256);assert(valid(g.s));
  // Smallest console: blocked move still turns to face the target.
  assert(g.move(0,1));assert(!g.move(0,1));for(int i=0;i<5;i++)assert(g.action());
+ assert(!g.s.items[Iwood] && g.s.ground.count);collectFixture(g);
  assert(g.tile(0,2,0)==grass&&g.s.items[Iwood]>=1);
  g.s.items[Iwood]=20;assert(g.make(0));assert(g.s.items[Iworkbench]==1);int pick=-1;for(int i=0;i<NR;i++)if(recipes[i].out==Iwoodpickaxe)pick=i;assert(pick>=0&&!g.make(pick));
  g.s.dx=0;g.s.dy=1;assert(g.useItem(Iworkbench));assert(g.station());assert(g.make(pick));assert(g.s.items[Iwoodpickaxe]==1);

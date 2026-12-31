@@ -82,7 +82,9 @@ void Game::start(uint32_t seed) {
     for (auto &ticks : liveTicks) ticks = 0;
     activeActor=0;for(auto &p:peers)p={};
     otherHallPlayers=false;
-    s = {};
+    // Keep the large reset image in read-only flash, off the Mono task stack.
+    static constexpr State initial{};
+    s=initial;
     s.version = 3;
     s.seed = seed;
     s.rng = seed | 1;

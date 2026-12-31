@@ -51,14 +51,27 @@ def raw_snapshot(walking=False):
     if walking:
         assert b[0]==33 and b[5:7]==bytes((29,1)) and struct.unpack_from('<I',b,7)[0]==rev
         return b
-    assert b[0:2]==bytes((29,1)) and struct.unpack_from('<I',b,2)[0]==rev
+    assert (b[0]&63)==29 and b[1]==1 and struct.unpack_from('<I',b,2)[0]==rev
     return b
 def snap():
     b=raw_snapshot()
-    item_count=b[18];pos=23;players=[]
+    item_count=b[18];pos=23;players=[];slots={}
     for i in range(4):
         x,y,dx,dy,depth,hp,steps,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
-        items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
+        if b[0]&64:
+            count=b[pos];pos+=1
+            items=[0]*item_count
+            if count==255:slots[i]=items
+            else:
+                assert count<=item_count
+                for _ in range(count):
+                    k,q=struct.unpack_from('<BH',b,pos);pos+=3
+                    assert not items[k] and q
+                    items[k]=q
+        else:
+            items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2
+        if i not in slots:
+            wear_count=b[pos];pos+=1+3*wear_count
         players.append((x,y,ack,items))
     hits=struct.unpack_from('<hhBBH',b,pos);pos+=8
     tiles={};
@@ -72,7 +85,7 @@ def snap():
             k,n,wear=struct.unpack_from('<BHH',b,pos);pos+=5;items[k]=items.get(k,0)+n
         chests[anchor]=items
     from wire_fixture import check_plain_tail
-    check_plain_tail(b,pos,slimes)
+    check_plain_tail(b,pos,slimes,slots)
     return players,tiles,chests
 try:
     call('start');assert call('arc_init',4)[0]==1
@@ -150,6 +163,9 @@ try:
             subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('chest_route.cpp'),'-o',exe],check=True)
             rows=[tuple(map(int,l.split())) for l in subprocess.check_output([exe],text=True).splitlines()]
         for seat,seq,a,arg in rows:
+            if a==0:
+                for _ in range(arg):call('arc_event',3,0,0)
+                continue
             command(seat,seq,a,arg)
             if a==8:
                 ps,tiles,chests=snap();assert len(chests)==1 and next(iter(chests.values()))=={0:1}
@@ -162,15 +178,19 @@ try:
         command(0,1,4);command(1,1,4)
         for n in range(2,6):command(0,n,5)
         command(1,2,5);command(1,2,5)
-        ps,ts,_=snap();assert ts[0,2,0]==0 and ps[0][3][0]==0 and ps[1][3][0]>=1
+        ps,ts,_=snap();assert ts[0,2,0]==0 and ps[0][3][0]==0 and ps[1][3][0]==0
         assert awards==(0,1,0,0),awards
         assert set(regions)==set(range(4))
         for x,y,z,cells in regions.values():
             assert z==0 and cells[20*(2-y)-x]==0, 'harvest missing in player chunk'
+        # The first snapshot precedes the pickup delay. Enter the cut tile.
+        command(1,3,4)
+        ps,ts,_=snap()
         wood=ps[1][3][0]
+        assert wood>=1
         call('arc_event',4,1,0);assert call('arc_accept',101,1,data=b'\0')[0]==1
         call('arc_event',1,1,8,data=struct.pack('<Q',101))
-        command(1,3,6,2);ps,ts,_=snap();assert ps[1][2]==3 and ps[1][3][9]==2 and ps[1][3][0]==wood-1
+        command(1,4,6,2);ps,ts,_=snap();assert ps[1][2]==4 and ps[1][3][9]==2 and ps[1][3][0]==wood-1
         assert awards==(0,2,0,0),awards
         print('PASS: actual Studio WASM host; 4 authenticated fixture identities, shared edit, independent loot, duplicate retry, rejoin and craft.')
 

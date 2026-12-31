@@ -41,15 +41,24 @@ int encode(const Session &t, uint8_t *out, int limit) {
         for (const auto &a : t.players) w.u8((a.pixelX + 8) | ((a.pixelY + 8) << 4));
     }
     unsigned mask=inventoryMask(t);
-    bool extended=mask || s.ground.count;
-    bool sparse=s.ground.count>=8 || (mask&(mask-1));
+    bool extended=mask || s.ground.count || s.ground.waiting;
+    bool sparse=s.ground.waiting || s.ground.count>=8 || (mask&(mask-1)) || s.count>100;
+    for (auto &a:t.players) {
+        unsigned occupied=0;
+        for (auto q:a.items) occupied+=q!=0;
+        if (occupied>BagSlots+1) sparse=true;
+    }
     w.u8((sparse?SparseStockFlag:0) | (extended?InventoryFlag:0) | (s.recoverOnDeath ? RECOVERY_IMAGE : hasSapling(s) ? SAPLING_IMAGE : withVillages(s.generator) ? VILLAGE_IMAGE : BASE_IMAGE));
     w.u8(s.generator);
     w.u32(t.rev);
     w.u32(s.seed);
     w.u32(s.turn);
     w.u32(s.rng);
-    w.u8(ITEM_COUNT);
+    unsigned width=101; // Existing stock prefix remains small for early worlds.
+    for (const auto &actor:t.players)
+        for(unsigned i=width;i<ITEM_COUNT;i++) if (actor.items[i]) width=i+1;
+    if (sparse || extended) width=ITEM_COUNT;
+    w.u8(width);
     for (auto i : t.seatMap)
         w.u8(i);
     for (const auto &p : t.players) {
@@ -67,12 +76,25 @@ int encode(const Session &t, uint8_t *out, int limit) {
         if (sparse) {
             unsigned entries=0;
             for (auto q:p.items) entries+=q!=0;
-            w.u8(entries);
-            for (int i=0;i<ITEM_COUNT;i++) if (p.items[i]) {
+            // 255 stores quantities and wear exactly once, in the slot trailer.
+            // 254 packs legacy aggregate inventories as equal-quantity runs.
+            if (mask&(1u<<(&p-t.players))) {
+                w.u8(255);
+                continue;
+            }
+            if (entries>BagSlots+1) {
+                w.u8(254);
+                for (int i=0;i<ITEM_COUNT;) {
+                    int end=i+1;
+                    while (end<ITEM_COUNT && p.items[end]==p.items[i]) ++end;
+                    w.u8(end-i); w.u16(p.items[i]); i=end;
+                }
+            } else w.u8(entries);
+            if (entries<=BagSlots+1) for (int i=0;i<ITEM_COUNT;i++) if (p.items[i]) {
                 w.u8(i);
                 w.u16(p.items[i]);
             }
-        } else for (auto q:p.items) w.u16(q);
+        } else for (unsigned i=0;i<width;i++) w.u16(p.items[i]);
         unsigned used = 0;
         for (auto q : p.wear)
             if (q)
@@ -160,7 +182,7 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
     }
     bool extended=schema&InventoryFlag;
     bool sparse=schema&SparseStockFlag;
-    if (sparse && !extended) return false;
+    unsigned slotsOnly=0;
     schema&=~(InventoryFlag|SparseStockFlag);
     unsigned generator=r.u8();
     if (schema<BASE_IMAGE || schema>RECOVERY_IMAGE || (generator!=1 && !seeded(generator)) ||
@@ -203,6 +225,20 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
         for (auto &q:a.wear) q=0;
         if (sparse) {
             unsigned entries=r.u8();
+            if (entries==255) {
+                if (!extended || !a.valid()) return false;
+                slotsOnly|=1u<<(&a-v.players);
+                continue;
+            }
+            if (entries==254) {
+                unsigned i=0;
+                while (i<itemN) {
+                    unsigned n=r.u8(),q=r.u16();
+                    if (!n || n>itemN-i) return false;
+                    while (n--) a.items[i++]=q;
+                }
+                entries=0;
+            }
             if (entries>itemN) return false;
             while (entries--) {
                 unsigned k=r.u8(),q=r.u16();
@@ -292,7 +328,7 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
             v.players[i].pixelY = int(p[1+i] >> 4) - 8;
         }
     }
-    if (!readInventory(r,s,v.players,extended)) return false;
+    if (!readInventory(r,s,v.players,extended,slotsOnly)) return false;
     v.players[0].apply(s);
     if (!v.rev || !r.ok || r.pos != size || !play::valid(s))
         return false;

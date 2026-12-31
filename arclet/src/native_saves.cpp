@@ -1,3 +1,4 @@
+#include "domain/initial_region.h"
 #include <stdio.h>
 #include "adapters/local_maps.h"
 #include "storage/local_roster.h"
@@ -313,6 +314,7 @@ bool Maps::loadCells(Game &g) {
     return true;
 }
 bool Maps::select(int n, Game &g) {
+    auto *bytes=world::initial::saveScratch();
     if (n < 0) return false;
     damaged = false;
     length = records = 0;
@@ -348,6 +350,7 @@ bool Maps::createSeeded(int n, uint64_t seed, Game &g, unsigned generator, bool 
     return save(g);
 }
 bool Maps::commit(Game &game, const Session *room) {
+    auto *bytes=world::initial::saveScratch();
     const auto &source = game.s;
     if (slot < 0 || damaged || !valid(source)) return false;
     const auto *api = arc::sys().saves;
@@ -459,6 +462,7 @@ bool Maps::prepare(Game &g) {
     return true;
 }
 bool Maps::copy(const char *from, const char *to) {
+    auto *bytes=world::initial::saveScratch();
     unsigned len;
     if (lookup(from,len)!=1 || !verified(from,len,bytes)) return false;
     auto *api = arc::sys().saves;
@@ -474,6 +478,7 @@ bool Maps::copy(const char *from, const char *to) {
     return api->finish(1)==0;
 }
 bool Maps::duplicate(int from,int to) {
+    auto *bytes=world::initial::saveScratch();
     unsigned size,unused;
     if (from==to || lookup(name(to),unused)!=0 || lookup(restoreName(to),unused)!=0 ||
         lookup(name(from),size)!=1 || !verified(name(from),size,bytes)) return false;

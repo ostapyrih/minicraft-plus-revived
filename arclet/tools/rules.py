@@ -42,7 +42,7 @@ def world_types():
     h='''#pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','potatocrop','woodlamp','ironlamp','goldlamp','treesapling','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','potatocrop','woodlamp','ironlamp','goldlamp','treesapling','dyevatstation','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     return h+'}\n'
 def biomes():
@@ -89,19 +89,24 @@ inline Climate climate(Field& f){'''
     h+='}return {grass,0};}\ninline Tile biomeTile(int b,Field&f,Climate c,double r){return biomeCell(b,f,c,r).t;}\n}\n'
     return h
 ITEMS='wood stone coal acorn apple ironore goldore gem slime plank workbench torch plankwall wooddoor woodfence woodpickaxe woodsword woodaxe woodshovel boat rockpickaxe rocksword furnace anvil iron gold rockaxe ironpickaxe ironaxe ironsword goldpickaxe goldaxe goldsword gempickaxe gemaxe gemsword lapis rawpork cookedpork rawbeef steak leather oven chest cloudore obsidianbrick woodhoe wheatseeds wheat bread shard obsidianheart leatherarmor ironarmor goldarmor gemarmor whitewool string loom shears enchanter obsidianpoppet woodbow rockbow ironbow goldbow gembow arrow bone antidious woodfishingrod ironfishingrod goldfishingrod gemfishingrod rawfish cookedfish cloth rockshovel ironshovel goldshovel gemshovel gunpowder book goldapple whitebed dirt sand grassseeds emptybucket waterbucket lavabucket glass glassbottle potato bakedpotato greenclothes redclothes blueclothes lantern ironlantern goldlantern'.split()
+# Append-only save and network IDs. Alternative recipes have independent IDs.
+ITEMS+='allium awkwardpotion blackbed blackclothes blackdye blackwool bluebed bluedye blueorchid bluewool brownbed browndye brownwool cactus cornflower cyanbed cyanclothes cyandye cyanwool dandelion dyevat energypotion escapepotion gemclaymore gemhoe goldclaymore goldhoe graybed graydye graywool greenbed greendye greenwool hastepotion healthpotion hydrangea iris ironclaymore ironhoe lavapotion lightbluebed lightbluedye lightbluewool lightgraybed lightgraydye lightgraywool lightpotion limebed limedye limewool magentabed magentadye magentawool obsidiandoor obsidianfence obsidianwall orangebed orangeclothes orangedye orangetulip orangewool ornateobsidian ornatestone ornatewood oxeyedaisy peony periwinkle pinkbed pinkdye pinklily pinktulip pinkwool poppy purplebed purpleclothes purpledye purplewool rawobsidian redbed reddye redtulip redwool regclothes regenpotion rockhoe rose scale snakearmor speedpotion stonebrick stonedoor stonefence stonewall sunflower swimpotion tnt totemofair violet wateringcan whitedye whitelily whitetulip yellowbed yellowclothes yellowdye yellowwool'.split()
 def recipes():
     src=clean((J/'item/Recipes.java').read_text())
-    rows=[];seen=set()
+    rows=[];seen={}
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',src):
-        if shelf not in ('craft','workbench','anvil','furnace','oven','loom','enchant'):continue
+        if shelf not in ('craft','workbench','anvil','furnace','oven','loom','enchant','dyeVat'):continue
         parsed=[(ident(k),int(q)) for k,q in re.findall(r'"([^"_]+)_(\d+)"',token)]
-        if not parsed or any(k not in ITEMS for k,q in parsed) or parsed[0][0] in seen:continue
-        seen.add(parsed[0][0]);needs=parsed[1:];assert 0<len(needs)<=4
+        assert parsed and all(k in ITEMS for k,q in parsed),token
+        output=parsed[0][0]
+        seen[output]=seen.get(output,0)+1
+        key=output if seen[output]==1 else output+'#'+str(seen[output])
+        needs=parsed[1:];assert 0<len(needs)<=4
         needs += [('wood',0)]*(4-len(needs))
-        rows.append('{I%s,%d,I%s,%d,I%s,%d,%s,I%s,%d,I%s,%d}'%(parsed[0]+needs[0]+needs[1]+(str({'craft':0,'workbench':1,'furnace':2,'anvil':3,'oven':4,'loom':5,'enchant':6}[shelf]),)+needs[2]+needs[3]))
+        rows.append((key,'{I%s,%d,I%s,%d,I%s,%d,%s,I%s,%d,I%s,%d}'%(parsed[0]+needs[0]+needs[1]+(str({'craft':0,'workbench':1,'furnace':2,'anvil':3,'oven':4,'loom':5,'enchant':6,'dyeVat':7}[shelf]),)+needs[2]+needs[3])))
     ids=(Path(__file__).with_name('recipe_ids.txt')).read_text().split()
-    if seen!=set(ids) or len(ids)!=len(set(ids)):raise ValueError("append new supported recipe IDs explicitly")
-    rows.sort(key=lambda row:ids.index(row.split(",",1)[0][2:]))
+    if {k for k,_ in rows}!=set(ids) or len(ids)!=len(set(ids)):raise ValueError("append new supported recipe IDs explicitly")
+    rows=[dict(rows)[key] for key in ids]
     h='enum Item:uint8_t{'+','.join('I'+k for k in ITEMS)+',ITEM_COUNT};\n'
     h+='struct Recipe{Item out;uint8_t qty;Item a;uint8_t qa;Item b;uint8_t qb;uint8_t station; Item c;uint8_t qc; Item d;uint8_t qd;};\n'
     h+='inline constexpr Recipe recipes[]={'+',\n'.join(rows)+'};\n'

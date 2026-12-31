@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
         def run(out,frames,extra):
             out.mkdir()
             subprocess.run([sim,'--display',profile,'--buttons','core','--frames',str(frames),'--saves',saves,'--snap',extra[0],'--out',out,*extra[1:]],check=True)
-        run(work/'first',48,('8,20,23,29,32,48','--input',here/'mono.input'))
+        run(work/'first',80,('8,20,23,44,65,80','--input',here/'collect.input'))
         files=sorted((work/'first').glob('*.png'))
         assert len(files)==6 and len({f.read_bytes() for f in files})>=5
         with Image.open(files[0]) as im:
@@ -39,9 +39,9 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([exe,state],check=True)
         control=work/'continuous'
         control.mkdir()
-        subprocess.run([sim,'--display',profile,'--buttons','core','--frames','50','--saves',control,
-                        '--snap','50','--out',control,'--input',here/'mono.input'],check=True)
-        assert Image.open(work/'again/frame_00008.png').tobytes()==Image.open(control/'frame_00050.png').tobytes()
+        subprocess.run([sim,'--display',profile,'--buttons','core','--frames','82','--saves',control,
+                        '--snap','82','--out',control,'--input',here/'collect.input'],check=True)
+        assert Image.open(work/'again/frame_00008.png').tobytes()==Image.open(control/'frame_00082.png').tobytes()
         print(f'PASS: {profile}, {W}x{H}, {unique} colors in world frame, harvest/craft and resume')
     assert records[0]==records[1], 'different gameplay/save results between profiles'
     print('PASS: identical save bytes from the same input on both profiles.')

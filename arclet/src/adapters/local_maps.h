@@ -12,7 +12,6 @@ inline Key name(int slot) { return Key("map",slot); }
 int slotNumber(const char *key);
 struct Maps {
     int slot = -1;
-    uint8_t bytes[MAX_IMAGE]{};
     Session stage{};
     TileWindow window{};
     unsigned length = 0, records = 0;

@@ -91,7 +91,7 @@ bool useConstruction(Game &g, Item i) {
         --s.items[i];
     } else {
         auto a = gear(i);
-        if (a.t != rules::Axe)
+        if (a.t != rules::Axe || !rewardRoom(s,1))
             return false;
         Tile after;
         Item drop;

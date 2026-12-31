@@ -8,6 +8,22 @@ static void roundtrip(const Session &s, View &v) {
     assert(n > 0 && decode(bytes, n, v));
 }
 int main(int argc, char **argv) {
+    if (argc==3) {
+        uint8_t bytes[KEEP_IMAGE];
+        View v{};
+        assert(argv[1][0]=='-' && argv[2][0]=='-');
+        size_t n=fread(bytes,1,sizeof bytes,stdin);
+        assert(decode(bytes,n,v));
+        for(auto seat:v.map) printf("%u ",unsigned(seat));
+        puts("");
+        for(const auto &p:v.players) {
+            printf("%d %d %d %d %d %d %d %d %d %u",p.x,p.y,p.dx,p.dy,p.depth,
+                   p.hp|(p.hearts<<5),p.steps,p.hunger,p.stamina,unsigned(p.ack));
+            for(auto item:p.items) printf(" %u",unsigned(item));
+            puts("");
+        }
+        return 0;
+    }
     Session saved;
     saved.open(256);
     if (argc == 2) { // Studio input fixture only: place two trees; never seed anyone's inventory or identity.

@@ -6,10 +6,11 @@ from PIL import Image
 def icons():
     aliases=dict(iron='ironingot',gold='goldingot',rawpork='pork',rawbeef='beef',steak='cookedbeef',
                  wheatseeds='seed',grassseeds='seed',obsidianpoppet='knightstatue',antidious='antidiousbook',
-                 rawfish='fish',goldapple='goldenapple',emptybucket='bucket')
+                 rawfish='fish',goldapple='goldenapple',emptybucket='bucket',totemofair='airtotem',rawobsidian='obsidian',
+                 ornatewood='plank',ornatestone='stonebrick',ornateobsidian='obsidianbrick')
     paths={p.stem.replace('_',''):p for p in (TEX/'item').glob('*.png')}
     for item in ITEMS:
-        key=aliases.get(item,item)
+        key='potion' if item.endswith('potion') else aliases.get(item,item)
         if key not in paths:
             key=key.replace('wood','wooden').replace('rock','stone')
         with Image.open(paths[key]) as im:
@@ -22,14 +23,16 @@ def render():
     colors=[]
     data=[]
     for im in icons():
+        local=[]
         for p in (im.get_flattened_data() if hasattr(im,'get_flattened_data') else im.getdata()):
             if p[3]<128:
                 data.append(0)
                 continue
             c=rgb565(p)
-            if c not in colors: colors.append(c)
-            data.append(16+colors.index(c))
-    assert len(colors)<=240
+            if c not in local: local.append(c)
+            data.append(1+local.index(c))
+        assert len(local)<=12
+        colors.extend(local+[0]*(12-len(local)))
     masks=b''.join(item_mask(item) for item in ITEMS)
     def array(t,key,values):
         return f'constexpr {t} {key}[]={{'+','.join(map(str,values))+'};'

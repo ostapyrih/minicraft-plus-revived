@@ -1,3 +1,4 @@
+#include "collect_fixture.h"
 // Play the survival rules on controlled, reachable deposits. This is not a seed-to-finale run.
 #include "coop/wire.h"
 #include <cassert>
@@ -11,8 +12,14 @@ int main(){
  auto face=[&](int dx,int dy){g.s.x=g.s.y=0;g.s.dx=dx;g.s.dy=dy;};
  auto harvest=[&](Tile material){face(0,1);set(g.s,0,1,g.s.depth,material);g.s.damage=0;
   for(int n=0;n<150&&g.tile(0,1,g.s.depth)==material;n++){
-   if(auto*m=g.mob(0,1))m->hp=0;if(material==ironore&&g.best(rules::Pickaxe)==ITEM_COUNT)assert(g.make(recipe(Iwoodpickaxe)));g.action();for(int i=0;i<10;i++)g.tick();face(0,1);
+   if(auto*m=g.mob(0,1))m->hp=0;if(material!=tree && g.best(rules::Pickaxe)==ITEM_COUNT){
+      Item pick=g.s.items[Iironpickaxe]?Iironpickaxe:Iwoodpickaxe;
+      if(!g.s.items[pick])assert(g.make(recipe(pick)));
+      equipFixture(g.s,pick);
+   }
+   g.action();for(int i=0;i<10;i++)g.tick();face(0,1);
   }if(g.tile(0,1,g.s.depth)==material)fprintf(stderr,"unmined tile=%d depth=%d hp=%d stamina=%d notice=%d woodpick=%d ironpick=%d wood=%d\n",int(material),g.s.depth,g.s.hp,g.s.stamina,int(g.notice),g.s.items[Iwoodpickaxe],g.s.items[Iironpickaxe],g.s.items[Iwood]);assert(g.tile(0,1,g.s.depth)!=material);
+  collectFixture(g);assert(stow(g.s));
  };
  int trees=0;while(g.s.items[Iwood]<50&&trees<45){harvest(tree);trees++;}assert(g.s.items[Iwood]>=50);
  assert(!g.make(recipe(Iwoodpickaxe)));assert(g.make(recipe(Iworkbench)));face(-1,0);set(g.s,-1,0,0,grass);assert(g.useItem(Iworkbench));
@@ -34,6 +41,6 @@ int main(){
  // A worn tool survives a world snapshot; final use consumes just this copy.
  coop::Session room;room.open(g.s.seed);room.g.s=g.s;room.players[0].read(g.s);uint8_t raw[coop::MAX_IMAGE];int n=coop::encode(room,raw,sizeof raw);
  coop::View v;assert(n&&coop::decode(raw,n,v)&&v.players[0].wear[Iironpickaxe]==g.s.wear[Iironpickaxe]);
- g.s.items[Iironpickaxe]=2;g.s.wear[Iironpickaxe]=rules::maxDur(rules::Pickaxe,2)-1;g.s.stamina=10;face(0,1);set(g.s,0,1,0,ironore);g.action();assert(g.s.items[Iironpickaxe]==1&&g.s.wear[Iironpickaxe]==0);
+ g.s.items[Iironpickaxe]=2;g.s.wear[Iironpickaxe]=rules::maxDur(rules::Pickaxe,2)-1;g.s.stamina=10;equipFixture(g.s,Iironpickaxe);face(0,1);set(g.s,0,1,0,ironore);g.action();assert(g.s.items[Iironpickaxe]==1&&g.s.wear[Iironpickaxe]==0);
  printf("PASS: %d trees / %d stone veins, workbench -> wood pick -> furnace -> 10 smelts -> anvil -> iron pick -> gold ore, tool wear/save/depletion.\n",trees,rocks);
 }

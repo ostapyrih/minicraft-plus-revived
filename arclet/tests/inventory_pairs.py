@@ -1,4 +1,4 @@
-"""Run upstream inventory, drop, recipe and open-floor ItemEntity code against the port."""
+"""Run upstream inventory, drop, recipe and tool serialization and ItemEntity code against the port."""
 from pathlib import Path
 import re, subprocess, sys, tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
@@ -12,8 +12,17 @@ drop=menu[menu.index('Item drop = invItem.copy();'):menu.index('if (holder.getLe
 def field(file,name):
     return re.search(r'int '+name+r' = \d+;', (J/file).read_text())[0]
 
+player=(J/'entity/mob/Player.java').read_text()
+cancel=player[player.index('if (isFishing) {',player.index('Item drop = activeItem.copy();')):]
+cancel=cancel[:cancel.index('}')+1]
 java='''import java.util.*;
-class Item { int count=1; String id="bench"; Item copy(){return new Item();} }
+import java.util.function.BiPredicate;
+enum Fill { Empty,Water }
+class BucketItem extends StackableItem {
+    BucketItem(Fill f){super(f.name(),1);}
+    EDIT_BUCKET
+}
+class Item { public String getData(){return id;} int count=1; String id="bench"; Item copy(){return new Item();} }
 class StackableItem extends Item {
     MAX_COUNT
     StackableItem(String s,int n){id=s;count=n;}
@@ -33,11 +42,92 @@ class Sound { static void play(String s){} }
 class ItemEntity extends Entity {
     double xa,ya,za,xx,yy,zz; int time,lifeTime; Item item;
     boolean removed; void remove(){removed=true;}
-    void move(int dx,int dy){x+=dx;y+=dy;}
+    static boolean walls;
+    MAX_FRONT
+    int moveAxis(int at,int across,int delta) {
+        if(!walls || delta==0)return at+delta;
+        int dir=Integer.signum(delta);
+        return calculateMaxFrontClosestTile(dir,delta,across-2,across+2,at+dir*2,
+            (front,side)->front==64 && side==64)-dir*2;
+    }
+    void move(int dx,int dy){x=moveAxis(x,y,dx);y=moveAxis(y,x,dy);}
     CTOR
     TICK
 }
+enum ToolType { Axe }
+class Direction {}
+class ToolItem extends Item {
+    int dur;
+    TOOL_DATA
+    ToolType type=ToolType.Axe;
+    int level=0,wear=0;
+    boolean payDurability(){wear++;return true;}
+    int getDamage(){return 10;}
+}
+class Level {
+    int data=0,depth=0,wood=0,acorn=0,stone=0,coal=0;
+    void add(Object o){}
+    void setTile(int x,int y,int t){data=0;}
+    void setData(int x,int y,int v){data=v;}
+    int getData(int x,int y){return data;}
+    // Supply identical controlled RNG draws at the game boundary.
+    static class Rolls {
+        int state=257;
+        int nextInt(int n){
+            state^=state<<13;state^=state>>>17;state^=state<<5;
+            return Integer.remainderUnsigned(state,n);
+        }
+    }
+    Rolls random=new Rolls();
+    DROP_METHODS
+    void add(ItemEntity e){
+        if((e.x>>4)!=0 || (e.y>>4)!=2)throw new AssertionError();
+        if(e.item.id.equals("Wood"))wood++;
+        else if(e.item.id.equals("Acorn"))acorn++;
+        else if(e.item.id.equals("Stone"))stone++;
+        else if(e.item.id.equals("Coal"))coal++;
+        else throw new AssertionError();
+        random.nextInt(65520); // native launch seed
+    }
+}
+class Color {static int RED;}
+class SmashParticle {SmashParticle(int a,int b){}}
+class TextParticle {TextParticle(String s,int a,int b,int c){}}
+class Tiles {static int get(String s){return 0;}}
+class AchievementsDisplay {static void setAchievement(String s,boolean b){}}
+class AdvancementElement {
+    static class AdvancementTrigger {
+        static class ItemUsedOnTileTrigger {
+            static ItemUsedOnTileTrigger INSTANCE=new ItemUsedOnTileTrigger();
+            void trigger(Object value){}
+            static class ItemUsedOnTileTriggerConditionHandler {
+                static class ItemUsedOnTileTriggerConditions {
+                    ItemUsedOnTileTriggerConditions(Object...args){}
+                }
+            }
+        }
+    }
+}
+class Settings {static String get(String s){return "normal";}}
+class Rock {
+    int damage;
+    ROCK_HEALTH
+    boolean dropCoal=false;
+    Level.Rolls random=new Level.Rolls();
+    ROCK_HURT
+}
+class Tree {
+    Level.Rolls random;
+    TREE_INTERACT
+    TREE_HURT
+}
 class Player {
+    boolean payStamina(int cost){return true;}
+    boolean isFishing=true;
+    int fishingTicks,maxFishingTicks;
+    void dropRod(){ CANCEL_CAST }
+    BAG_DATA
+    ADD_OR_DROP
     Player inventory=this;
     Item activeItem;
     int score;
@@ -76,6 +166,16 @@ class Player {
         System.out.println();
     }
     public static void main(String[] args){
+        Player saved=new Player();
+        for(int wear:new int[]{0,7}){
+            ToolItem pick=new ToolItem();
+            pick.id="ironpickaxe";
+            pick.dur=PICK_DUR*3-wear;
+            saved.add(pick);
+        }
+        for(int i=2;i<27;i++)saved.add(new Item());
+        String[] data=saved.getItemData().split(":");
+        System.out.println(data.length+" "+data[0]+" "+data[1]);
         Player p=new Player();
         for(int n:new int[]{98,107}){p.add(new StackableItem("wood",n));p.dump();}
         p.removeItems(Items.get("wood"),36);p.dump();
@@ -95,7 +195,33 @@ class Player {
             q.pickupItem(drop);
             System.out.println(q.activeItem.count+" "+q.count(Items.get("wood"))+" "+(drop.removed?0:drop.item.count));
         }
-        for(int seed:new int[]{0,1,77,337,65519}){
+        for(int n:new int[]{1,2}) {
+            Player q=new Player();
+            if(n==2) for(int j=0;j<27;j++)q.add(new Item());
+            BucketItem b=new BucketItem(Fill.Empty);b.count=n;
+            q.activeItem=b.editBucket(q,Fill.Water);
+            System.out.println(q.activeItem.id+" "+q.activeItem.count+" "+q.ground.size());
+        }
+        p.dropRod();System.out.println(p.isFishing?1:0);
+        Player full=new Player();
+        for(int j=0;j<27;j++)full.add(new Item());
+        for(int j=0;j<140;j++)full.tryAddToInvOrDrop(Items.get("wood"));
+        System.out.println(full.ground.stream().mapToInt(i->i.count).sum());
+        for(boolean equipped:new boolean[]{false,true}){
+            Level level=new Level();
+            Tree tree=new Tree();tree.random=level.random;
+            ToolItem axe=new ToolItem();
+            for(int i=0;i<(equipped?1:5);i++){
+                if(!tree.interact(level,0,2,p,equipped?axe:null,new Direction()))tree.hurt(level,0,2,4);
+            }
+            System.out.println(axe.wear+" "+level.wood+" "+level.acorn);
+        }
+        Level quarry=new Level();
+        Rock rock=new Rock();
+        for(int hit=0;hit<25;hit++)rock.hurt(quarry,0,2,2);
+        System.out.println(quarry.stone+" "+quarry.coal);
+        for(int mode=0;mode<2;mode++)for(int seed:new int[]{0,1,77,337,65519}){
+            ItemEntity.walls=mode==1;
             Entity.random.setSeed(seed);
             ItemEntity e=new ItemEntity(new Item(),1032,1032);
             for(int t=0;t<e.lifeTime;t++){
@@ -104,7 +230,15 @@ class Player {
             }
         }
     }
-}'''.replace('PICKUP',method('entity/mob/Player.java','public void pickupItem(')).replace('MAX_COUNT',field('item/StackableItem.java','maxCount')).replace(
+}'''.replace('ROCK_HEALTH',field('level/tile/RockTile.java','maxHealth')).replace(
+    'ROCK_HURT',method('level/tile/RockTile.java','public void hurt(Level level, int x, int y, int dmg)')).replace('TOOL_DATA',method('item/ToolItem.java','public String getData(')).replace(
+    'BAG_DATA',method(inv,'public String getItemData(')).replace(
+    'PICK_DUR',re.search(r'Pickaxe\(3, (\d+)\)',(J/'item/ToolType.java').read_text())[1]).replace('DROP_METHODS','\n'.join(method('level/Level.java',sig) for sig in (
+    'public void dropItem(int x, int y, int mincount,','public void dropItem(int x, int y, int count,',
+    'public void dropItem(int x, int y, Item...','public ItemEntity dropItem(int x, int y, Item i)'))).replace('TREE_INTERACT',method('level/tile/TreeTile.java','public boolean interact(')).replace(
+    'TREE_HURT',method('level/tile/TreeTile.java','public void hurt(Level level, int x, int y, int dmg)')).replace('MAX_FRONT',method('level/Level.java','public static int calculateMaxFrontClosestTile(')).replace('EDIT_BUCKET',method('item/BucketItem.java','private BucketItem editBucket(').replace('private ','')).replace(
+    'ADD_OR_DROP',method('entity/mob/Player.java','public void tryAddToInvOrDrop(').replace('@Nullable ','')).replace(
+    'CANCEL_CAST',cancel).replace('PICKUP',method('entity/mob/Player.java','public void pickupItem(')).replace('MAX_COUNT',field('item/StackableItem.java','maxCount')).replace(
     'MAX_ITEM',field(inv,'maxItem')).replace('DROP',drop).replace(
     'ADD',method(inv,'public @Nullable Item add(').replace('@Nullable ','')).replace(
     'REMOVE',method(inv,'private int removeFromStack(')).replace(
@@ -113,7 +247,7 @@ class Player {
     'CTOR',method(entity,'public ItemEntity(Item item, int x, int y)')).replace(
     'TICK',method(entity,'public void tick()')).replace('Random random=', 'static Random random=')
 
-cpp=r'''#include "domain/game.h"
+cpp=r'''#include "coop/wire.h"
 #include <cstdio>
 using namespace play;
 void print(Stack x){
@@ -126,6 +260,29 @@ void dump(State &s){
     puts("");
 }
 int main(){
+    coop::Session session{};
+    session.open(256);
+    if(!session.join(0,1)) return 5;
+    auto &saved=session.g.s;
+    give(saved,Iwood,2);
+    equipSlot(saved,0);
+    give(saved,Iironpickaxe,2);
+    saved.pack.slots[1].wear=7;
+    give(saved,Iworkbench,25);
+    session.players[0].read(saved);
+    uint8_t bytes[coop::MAX_IMAGE];
+    coop::View loaded{};
+    int size=coop::encode(session,bytes,sizeof bytes);
+    if(!size || !coop::decode(bytes,size,loaded)) return 6;
+    auto &bag=loaded.players[0].pack;
+    if(bag.hand.qty!=2 || bag.hand.item!=Iwood) return 7;
+    printf("%u",unsigned(bag.count));
+    for(unsigned i=0;i<2;++i){
+        auto slot=bag.slots[i];
+        if(slot.item!=Iironpickaxe) return 8;
+        printf(" ironpickaxe_%d",wearLimit(slot.item)-slot.wear);
+    }
+    puts("");
     State s{},full{};
     give(s,Iwood,98);dump(s);
     give(s,Iwood,107);dump(s);
@@ -141,10 +298,68 @@ int main(){
         unsigned left=p.add(Iwood,19,0,true);
         printf("%u %u %u\n",unsigned(p.hand.qty),p.total(Iwood)-p.hand.qty,left);
     }
+    for(int n=1;n<=2;n++){
+        Game g{};g.start(256);
+        auto &v=g.s;
+        set(v,0,1,Surface,water);
+        give(v,Iemptybucket,n);equipSlot(v,0);
+        if(n==2) give(v,Iworkbench,27);
+        g.useItem(Iemptybucket);v.pack.sync(v.items,v.wear);
+        auto h=v.pack.hand;
+        printf("%s %u %u\n",h.item==Iwaterbucket?"Water":"Empty",unsigned(h.qty),unsigned(v.ground.count));
+    }
+    Game angler{};angler.start(256);
+    set(angler.s,0,1,Surface,water);
+    give(angler.s,Iwoodfishingrod,1);equipSlot(angler.s,0);
+    if(!angler.useItem(Iwoodfishingrod) || !angler.s.fishingLine.active) return 1;
+    discard(angler.s,BagSlots,false);
+    printf("%d\n",angler.s.fishingLine.active);
+    State overflow{};give(overflow,Iworkbench,27);
+    for(int j=0;j<140;j++)give(overflow,Iwood,1);
+    int total=0;
+    for(int j=0;j<overflow.ground.count;j++)total+=overflow.ground.entries[j].stack.qty;
+    for(int j=0;j<overflow.ground.waiting;j++)total+=overflow.ground.pending[j].amount;
+    printf("%d\n",total);
+    for(int equipped=0;equipped<2;equipped++){
+        Game g{};g.start(256);
+        if(!g.move(0,1))return 4;
+        give(g.s,Iwoodaxe,1);
+        if(equipped && !equipSlot(g.s,0))return 5;
+        for(int i=0;i<(equipped?1:5);i++)g.action();
+        int wood=0,acorn=0;
+        if(g.s.items[Iwood] || g.s.items[Iacorn])return 6;
+        for(unsigned j=0;j<g.s.ground.count;j++){
+            auto &d=g.s.ground.entries[j];
+            if(d.x!=0 || d.y!=2 || d.stack.qty!=1)return 7;
+            wood+=d.stack.item==Iwood;acorn+=d.stack.item==Iacorn;
+        }
+        printf("%d %d %d\n",g.s.wear[Iwoodaxe],wood,acorn);
+    }
+    Game quarry{};
+    quarry.start(256);
+    if(!set(quarry.s,0,2,Surface,rock))return 9;
+    for(int hit=0;hit<25;hit++)
+        if(!quarry.harvest(rock,0,2,Surface))return 10;
+    if(quarry.s.items[Istone] || quarry.s.items[Icoal])return 11;
+    int stone=0,coal=0;
+    for(unsigned j=0;j<quarry.s.ground.count;j++){
+        auto &d=quarry.s.ground.entries[j];
+        if(d.x!=0 || d.y!=2 || d.stack.qty!=1)return 12;
+        stone+=d.stack.item==Istone;coal+=d.stack.item==Icoal;
+    }
+    printf("%d %d\n",stone,coal);
     int seeds[]={0,1,77,337,65519};
-    for(int seed:seeds){
-        GroundItem d{};d.seed=seed;d.offset=136;d.initDuration();
-        for(;d.age<d.lifetime();d.age++){
+    for(int mode=0;mode<2;mode++)for(int seed:seeds){
+        Game g{};g.start(256);
+        g.s.x=10;
+        for(int x=-5;x<=5;++x)for(int y=-5;y<=5;++y)
+            if(!set(g.s,x,y,0,mode && (x||y)?rock:grass))return 2;
+        g.s.ground.count=1;
+        auto &d=g.s.ground.entries[0];
+        d.stack={Iwood,1,0};d.seed=seed;d.offset=136;d.initDuration();
+        for(unsigned t=0;t<d.lifetime();t++){
+            if(t)tickDrops(g,1);
+            if(!g.s.ground.count)return 3;
             auto p=dropPose(d);
             printf("%u %d %d %d\n",d.lifetime(),1024+p.x,1024+p.y,p.z);
         }
@@ -163,4 +378,4 @@ with tempfile.TemporaryDirectory() as work:
     assert len(actual)==len(expected),(len(actual),len(expected))
     for i,(a,b) in enumerate(zip(actual,expected)):
         assert a==b,(i,a,b)
-    print('PASS 9 ordered bag/ground comparisons, 2 pickup cases and',len(actual)-11,'Java open-floor throw frames')
+    print('PASS full-bag tool persistence, 9 ordered bag/ground comparisons, 2 pickups, bucket exchanges, rod cancellation, overflow, rock loot, equipped vs stowed axe and',len(actual)-19,'Java open-floor and walled throw frames')

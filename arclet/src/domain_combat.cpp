@@ -67,7 +67,7 @@ void Game::tick() {
     ++s.turn;
     unsigned floors = 1u << s.depth;
     for (auto &peer : peers) if (peer.depth) floors |= 1u << *peer.depth;
-    if (s.ground.count) tickDrops(*this,floors);
+    if (s.ground.count || s.ground.waiting) tickDrops(*this,floors);
     if (fileBacked)
         for (unsigned d=0; d<=KnightHall; ++d)
             if (floors & (1u<<d)) ++liveTicks[d];
@@ -153,7 +153,8 @@ void Game::tick() {
 
 int Game::meleeDamage() {
     int baseRoll = random(s, 2), bonus = 0;
-    Item weapon = best(rules::Sword);
+    Item weapon = best(rules::Claymore);
+    if (weapon==ITEM_COUNT) weapon=best(rules::Sword);
     if (weapon == ITEM_COUNT)
         weapon = best(rules::Axe);
     if (weapon != ITEM_COUNT) {
@@ -167,13 +168,13 @@ int Game::meleeDamage() {
 }
 
 bool Game::strike(Mob &target) {
-    if (!target.hp) return false;
+    if (!target.hp || !rewardRoom(s,4)) return false;
     damageMob(target, meleeDamage(), s.dx, s.dy);
     dirty = true;
     return true;
 }
 void Game::damageMob(Mob &target, int hit, int dx, int dy) {
-    if (!target.hp)
+    if (!target.hp || !rewardRoom(s,4))
         return;
     Mob *m = &target;
     rules::Combat v{m->hp, m->hurtTime, m->kx, m->ky, false};

@@ -7,6 +7,7 @@ inline void *operator new(__SIZE_TYPE__,void *address,MinicraftPlace) noexcept{r
 namespace world::initial {
 namespace {
 union Bank {
+    uint8_t scratch[5120];
     SurfaceRegion surface;
     CaveRegion caves;
     ExtremeRegion extremes;
@@ -14,10 +15,15 @@ union Bank {
 };
 static_assert(sizeof(Bank)<=10280,"one finite-map layer must fit the documented handheld budget");
 }
+static Bank bank;
+static unsigned active=0;
+uint8_t *saveScratch() {
+    active=3;
+    bank.scratch[0]=0;
+    return bank.scratch;
+}
 bool handheldRegion(uint64_t seed,int depth,int x,int y,Tile &out,unsigned generator) {
     if(unsigned(x)>=128 || unsigned(y)>=128)return false;
-    static Bank bank;
-    static unsigned active=0;
     Cell c{};
     if(depth==Surface){
         if(active!=0){new(&bank.surface,MinicraftPlace{}) SurfaceRegion{}; active=0;}

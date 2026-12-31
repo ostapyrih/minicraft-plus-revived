@@ -63,14 +63,27 @@ def pairs():
     simple[sapling_pairs.HURT]=("play::hurtSapling","saplingHurt")
     return simple
 def read_recs():
-    s=(J/'item/Recipes.java').read_text();ret=[];seen=set()
+    s=(J/'item/Recipes.java').read_text();ret={};seen={};stations={}
     for shelf,token in re.findall(r'(\w+)Recipes\.add\(new Recipe\(([^;]+)\)\);',s):
-        if shelf not in ('craft','workbench','anvil','furnace','oven','loom','enchant'):continue
+        if shelf not in ('craft','workbench','anvil','furnace','oven','loom','enchant','dyeVat'):continue
         kv=re.findall(r'"([^"_]+)_(\d+)"',token)
-        if not kv or not all(ident(k) in ITEMS for k,_ in kv) or ident(kv[0][0]) in seen:continue
-        seen.add(ident(kv[0][0]));ret.append(kv)
+        assert kv and all(ident(k) in ITEMS for k,_ in kv)
+        name=ident(kv[0][0])
+        seen[name]=seen.get(name,0)+1
+        key=name if seen[name]==1 else name+'#'+str(seen[name])
+        ret[key]=kv
+        stations[key]=('craft','workbench','furnace','anvil','oven','loom','enchant','dyeVat').index(shelf)
     order=(HERE.parent/"tools/recipe_ids.txt").read_text().split()
-    return sorted(ret,key=lambda r:order.index(ident(r[0][0])))
+    assert len(ret)==195 and set(order)==set(ret)
+    header=(HERE.parent/'src/generated/recipes.h').read_text()
+    rows=re.findall(r'\{(I\w+,\d+,I\w+,\d+,I\w+,\d+,\d+,I\w+,\d+,I\w+,\d+)\}',header)
+    assert len(rows)==len(order)==195
+    for key,row in zip(order,rows):
+        fields=row.split(',')
+        assert int(fields.pop(6))==stations[key],key
+        pairs=[(i[1:],int(n)) for i,n in zip(fields[::2],fields[1::2]) if int(n)]
+        assert pairs==[(ident(i),int(n)) for i,n in ret[key]],key
+    return [ret[k] for k in order]
 def build_oracle(t):
     pkg=t/'src';classes=t/'classes';classes.mkdir();files=[]
     def src(path,s):

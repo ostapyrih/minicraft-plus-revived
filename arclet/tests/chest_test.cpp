@@ -110,9 +110,10 @@ int main() {
         assert(p.pack.count==BagSlots);
     }
     for (unsigned i=0;i<GroundSlots;++i) assert(dropAt(g.s,{Iironpickaxe,1,7}));
+    for (unsigned i=0;i<PendingSlots;i++) assert(g.s.ground.queue(Iwood,100,i,1,Surface));
     int packed=encode(s,bytes,sizeof bytes);
     assert(packed && packed+77<=MAX_IMAGE && decode(bytes,packed,v));
-    assert(v.state.ground.count==GroundSlots && v.players[3].pack.count==BagSlots);
+    assert(v.state.ground.waiting==PendingSlots && v.state.ground.count==GroundSlots && v.players[3].pack.count==BagSlots);
     printf("PASS full worn inventories, floor and recovery ledger %d/%d bytes.\n",packed,MAX_IMAGE);
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
            "%d/%d bytes.\n",

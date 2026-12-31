@@ -32,6 +32,7 @@ bool Game::walk(int dx, int dy) {
         s.pixelY = int8_t(py - ty * 16);
         s.x += tx;
         s.y += ty;
+        if (s.ground.count) touchDrops(*this,s.x*16+8+s.pixelX-dx,s.y*16+8+s.pixelY-dy);
         if (tx || ty) {
             collectAtFeet(*this);
             s.damage = 0;
@@ -49,9 +50,11 @@ bool Game::move(int dx, int dy) {
     bool canStep=traversable(x,y) || (x>=-32000&&x<=32000&&y>=-32000&&y<=32000&&s.depth!=KnightHall&&tile(x,y,s.depth)==hole);
     bool ok = canStep && !mob(x, y) && !wizardAt(*this, x, y) && !knightAt(*this,x,y);
     if (ok) {
+        int ox=s.x*16+8+s.pixelX,oy=s.y*16+8+s.pixelY;
         s.pixelX = s.pixelY = 0;
         s.x = x;
         s.y = y;
+        if (s.ground.count) touchDrops(*this,ox,oy);
         ++s.steps;
         collectAtFeet(*this);
         s.damage = 0;
@@ -120,7 +123,7 @@ bool Game::action() {
         dirty = true;
         return true;
     }
-    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation || t==enchanterstation) {
+    if (t == workbench || t == furnacestation || t == anvilstation || t == ovenstation || t==loomstation || t==enchanterstation || t==dyevatstation) {
         notice = Notice::BCrafting;
         return false;
     }

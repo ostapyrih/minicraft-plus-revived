@@ -3,8 +3,8 @@ from pathlib import Path
 import struct,subprocess,sys,tempfile
 from PIL import Image
 sim=Path(sys.argv[1]).resolve()
-source=Path(__file__).with_name('mono.input').read_text()
-prefix=source[:source.index('35 RIGHT')]
+source=Path(__file__).with_name('collect.input').read_text()
+prefix=source[:source.index('67 RIGHT')]
 for display in ('mono','color'):
     with tempfile.TemporaryDirectory() as work:
         root=Path(work)
@@ -12,14 +12,15 @@ for display in ('mono','color'):
             path=root/tag
             path.mkdir()
             route=keys.split()
-            n=37+3*len(route)
+            n=69+3*len(route)
             f=path/'pad'
-            f.write_text(prefix+''.join(f'{36+3*i} {key}\n{37+3*i} -\n' for i,key in enumerate(route)))
+            f.write_text(prefix+''.join(f'{68+3*i} {key}\n{69+3*i} -\n' for i,key in enumerate(route)))
             subprocess.run([sim,'--input',f,'--display',display,'--buttons','core','--frames',str(n),
                             '--saves',path,'--out',path,'--snap',str(n)],check=True,stdout=subprocess.DEVNULL)
             data=(path/(b'map_a'.hex()+'.named')).read_bytes()
             body=data[7:] if data[2]==33 else data[2:]
             items=struct.unpack_from(f'<{body[18]}H',body,38)
+            items+=(0,)*(207-len(items))  # Extended snapshots include the entire catalog.
             with Image.open(path/f'frame_{n:05d}.png') as im:return items,im.tobytes()
         stock,bag=run('bag','RIGHT')
         assert stock[9]==2 and stock[3]>0,stock[:10]

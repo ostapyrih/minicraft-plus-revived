@@ -34,14 +34,31 @@ struct GroundItem {
 };
 struct DropPose { int x,y,z; };
 DropPose dropPose(const GroundItem &);
-constexpr unsigned GroundSlots=32;
+constexpr unsigned GroundSlots=64;
+// Keep automatic loot at its source until a live entity slot is free.
+// Only fresh (unworn) products enter this queue.
+struct PendingDrop {
+    int16_t x,y;
+    uint16_t amount;
+    Item item;
+    uint8_t depth;
+};
+constexpr unsigned PendingSlots=32;
 struct Ground {
+    PendingDrop pending[PendingSlots]{};
+    uint8_t waiting=0;
+    bool queue(Item item,unsigned amount,int x,int y,int depth);
+    bool room(unsigned groups) const {
+        return groups<=GroundSlots-count+PendingSlots-waiting;
+    }
     GroundItem entries[GroundSlots]{};
     uint8_t count=0;
 };
 bool equipSlot(State &,unsigned index);
 bool stow(State &);
 bool discard(State &,unsigned index,bool one);
+void touchDrops(Game &,int oldX,int oldY);
 void tickDrops(Game &,unsigned floors);
 bool dropAt(State &,Stack);
+bool spawnDrop(State &,Stack,int x,int y,int depth,int px=0,int py=0);
 }

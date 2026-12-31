@@ -117,8 +117,9 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
         g.dirty = true;
         return true;
     }
-    if (item != Iwoodhoe || (t != grass && t != dirt))
+    if (gear(item).t != rules::Hoe || (t != grass && t != dirt))
         return false;
+    if (t==grass && !rewardRoom(s,1)) return false;
     Plot *free = nullptr;
     for (auto &p : s.plots)
         if (!p.anchor) {
@@ -129,7 +130,7 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
         g.notice = Notice::WorldEditLimit;
         return false;
     }
-    int st = s.stamina, dur = rules::maxDur(rules::Hoe, 0) - s.wear[item];
+    int st = s.stamina, dur = rules::maxDur(rules::Hoe, gear(item).level) - s.wear[item];
     if (!rules::payStamina(st, 4, false) || !rules::spend(dur, false))
         return false;
     if (!set(s, x, y, s.depth, farmland))
@@ -155,7 +156,7 @@ bool harvestCrop(Game &g, int x, int y) {
     if (!p)
         return false;
     const auto crop = s.edits[p->anchor - 1].tile;
-    if (!isCrop(crop))
+    if (!isCrop(crop) || !rewardRoom(s,2))
         return false;
     const auto yield = cropYield(crop == wheatcrop, p->data, true, {&s, gameRoll});
     if (yield.seeds)

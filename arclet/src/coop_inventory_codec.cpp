@@ -52,19 +52,26 @@ void writeInventory(Write &w,const Session &s,unsigned mask) {
         if (!w.ok || !pack.matches(p.items,p.wear)) { w.ok=false; return; }
     }
     auto &ground=s.g.s.ground;
-    w.u8(ground.count);
-    if (ground.count>GroundSlots) { w.ok=false; return; }
+    w.u8(ground.count|(ground.waiting?128:0));
+    if (ground.count>GroundSlots || ground.waiting>PendingSlots) { w.ok=false; return; }
     for (unsigned i=0;i<ground.count;i++) {
         auto &d=ground.entries[i];
         putStack(w,d.stack);
         w.u16(d.x); w.u16(d.y); w.u8(d.depth); w.u8(d.offset);
         w.u16(d.seed); w.u16(d.age);
     }
+    if (ground.waiting) {
+        w.u8(ground.waiting);
+        for(unsigned i=0;i<ground.waiting;i++) {
+            auto &q=ground.pending[i];
+            w.u16(q.x); w.u16(q.y); w.u16(q.amount); w.u8(q.item); w.u8(q.depth);
+        }
+    }
 }
 
-bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended) {
+bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended,unsigned slotsOnly) {
     unsigned mask=extended?r.u8():0;
-    if (mask>15) return false;
+    if (mask>15 || (slotsOnly&mask)!=slotsOnly) return false;
     for (unsigned i=0;i<4;i++) {
         auto &p=actors[i];
         auto &pack=p.pack;
@@ -74,10 +81,17 @@ bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended) {
         pack.count=flags&127;
         if (pack.count>BagSlots || ((flags&128) && !getStack(r,pack.hand))) return false;
         for (unsigned j=0;j<pack.count;j++) if (!getStack(r,pack.slots[j])) return false;
+        if (slotsOnly&(1u<<i)) {
+            for (unsigned j=0;j<pack.count;j++) p.items[pack.slots[j].item]+=pack.slots[j].qty;
+            if (pack.hand.qty) p.items[pack.hand.item]+=pack.hand.qty;
+            for (unsigned k=0;k<ITEM_COUNT;k++) if (p.items[k]) p.wear[k]=pack.wearOf(Item(k));
+        }
         if (!pack.matches(p.items,p.wear)) return false;
     }
-    s.ground.count=extended?r.u8():0;
-    if (s.ground.count>GroundSlots || (extended && !mask && !s.ground.count)) return false;
+    unsigned flags=extended?r.u8():0;
+    s.ground.count=flags&127;
+    s.ground.waiting=0;
+    if (s.ground.count>GroundSlots || (extended && !mask && !flags)) return false;
     for (unsigned i=0;i<s.ground.count;i++) {
         auto &d=s.ground.entries[i];
         if (!getStack(r,d.stack)) return false;
@@ -86,6 +100,17 @@ bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended) {
         d.initDuration();
         if (!validLayer(d.depth) || d.age>=d.lifetime() || d.seed>=65520 ||
             d.x < -32000 || d.x>32000 || d.y < -32000 || d.y>32000) return false;
+    }
+    if (flags&128) {
+        s.ground.waiting=r.u8();
+        if (!s.ground.waiting || s.ground.waiting>PendingSlots) return false;
+        for (unsigned i=0;i<s.ground.waiting;i++) {
+            auto &q=s.ground.pending[i];
+            q.x=int16_t(r.u16()); q.y=int16_t(r.u16()); q.amount=r.u16();
+            q.item=Item(r.u8()); q.depth=r.u8();
+            if (!q.amount || q.item>=ITEM_COUNT || !validLayer(q.depth) ||
+                q.x < -32000 || q.x>32000 || q.y < -32000 || q.y>32000) return false;
+        }
     }
     return r.ok;
 }

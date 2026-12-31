@@ -96,6 +96,9 @@ int main() {
         int x = g.s.x + DX[d], y = g.s.y + DY[d];
         for (int hits = 0; hits < 8 && g.tile(x, y, 0) == tree; hits++)
             act(Use);
+        host.advance(36);
+        puts("0 0 0 6");
+        act(DIR[d]);
     }
     align(0, 0, 1, 0);
     act(Craft, recipe(Iworkbench));

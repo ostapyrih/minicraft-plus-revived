@@ -51,6 +51,13 @@ Gear gear(Item i) {
     case Igembow:
         return {Bow, 4};
     case Ishears:return {Shears,0};
+    case Iironclaymore:return {Claymore,2};
+    case Igoldclaymore:return {Claymore,3};
+    case Igemclaymore:return {Claymore,4};
+    case Irockhoe:return {Hoe,1};
+    case Iironhoe:return {Hoe,2};
+    case Igoldhoe:return {Hoe,3};
+    case Igemhoe:return {Hoe,4};
     case Iwoodhoe: return {Hoe,0};
     case Irockshovel:return {Shovel,1};
     case Iironshovel:return {Shovel,2};
@@ -90,6 +97,15 @@ bool craft(State &s, const Recipe &r) {
     return true;
 }
 
+// Reserve the largest possible reward before any irreversible action.
+// Existing partial stacks are a bonus. A full floor still allows bag pickups.
+bool rewardRoom(State &s,unsigned stacks) {
+    if (s.ground.room(stacks)) return true;
+    if (!s.pack.sync(s.items,s.wear)) return false;
+    unsigned free=BagSlots-s.pack.count;
+    return stacks<=free || s.ground.room(stacks-free);
+}
+
 void give(State &s, Item i, int n) {
     if (n<=0) return;
     s.pack.sync(s.items,s.wear);
@@ -97,13 +113,26 @@ void give(State &s, Item i, int n) {
     s.items[i]+=unsigned(n)-extra;
     while (extra) {
         unsigned q=extra<stackLimit(i)?extra:stackLimit(i);
-        if (!dropAt(s,{i,uint8_t(q),0})) break;
+        if (!dropAt(s,{i,uint8_t(q),0})) {
+            if (s.ground.queue(i,extra,s.x,s.y,s.depth)) return;
+            // Last resort for an exhausted deferred pool: combine only
+            // identical unworn drops from this same floor and tile.
+            for (unsigned j=0;j<s.ground.count && extra;j++) {
+                auto &d=s.ground.entries[j];
+                if (d.x!=s.x || d.y!=s.y || d.depth!=s.depth || d.stack.item!=i || d.stack.wear) continue;
+                unsigned space=stackLimit(i)-d.stack.qty;
+                unsigned n=space<extra?space:extra;
+                d.stack.qty+=n;
+                extra-=n;
+            }
+            return;
+        }
         extra-=q;
     }
 }
 
 bool Game::station(unsigned type) {
-    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : type==5 ? loomstation : type==6 ? enchanterstation : ovenstation;
+    Tile target = type == 1 ? workbench : type == 2 ? furnacestation : type == 3 ? anvilstation : type==5 ? loomstation : type==6 ? enchanterstation : type==7 ? dyevatstation : ovenstation;
     return !type || tile(s.x + 1, s.y, s.depth) == target || tile(s.x - 1, s.y, s.depth) == target ||
            tile(s.x, s.y + 1, s.depth) == target || tile(s.x, s.y - 1, s.depth) == target;
 }
@@ -111,16 +140,8 @@ bool Game::station(unsigned type) {
 Item Game::best(rules::Tool kind) const {
     if (selectedTool!=ITEM_COUNT)
         return s.items[selectedTool] && gear(selectedTool).t==kind ? selectedTool : ITEM_COUNT;
-    Item found = ITEM_COUNT;
-    int level = -1;
-    for (int i = 0; i < ITEM_COUNT; i++) {
-        auto a = gear(Item(i));
-        if (s.items[i] && a.t == kind && a.level > level) {
-            level = a.level;
-            found = Item(i);
-        }
-    }
-    return found;
+    auto &hand=s.pack.hand;
+    return hand.qty && s.items[hand.item] && gear(hand.item).t==kind ? hand.item : ITEM_COUNT;
 }
 
 void Game::finishWear(Item i, int remain) {
@@ -176,7 +197,7 @@ bool Game::useItem(Item item) {
         if (facing==floorplank || facing==wallplank || facing==fence || facing==door || facing==opendoor)
             return useConstruction(*this,item);
     }
-    if (tool==rules::Axe || tool==rules::Pickaxe || tool==rules::Sword) {
+    if (tool==rules::Axe || tool==rules::Pickaxe || tool==rules::Sword || tool==rules::Claymore) {
         selectedTool=item;
         bool used=action();
         selectedTool=ITEM_COUNT;
@@ -206,7 +227,7 @@ bool Game::useItem(Item item) {
         s.items[item]=count;s.stamina=st;notice=Notice::Used;dirty = true;return true;
     }
     if (item == Iacorn) return plantSapling(*this, s.x+s.dx, s.y+s.dy);
-    if(item==Iwoodhoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
+    if(tool==rules::Hoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
         if (!rules::eat(count, h, st, feed, false, false))
@@ -222,6 +243,7 @@ bool Game::useItem(Item item) {
                  : item == Iworkbench ? workbench
                  : item == Iwhitebed ? whitebedtile
                  : item == Ienchanter ? enchanterstation
+                 : item == Idyevat ? dyevatstation
                  : item == Iloom ? loomstation
                  : item == Ifurnace   ? furnacestation
                  : item == Ioven      ? ovenstation

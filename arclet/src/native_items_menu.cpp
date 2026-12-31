@@ -19,7 +19,7 @@ void Screen::openItems(int tab) {
         rows.inventory(game.s.pack);
     } else {
         unsigned stations=1;
-        for (unsigned i=1;i<=6;++i) if (game.station(i)) stations|=1u<<i;
+        for (unsigned i=1;i<=7;++i) if (game.station(i)) stations|=1u<<i;
         rows.crafting(game.s,stations);
     }
 }

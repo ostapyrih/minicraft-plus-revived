@@ -3,6 +3,8 @@ namespace play {
 unsigned stackLimit(Item id) {
     if (wearLimit(id)) return 1;
     switch (id) {
+    case Idyevat: case Iwateringcan: case Itnt:
+    case Iblackbed: case Ibluebed: case Ibrownbed: case Icyanbed: case Igraybed: case Igreenbed: case Ilightbluebed: case Ilightgraybed: case Ilimebed: case Imagentabed: case Iorangebed: case Ipinkbed: case Ipurplebed: case Iredbed: case Iyellowbed:
     case Iworkbench: case Ioven: case Ianvil: case Ifurnace: case Ichest:
     case Iwhitebed: case Iloom: case Ienchanter: case Ilantern: case Iironlantern:
     case Igoldlantern: case Ibook: case Iantidious: return 1;
@@ -135,6 +137,7 @@ bool discard(State &s,unsigned index,bool one) {
     Stack dropped=bag.take(index,one);
     if (!dropped.qty) return false;
     dropAt(s,dropped);
+    if (index==BagSlots && s.fishingLine.active) s.fishingLine={};
     s.items[dropped.item]-=dropped.qty;
     s.wear[dropped.item]=bag.wearOf(dropped.item);
     if (!complete) bag.sync(s.items,s.wear);

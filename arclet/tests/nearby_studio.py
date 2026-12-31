@@ -14,7 +14,7 @@ def profile_data(raw):
     if b[0]==33:
         assert len(b)>=7
         b=b[5:]
-    assert b[:2]==bytes((29,1))
+    assert (b[0]&63)==29 and b[1]==1
     players=[];item_count=b[18];pos=23
     for _ in range(4):
         x,y,dx,dy,z,hp,step,hunger,sta,ack=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15;items=struct.unpack_from(f'<{item_count}H',b,pos);pos+=item_count*2;wear_count=b[pos];pos+=1+3*wear_count
@@ -82,11 +82,11 @@ def run(root):
                 if not i:subprocess.run([fixture,saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(110,'A'),(122,'RIGHT' if i else 'LEFT'),(177 if i else 147,'A')])
             elif i==1:
-                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],(215,'B'),(327,'A'),(333,'B')])
+                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],*[(t,'DOWN') for t in (218,223,228,233,238,243)],(280,'B'),(535,'A'),(542,'B')])
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
             else:actions.append((104,'UP'))
             write_input(d/'pad',actions);output=(d/'sim.log').open('w')
-            procs.append((subprocess.Popen([sim,'--realtime','--frames','265' if any((a.lamp,a.chest,a.terrain,a.slime,a.potato,a.skeleton,a.fishing,a.bow,a.beds,a.paged)) else '390','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
+            procs.append((subprocess.Popen([sim,'--realtime','--frames','265' if any((a.lamp,a.chest,a.terrain,a.slime,a.potato,a.skeleton,a.fishing,a.bow,a.beds,a.paged)) else '630','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
         for proc,_ in procs:assert proc.wait(40)==0
     finally:
         for proc,f in procs:
@@ -164,7 +164,7 @@ def run(root):
         print('PASS 4 Studio clients: one host deposit, three concurrent withdrawals, exactly one guest received the last item; no independent guest save.')
         return
     raw=host.read_bytes()
-    assert raw[2]==33 and raw[3+mapping[1]]==0x18, raw[:10]  # 9 px south
+    assert raw[2]==33 and raw[3+mapping[1]]==0x38 and players[1][1]==2, raw[:10]  # walked through the drops
     assert sum(i!=255 for i in mapping)==a.players and tiles.get((0,2,0))==0
     assert players[0][2]>=1
     assert sum(p[3][9] for p in players)==2 and sum(p[2]>=7 for p in players)==1

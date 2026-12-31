@@ -1,5 +1,5 @@
 """Non-boss v23 snapshot suffix: permit real hostile spawns, arrows and invulnerability while replaying."""
-def check_plain_tail(b,pos,slimes):
+def check_plain_tail(b,pos,slimes,slots=None):
     assert b[pos:pos+6]==bytes(6) # no wizard, farm or knight in this route
     pos+=6
     assert max(b[pos:pos+16])<=83;pos+=16
@@ -18,4 +18,34 @@ def check_plain_tail(b,pos,slimes):
         rank,points,buffer,invuln=b[pos:pos+4];pos+=4
         assert rank==points==buffer==0 and invuln<=30
     assert b[pos:pos+5]==bytes(5);pos+=5 # zero placed/held lamps in these plain fixtures
+    if b[0]&128:
+        mask=b[pos];pos+=1
+        assert mask<16
+        def stack():
+            nonlocal pos
+            item,qty=b[pos:pos+2];pos+=2
+            assert item<b[18] and 1<=qty&127<=100
+            if qty&128:
+                assert int.from_bytes(b[pos:pos+2],"little")>0
+                pos+=2
+            return item,qty&127
+        for seat in range(4):
+            if mask&(1<<seat):
+                flags=b[pos];pos+=1
+                assert flags&127<=27
+                for _ in range((flags&127)+(flags>>7)):
+                    item,n=stack()
+                    if slots and seat in slots:slots[seat][item]+=n
+        flags=b[pos];pos+=1;drops=flags&127
+        assert drops<=64 and (mask or flags)
+        for _ in range(drops):
+            stack()
+            assert b[pos+4]<=6 and int.from_bytes(b[pos+8:pos+10],"little")<670
+            pos+=10
+        if flags&128:
+            waiting=b[pos];pos+=1
+            assert 0<waiting<=32
+            for _ in range(waiting):
+                assert int.from_bytes(b[pos+4:pos+6],"little") and b[pos+6]<207 and b[pos+7]<=6
+                pos+=8
     assert pos==len(b)

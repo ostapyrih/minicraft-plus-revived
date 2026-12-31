@@ -14,6 +14,12 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         notice = Notice::WorldEditLimit;
         return false;
     }
+    // Reserve the largest roll before consuming stamina, durability or RNG.
+    if (!s.ground.room(wood?6u:8u)) return false;
+    auto loot=[&](Item id,int amount) {
+        while (amount>0 && spawnDrop(s,{id,1,0},x,y,d)) --amount;
+        if (amount>0) s.ground.queue(id,amount,x,y,d);
+    };
     Item tool = best(wood ? rules::Axe : rules::Pickaxe);
     if (t == hardrock && tool != Igempickaxe) {
         notice = Notice::NeedGemPick;
@@ -61,7 +67,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         if (damage >= 100) {
             if (!recordHarvestChange(s, x, y, d, obsidian))
                 return false;
-            give(s, Iobsidianbrick, 1);
+            loot(Iobsidianbrick, 1);
             s.damage = 0;
         } else
             s.damage = damage;
@@ -85,7 +91,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         static const Item dropItem[] = {Iapple, Iwood, Iacorn, Istone, Icoal};
         for (int i = 0; i < impact.nd; i++) {
             auto e = impact.drops[i];
-            give(s, dropItem[e.id], e.min + random(s, 1 + e.max - e.min));
+            loot(dropItem[e.id], e.min + random(s, 1 + e.max - e.min));
         }
         notice = impact.replace >= 0 ? (wood ? Notice::GotWood : Notice::GotStone)
                                      : (wood ? Notice::Chopping : Notice::Mining);
@@ -99,7 +105,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         }
         s.damage = impact.data;
         if (impact.gemAchievement) award(Award::find_gem);
-        give(s, t == ironore ? Iironore : t == goldore ? Igoldore : t == lapis ? Ilapis : Igem, impact.drop);
+        loot(t == ironore ? Iironore : t == goldore ? Igoldore : t == lapis ? Ilapis : Igem, impact.drop);
         notice = impact.replace >= 0 ? Notice::MinedOre : Notice::Mining;
     }
     dirty = true;

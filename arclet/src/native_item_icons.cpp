@@ -7,15 +7,15 @@ namespace {
 static_assert(sizeof(itemart::masks)==ITEM_COUNT*8 && sizeof(itemart::pixels)==ITEM_COUNT*64);
 // During gameplay the terrain, title and skins retain their palette ranges.
 // Only the free tail is changed for items on the floor.
-uint8_t indices[34];
+uint16_t indices[34];
 unsigned used;
-unsigned groundInk(uint8_t pixel) {
+unsigned groundInk(uint16_t pixel) {
     for (unsigned i=0;i<used;i++) if (indices[i]==pixel) return 222+i;
-    if (used==sizeof indices) {
+    if (used==sizeof indices/sizeof indices[0]) {
         unsigned nearest=0,best=~0u;
-        auto rgb=itemart::palette[pixel-16];
+        auto rgb=pixel;
         for (unsigned i=0;i<used;i++) {
-            auto other=itemart::palette[indices[i]-16];
+            auto other=indices[i];
             int r=(rgb>>11)-(other>>11),g=((rgb>>5)&63)-((other>>5)&63),b=(rgb&31)-(other&31);
             unsigned distance=4*r*r+g*g+4*b*b;
             if (distance<best) { best=distance; nearest=i; }
@@ -23,18 +23,23 @@ unsigned groundInk(uint8_t pixel) {
         return 222+nearest;
     }
     indices[used]=pixel;
-    arc::sys().gfx->palette(222+used,1,&itemart::palette[pixel-16]);
+    arc::sys().gfx->palette(222+used,1,&indices[used]);
     return 222+used++;
 }
 }
 
 void Screen::iconColors(bool inventory) {
+    used=0;
     if (mono || inventory==iconPalette) return;
     iconPalette=inventory;
-    if (inventory) arc::sys().gfx->palette(16,sizeof(itemart::palette)/2,itemart::palette);
-    else palette(&arc::sys());
+    if (!inventory) palette(&arc::sys());
 }
 void Screen::icon(Item id,int x,int y,bool world) {
+    unsigned base=16;
+    if (!mono && !world) {
+        base+=12*used++;
+        arc::sys().gfx->palette(base,12,&itemart::palette[id*12]);
+    }
     for (int j=0;j<8;j++) {
         unsigned mask=itemart::masks[id*8+j];
         for (int i=0;i<8;i++) {
@@ -42,7 +47,7 @@ void Screen::icon(Item id,int x,int y,bool world) {
                 if (mask&(128>>i)) arc::pixel(x+i,y+j,7);
             } else {
                 auto p=itemart::pixels[id*64+j*8+i];
-                if (p) arc::pixel(x+i,y+j,world?groundInk(p):p);
+                if (p) arc::pixel(x+i,y+j,world?groundInk(itemart::palette[id*12+p-1]):base+p-1);
             }
         }
     }

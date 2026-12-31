@@ -61,6 +61,7 @@ static void applyWizardDamage(Wizard &w, int damage, int dx, int dy) {
     w.ky = a.ky;
 }
 bool strikeWizard(Game &g) {
+    if (!rewardRoom(g.s,1)) return false;
     damageWizard(g, g.meleeDamage(), g.s.dx, g.s.dy);
     g.dirty = true;
     return true;
@@ -69,6 +70,7 @@ void damageWizard(Game &g, int amount, int dx, int dy) {
     auto &w = g.s.wizard;
     if (w.phase != WizardPhase::Active)
         return;
+    if (!rewardRoom(g.s,1)) return;
     applyWizardDamage(w, mobEntityDamage(amount), dx, dy);
     if (!w.hp) {
         w = {};

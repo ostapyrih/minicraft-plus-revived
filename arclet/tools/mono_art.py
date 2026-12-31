@@ -58,6 +58,7 @@ OBJECTS = {
     'anvil': '00 07 fe 7c 38 38 7c 00',
     'oven': '18 3c 66 42 7e 52 7e 00',
     'chest': '00 3c 42 7e 5a 42 7e 00',
+    'dyevat': '24 18 7e 42 5a 66 3c 00',
     'loom': '42 7e 56 6a 56 7e 42 00',
     'enchanter': '08 2a 1c 08 00 7e 24 00',
     'white_bed': '00 40 70 4e 7e 42 00 00',
@@ -164,7 +165,9 @@ SKINS = (
 # Inventory symbols occupy one 8-pixel row. The name beside each symbol
 # distinguishes materials that share the same tool silhouette.
 ITEM_MASKS = {
- 'wood':'00060d1b366c3800','stone':'001c3261427e0000','coal':'00183c767e3c1800',
+ 'potion':'181818245a7e3c00','dye':'00183c66423c1800','claymore':'060e1c3870285400',
+ 'wateringcan':'00384cfe5a3c0000','tnt':'08147e5a667e7e00','totemofair':'005a7e3c183c1800',
+ 'petals':'185a3c7e18582c00','wood':'00060d1b366c3800','stone':'001c3261427e0000','coal':'00183c767e3c1800',
  'acorn':'08183c7e24241800','apple':'08103c7e5e3c2400','gem':'183c5a7e3c180800',
  'slime':'00183c7e5a7e3c00','plank':'007e42027e407e00','plankwall':'007e247e487e0000',
  'wooddoor':'3c24243c2c243c00','woodfence':'00247e247e242400','pickaxe':'003c0e1a30408000',
@@ -191,6 +194,18 @@ def item_mask(name):
         if key.endswith(suffix):
             key=suffix
             break
+    if name.endswith('claymore'):key='claymore'
+    elif name.endswith('potion'):key='potion'
+    elif name.endswith('bed'):key='white_bed'
+    elif name.endswith('dye'):key='dye'
+    elif name.endswith('wool'):key='whitewool'
+    elif name.endswith('door'):key='wooddoor'
+    elif name.endswith('wall'):key='plankwall'
+    elif name.endswith('fence'):key='woodfence'
+    elif name in ('stonebrick','ornatestone','ornateobsidian','rawobsidian'):key='brick'
+    elif name=='ornatewood':key='plank'
+    elif name in 'allium blueorchid cornflower dandelion hydrangea iris orangetulip oxeyedaisy peony periwinkle pinklily pinktulip poppy redtulip rose sunflower violet whitelily whitetulip'.split():key='petals'
+    elif name=='scale':key='shard'
     data=bytes.fromhex((TERRAIN|OBJECTS|ITEM_MASKS)[key])
     assert len(data)==8
     return data

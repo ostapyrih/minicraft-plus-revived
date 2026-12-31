@@ -77,5 +77,5 @@ for i,(name,icon) in enumerate(zip(ITEMS,icons(),strict=True)):
     assert mask==item_mask(name) and 0<sum(b.bit_count() for b in mask)<64,name
     for j,p in enumerate(pixels[i*64:i*64+64]):
         rgba=icon.getpixel((j%8,j//8))
-        assert (p==0 if rgba[3]<128 else 16<=p<=255 and ink[p-16]==rgb565(rgba)),(name,j)
+        assert (p==0 if rgba[3]<128 else 1<=p<=12 and ink[i*12+p-1]==rgb565(rgba)),(name,j)
 print('PASS',len(ITEMS),'item masks and Color icon pixels including transparency')

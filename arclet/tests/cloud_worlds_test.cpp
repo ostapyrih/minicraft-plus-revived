@@ -1,3 +1,4 @@
+#include "collect_fixture.h"
 #include "domain/chests.h"
 #include "fake_world_services.h"
 int main(){
@@ -11,6 +12,9 @@ int main(){
  assert(apply(api,live,99,1,2,coop::Use)==Status::Denied);
  assert(apply(api,live,7,1,2,coop::Use)==Status::OK&&live.session.g.tile(0,2,0)==world::grass);
  assert(apply(api,stale,7,1,2,coop::Use)==Status::Conflict);assert(stale.session.g.tile(0,2,0)==world::tree);
+ assert(!live.session.players[1].items[play::Iwood] && live.session.g.s.ground.count);
+ collectFixture(live.session,1);
+ ++live.revision;assert(publish(api,live,live.revision-1,7)==Status::OK);
  int wood=live.session.players[1].items[play::Iwood];assert(wood>=1);auto pid=fork();assert(pid>=0);
  if(!pid){Local fresh{tmp};Model loaded;auto freshAPI=fresh.api();assert(load(freshAPI,a,loaded)==Status::OK);assert(loaded.session.join(3,202));assert(loaded.session.g.tile(0,2,0)==world::grass&&loaded.session.players[loaded.session.seatMap[3]].items[play::Iwood]==wood);
   assert(apply(freshAPI,loaded,7,3,2,coop::Use)==Status::Replay&&apply(freshAPI,loaded,7,3,2,coop::Down)==Status::Conflict);

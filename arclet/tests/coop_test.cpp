@@ -1,3 +1,4 @@
+#include "collect_fixture.h"
 #include "coop/wire.h"
 #include <cassert>
 #include <cstdio>
@@ -27,7 +28,7 @@ static void guestWorldSwitch() {
 int main(){guestWorldSwitch();Session s;s.open(0x100);assert(s.join(0,100)&&s.join(1,200)&&s.join(2,300)&&s.join(3,400));assert(!s.join(4,500)&&!s.join(0,500));
  uint8_t pkt[230]{};auto run=[&](unsigned seat,uint32_t seq,Action a,int arg=0){return applyPacket(s,seat,pkt,commandPacket(pkt,seq,a,arg));};
  assert(run(0,1,Down)&&run(1,1,Down));for(unsigned i=2;i<=5;i++)assert(run(0,i,Use));
- assert(run(1,2,Use));auto gain=s.players[1].items[Iwood];assert(gain>0&&s.players[0].items[Iwood]==0&&s.g.tile(0,2,0)==grass);
+ assert(run(1,2,Use));assert(!s.players[1].items[Iwood] && s.g.s.ground.count);collectFixture(s,1);auto gain=s.players[1].items[Iwood];assert(gain>0&&s.players[0].items[Iwood]==0&&s.g.tile(0,2,0)==grass);
  assert(!run(1,2,Use)&&!run(1,4,Use)&&!run(1,3,Place,250)&&s.players[1].items[Iwood]==gain);
  s.leave(1);assert(!run(1,3,Craft,2));assert(s.join(1,200));assert(run(1,3,Craft,2)&&s.players[1].items[Iplank]==2);
  Publisher pub;Subscriber sub;uint8_t pages[MAX_PAGE][230];int ns[MAX_PAGE];ns[0]=pub.next(s,pages[0]);int count=(pub.length+CHUNK-1)/CHUNK;

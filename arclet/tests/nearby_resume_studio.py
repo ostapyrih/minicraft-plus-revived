@@ -1,7 +1,7 @@
 """Fresh real mixed-profile Studio processes: leave, solo, checkpoint, cold rehost and host consent.
 No physical radio, credentials or board identity are simulated. The host chooses who gets an old character.
 """
-import zlib, argparse, gzip, struct, subprocess, tempfile
+import zlib, argparse, gzip, subprocess, tempfile
 from pathlib import Path
 from native_build import source_args
 P=argparse.ArgumentParser();P.add_argument('simulator',type=Path);P.add_argument('--work',type=Path);a=P.parse_args()
@@ -11,16 +11,6 @@ def write_pad(path,actions):
     for f,k in sorted(actions):rows += [f'{f} {k}',f'{f+1} -']
     path.write_text('\n'.join(rows)+'\n')
 def slot(d):return d/(b'map_a'.hex()+'.named')
-def actors(raw):
-    n=int.from_bytes(raw[:2],'little');b=raw[2:2+n]
-    if b[0]==33: b=b[5:];n-=5  # WALK_IMAGE wraps four sub-tile offsets.
-    assert len(b)==n and b[1]==1; pos=23;num=b[18];actors=[]
-    for i in range(4):
-        fields=struct.unpack_from('<hhbbBBBBBI',b,pos);pos+=15
-        items=struct.unpack_from(f'<{num}H',b,pos);pos+=2*num
-        wear=b[pos];pos+=1+3*wear
-        actors.append((fields,items))
-    return list(b[19:23]),actors
 def leave(frame):
     return [(frame+i*4,k) for i,k in enumerate(('B','LEFT','UP','A','DOWN','A'))]
 menu=[(6,'RIGHT'),(9,'DOWN'),(12,'A')]
@@ -59,12 +49,22 @@ def run(root):
     raw=primary.read_bytes()
     body=raw[:2+int.from_bytes(raw[:2],'little')]
     primary.write_bytes(body+zlib.crc32(body,ord('a')).to_bytes(4,'little'))
+    def actors(raw):
+        # The host can choose dense, sparse or slot-only stock for the same route.
+        n=int.from_bytes(raw[:2],'little')
+        body=raw[2:2+n]
+        assert len(body)==n and body[6 if body[0]==33 else 1]==1
+        lines=subprocess.check_output([fixture,'--decode','-'],input=body).splitlines()
+        assert len(lines)==5
+        rows=[tuple(map(int,row.split())) for row in lines[1:]]
+        assert all(len(row)==10+207 for row in rows)
+        return list(map(int,lines[0].split())),[(row[:10],row[10:]) for row in rows]
     def check(txt):
         m,ps=actors(primary.read_bytes());print(txt,m,[(p[0][0:2],p[0][-1],p[1][0],p[1][9]) for p in ps],flush=True);return m,ps
     assert all(not any(items) for _,items in actors(primary.read_bytes())[1])
-    phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+leave(383)),
+    phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+[(f,'RIGHT') for f in (351,355,359,363,367,371,375,379)]+leave(567)),
         ('friend','color',guest(35,59)+[(98,'DOWN'),(101,'DOWN'),(104,'DOWN')]+[(t,'A') for t in (117,133,149,165,181,197)]+
-            [(243,'B'),(249,'A'),(253,'B')]+leave(351))],411)
+            [(t,'DOWN') for t in (218,223,228,233,238,243,248,253)]+[(300,'B'),(460,'A'),(466,'B')]+leave(525))],604)
     m,earned=check('both left');saved=primary.read_bytes()
     assert earned[0][1][0]>=1 and earned[1][1][9]==2 and earned[0][1][9]==0
     assert not slot(root/'friend').exists()

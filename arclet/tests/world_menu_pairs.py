@@ -89,7 +89,7 @@ int main(int argc,char **argv){
                 batch=Pack{};
             }
         }
-        unsigned stations=k<2?127:1|(1u<<(k%7));
+        unsigned stations=k<2?255:1|(1u<<(k%8));
         rows.crafting(s,stations);
         printf("%d ",rows.count);
         for(int i=0;i<NR;++i){

@@ -42,7 +42,7 @@ using namespace play;
 int main(int argc,char **argv){
     State state{};
     for(auto &qty:state.items)qty=10;
-    for(int k=-4;k<8;++k){
+    for(int k=-4;k<9;++k){
         MenuRows rows;
         if(k>0)rows.crafting(state,1|(1u<<(k-1)));
         else if(k==-4){
@@ -81,4 +81,4 @@ with tempfile.TemporaryDirectory() as work:
     native=subprocess.run([d/'test',*args],capture_output=True,check=True)
     expected=subprocess.check_output(['java','-cp',d,'Search',*args],input=native.stdout)
     assert native.stderr==expected
-    print('PASS 108 Java searches, counts and 648 previous/next selections')
+    print('PASS 117 Java searches, counts and 702 previous/next selections')

@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as work:
         d=Path(work)/mode;d.mkdir()
         a=named(d,'map_a');b=named(d,'map_b');restore=named(d,'restore_a')
         def use(keys):run(d,mode,keys)
-        subprocess.run([sim,'--display',mode,'--input',H/'mono.input','--saves',d,'--frames','48'],check=True)
+        subprocess.run([sim,'--display',mode,'--input',H/'collect.input','--saves',d,'--frames','80'],check=True)
         old=a.read_bytes();assert not restore.exists()
         use(['LEFT','DOWN','A','DOWN']);other=b.read_bytes()
         use(['LEFT','RIGHT','A']);stamp=restore.read_bytes()

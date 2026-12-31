@@ -1,3 +1,4 @@
+#include "collect_fixture.h"
 #include "coop/wire.h"
 #include <cassert>
 #include <cstdio>
@@ -38,6 +39,8 @@ int main() {
     s.advance(30);
     assert(v.ground.count==1 && !peer.items[Iwood]);
     s.advance(1);
+    assert(v.ground.count==1 && !peer.items[Iwood]);
+    collectFixture(s,1);
     assert(!v.ground.count && peer.items[Iwood]==100 && peer.pack.slots[0].qty==100);
     assert(s.cmd(1,1,DropOne,Iwood) && peer.items[Iwood]==99);
     v.ground.entries[0].age=v.ground.entries[0].lifetime()-1;
@@ -51,5 +54,40 @@ int main() {
     assert(!bag.items[Iplank] && bag.ground.entries[1].stack.item==Iplank);
     while (bag.ground.count<GroundSlots) assert(dropAt(bag,{Iwood,1,0}));
     assert(!craft(bag,recipes[2]) && !discard(bag,0,true) && bag.items[Iwood]==2);
+    Game vat{};
+    vat.start(256);
+    auto &a=vat.s;
+    a.dx=1; a.dy=0;
+    assert(set(a,a.x+1,a.y,a.depth,grass));
+    give(a,Idyevat,1);
+    give(a,Icoal,1);
+    unsigned dye=0;
+    while (dye<195 && recipes[dye].out!=Iblackdye) ++dye;
+    assert(dye<195 && !vat.make(dye));
+    assert(vat.useItem(Idyevat) && vat.station(7) && vat.make(dye));
+    assert(a.items[Iblackdye]==1 && !a.items[Icoal]);
+    while (a.ground.count<GroundSlots) assert(dropAt(a,{Iwood,1,0}));
+    assert(a.ground.queue(Iblackdye,76,a.x,a.y,a.depth));
+    a.ground.entries[0].age=a.ground.entries[0].lifetime()-1;
+    s.g.s=a;
+    s.players[0].read(a);
+    n=encode(s,bytes,sizeof bytes);
+    assert(n && !decode(bytes,n-1,restored) && decode(bytes,n,restored));
+    assert(restored.players[0].items[Iblackdye]==1);
+    tickDrops(vat,1u<<a.depth);
+    assert(a.ground.count==GroundSlots && a.ground.pending[0].amount==75);
+    assert(a.ground.entries[GroundSlots-1].stack.item==Iblackdye);
+    give(a,Iworkbench,BagSlots-a.pack.count);
+    while(a.ground.waiting<PendingSlots)
+        assert(a.ground.queue(Iwood,1,a.ground.waiting+1,0,a.depth));
+    assert(!rewardRoom(a,1));
+    Mob target{};
+    target.hp=1;
+    vat.damageMob(target,100,1,0);
+    assert(target.hp==1 && a.ground.waiting==PendingSlots);
+    a.ground.waiting-=4;
+    assert(rewardRoom(a,4));
+    vat.damageMob(target,100,1,0);
+    assert(!target.hp);
     printf("PASS independent wear, stacks, save, overflow, replay, peer pickup and expiry. State %zu Session %zu\n",sizeof(State),sizeof(Session));
 }

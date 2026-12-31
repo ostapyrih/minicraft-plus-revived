@@ -108,6 +108,7 @@ void tickFishing(Game &g) {
         line.ticks -= 4;
         return;
     } // Four desktop fishing ticks per owner turn.
+    if (!rewardRoom(s,1)) return;
     auto z = fishing::reel(line, {&s, roll});
     if (z.loot != fishing::Catch::none) {
         g.resultItem = inventoryItem(z.loot);
