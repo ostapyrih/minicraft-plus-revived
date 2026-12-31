@@ -34,7 +34,11 @@ void Screen::input() {
         openItems(mode);
     if ((mode==1 || mode==2) && rows.count &&
         (arc::pressed(ARC_BTN_START) || (arc::held(ARC_BTN_UP) && arc::pressed(ARC_BTN_B)))) {
-        editFrom=mode; editRow=selection; edit[0]=0; page(Keyboard);
+        editFrom=mode; editRow=selection; __builtin_strcpy(edit,rows.query); page(Keyboard);
+        return;
+    }
+    if ((mode==1 || mode==2) && rows.matches && arc::held(ARC_BTN_B) && (l || r)) {
+        selection=rows.pageMatch(r?1:-1,mode==1,selection);
         return;
     }
     if (arc::pressed(!mode && (preferences&16)?ARC_BTN_A:ARC_BTN_B)) {

@@ -30,6 +30,36 @@ struct MenuRows {
     static_assert(NR<=255 && ITEM_COUNT<=255);
     uint8_t ids[NR>int(ITEM_COUNT)?NR:int(ITEM_COUNT)]{};
     int count=0;
+    static constexpr int searchLimit=22;
+    char query[searchLimit+1]{};
+    int matches=0,position=0;
+    bool match(int i,bool craftingList) const {
+        auto fold=[](char c){ return c>='A' && c<='Z' ? c+32 : int(c); };
+        const char *name=names[craftingList?int(recipes[ids[i]].out):int(ids[i])];
+        for (;*name;++name) {
+            unsigned j=0;
+            while (query[j] && fold(query[j])==fold(name[j])) ++j;
+            if (!query[j]) return true;
+        }
+        return false;
+    }
+    int search(const char *text,bool craftingList,int selected) {
+        int n=0;
+        while (n<searchLimit && text[n]) { query[n]=text[n]; ++n; }
+        query[n]=0;
+        position=matches=0;
+        for (int i=0;i<count;++i)
+            if (match(i,craftingList) && matches++==0) selected=i;
+        return selected;
+    }
+    int pageMatch(int direction,bool craftingList,int selected) {
+        if (!matches) return selected;
+        position=(position+direction+matches)%matches;
+        int index=0;
+        for (int i=0;i<count;++i)
+            if (match(i,craftingList) && index++==position) return i;
+        return selected;
+    }
     void inventory(const State &s) {
         count=0;
         for (int i=0;i<ITEM_COUNT;++i) if (s.items[i]) ids[count++]=i;

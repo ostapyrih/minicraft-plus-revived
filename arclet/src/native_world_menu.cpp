@@ -87,6 +87,7 @@ bool Screen::worldInput(bool u,bool d,bool l,bool r,bool a,bool b) {
     if (mode<PlayMenu) return false;
     if (mode==Keyboard) {
         bool seed=editFrom==Generate && editRow==1;
+        bool search=editFrom==1 || editFrom==2;
         if (l || r) selection=(selection+keys+(r?1:-1))%keys;
         if (u) selection=selection<columns ? selection+((keys-1-selection)/columns)*columns : selection-columns;
         if (d) selection=selection+columns>=keys ? selection%columns : selection+columns;
@@ -96,30 +97,14 @@ bool Screen::worldInput(bool u,bool d,bool l,bool r,bool a,bool b) {
         if (selection==1) { if (n) edit[n-1]=0; return true; }
         if (selection>=2) {
             char c=selection==2?' ':letters[selection-3];
-            if (n<(seed?20u:36u) && !(seed && c==' ') && !(!seed && c=='/')) {
+            if (n<(seed?20u:search?MenuRows::searchLimit:36u) && !(seed && c==' ') && !(!seed && c=='/')) {
                 edit[n]=c; edit[n+1]=0;
             }
             return true;
         }
-        if (editFrom==1 || editFrom==2) {
+        if (search) {
             page(editFrom);
-            selection=editRow;
-            for (int i=0;i<rows.count;++i) {
-                int id=rows.ids[i];
-                auto name=names[mode==1?int(recipes[id].out):id];
-                for (auto start=name;*start;++start) {
-                    unsigned j=0;
-                    while (edit[j] && start[j]) {
-                        char c=edit[j];
-                        if (c>='A' && c<='Z') c+='a'-'A';
-                        char t=start[j];
-                        if (t>='A' && t<='Z') t+='a'-'A';
-                        if (c!=t) break;
-                        ++j;
-                    }
-                    if (!edit[j]) { selection=i; return true; }
-                }
-            }
+            selection=rows.search(edit,mode==1,editRow);
             return true;
         }
         if (editFrom==Generate) {

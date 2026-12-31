@@ -26,6 +26,16 @@ for display in ('mono','color'):
         # Up wraps to the last occupied item. The keyboard's P is key 18.
         search='UP+B DOWN '+'RIGHT '*8+'A '+'LEFT '*8+'UP A'
         assert run('plank','RIGHT UP')==run('search','RIGHT '+search)
+        # A occurs in both acorn and plank. Follow the match list in both
+        # directions, then equip and use the selected result by item ID.
+        query='RIGHT UP+B RIGHT RIGHT RIGHT A LEFT LEFT LEFT A'
+        first=run('first-match',query)
+        second=run('next-match',query+' RIGHT+B')
+        assert first!=second
+        assert run('wrapped-match',query+' RIGHT+B RIGHT+B')==first
+        assert run('back-match',query+' LEFT+B')==second
+        assert run('cancel-edit',query+' UP+B B')==first
+        assert run('use-match',query+' A A')==run('use-acorn','RIGHT DOWN A A')
         before,held=run('held','RIGHT DOWN A')
         assert before==stock and held!=bag
         assert run('returned','RIGHT DOWN A B RIGHT')==(stock,bag)

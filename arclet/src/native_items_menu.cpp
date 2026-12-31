@@ -4,6 +4,8 @@
 namespace handheld {
 void Screen::openItems(int tab) {
     page(tab);
+    rows.matches=rows.position=0;
+    rows.query[0]=0;
     equipped=ITEM_COUNT;
     awaitingItems=network.playing && (network.waiting || network.qSize);
     if (awaitingItems) { rows.count=0; return; }
@@ -22,6 +24,8 @@ void Screen::itemDraw() {
     auto &s=game.s;
     char line[52];
     snprintf(line,sizeof line,"%s %d/%d",mode==1?"Crafting":"Inventory",rows.count?selection+1:0,rows.count);
+    if (rows.query[0] && !rows.matches) snprintf(line,sizeof line,"No matches");
+    if (rows.matches>1) snprintf(line,sizeof line,"B+<> %.6s %d/%d",rows.query,rows.position+1,rows.matches);
     ui.label({1,0,w-2,8},line);
     if (awaitingItems) {
         ui.label({1,h/2,w-2,8},"Syncing inventory");
