@@ -35,6 +35,8 @@ struct Screen {
     bool awaitingItems=false,dropHeld=false,iconPalette=false;
     int dropChoice=-1;
     Stack dropping{};
+    void placedSprite(Tile,int,int);
+    void fabric(Item,int,int,unsigned);
     void icon(Item,int,int,bool world=false);
     void groundDraw(int,int,int,int);
     void iconColors(bool);

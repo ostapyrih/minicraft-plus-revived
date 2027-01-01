@@ -92,7 +92,9 @@ bool validPlots(const State &s) {
             unsigned i = p.anchor - 1;
             if (i >= s.count || used[i] || !hasPlot(s.edits[i].tile))
                 return false;
-            if (s.edits[i].tile == treesapling ? p.data > 110 : ((s.edits[i].tile == farmland && p.data > 7) || (p.data & 64)))
+            auto t=s.edits[i].tile;
+            if (t==tnttile ? p.data>90 : t==blastcentertile ? !p.data || p.data>19 :
+                (t==treesapling || t==cactustile) ? p.data > 110 : ((s.edits[i].tile == farmland && p.data > 7) || (p.data & 64)))
                 return false;
             used[i] = true;
         }
@@ -131,7 +133,7 @@ bool useFarmItem(Game &g, Item item, int x, int y) {
         return false;
     }
     int st = s.stamina, dur = rules::maxDur(rules::Hoe, gear(item).level) - s.wear[item];
-    if (!rules::payStamina(st, 4, false) || !rules::spend(dur, false))
+    if (!rules::payStamina(st, 4, s.effects.ticks[Effects::Energy]) || !rules::spend(dur, false))
         return false;
     if (!set(s, x, y, s.depth, farmland))
         return false;
@@ -181,10 +183,11 @@ void tickPlotAt(Game &g, int x, int y, int depth) {
     if (!plot) return;
     auto &p=*plot;
     auto &e = s.edits[p.anchor - 1];
-    if (e.tile == treesapling) {
+    if(e.tile==tnttile || e.tile==blastcentertile) return;
+    if (e.tile == treesapling || e.tile==cactustile) {
         auto z = tickSapling(p.data, p.data == 110 && saplingOccupied(g, e.x, e.y, e.depth));
-        e.tile = z.tile;
-        if (e.tile == treesapling) p.data = z.age;
+        if(z.tile==tree) e.tile=e.tile==cactustile?cactus:tree;
+        if (e.tile == treesapling || e.tile==cactustile) p.data = z.age;
         else p = {};
         return;
     }
@@ -202,7 +205,8 @@ void tickPlotAt(Game &g, int x, int y, int depth) {
                 if (!dx && !dy)
                     continue;
                 if (auto *n = plotAt(s, e.x + dx, e.y + dy, e.depth)) {
-                    if(s.edits[n->anchor - 1].tile == treesapling) continue;
+                    auto adjacent=s.edits[n->anchor-1].tile;
+                    if(adjacent!=farmland && !isCrop(adjacent)) {++b;continue;}
                     c.fields |= 1u << b;
                     if (n->data & 7)
                         c.moist |= 1u << b;

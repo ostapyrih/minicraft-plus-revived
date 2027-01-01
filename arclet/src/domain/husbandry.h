@@ -2,7 +2,9 @@
 #include "state.h"
 namespace play {
 struct Game;
-// White sheep only. Clipping is encoded alongside the mob kind in the existing save entry.
+// Sheep use their otherwise unused kindClock byte as a persistent fleece color.
+Item fleece(const Mob &);
+bool dyeInFront(Game &, Item);
 struct ShearEffects {
     void *context;
     void (*wool)(void *);

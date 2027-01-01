@@ -48,6 +48,13 @@ java='''class Oracle {
 sim=Path(sys.argv[1]).resolve()
 packed=(root/'menu.bin').read_bytes()
 index=re.findall(r'\{(\d+),(\d+)\}',(root/'src/generated/menuart.h').read_text())
+# BookItem.getAllInstances uses the localized blank book and ResourcePackDisplay's antidous.txt.
+for profile in (0,1):
+    for k,text in enumerate((locale['minicraft.displays.book.default_book'],
+                             (assets/'books/antidous.txt').read_text().replace(r'\0',' '))):
+        start,n=map(int,index[8+profile*2+k])
+        size=26*(11 if profile else 5)
+        assert packed[start:start+n*size].replace(b'\0',b' ').split()==text.encode().split()
 logo=Image.open(assets/'textures/gui/title.png').convert('RGBA')
 def capture(keys):
     pad=d/'pad'

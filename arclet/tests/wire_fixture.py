@@ -20,7 +20,14 @@ def check_plain_tail(b,pos,slimes,slots=None):
     assert b[pos:pos+5]==bytes(5);pos+=5 # zero placed/held lamps in these plain fixtures
     if b[0]&128:
         mask=b[pos];pos+=1
-        assert mask<16
+        assert mask<32
+        if mask&16:
+            for _ in range(4):
+                assert b[pos]<207 and b[pos+1]<=60
+                pos+=2
+                for limit in [4200,6000,4800,8400,1800,7200,4800]:
+                    assert int.from_bytes(b[pos:pos+2],"little")<=limit
+                    pos+=2
         def stack():
             nonlocal pos
             item,qty=b[pos:pos+2];pos+=2
@@ -37,10 +44,13 @@ def check_plain_tail(b,pos,slimes,slots=None):
                     item,n=stack()
                     if slots and seat in slots:slots[seat][item]+=n
         flags=b[pos];pos+=1;drops=flags&127
-        assert drops<=64 and (mask or flags)
+        if drops==127:
+            drops=b[pos];pos+=1
+            assert drops>=127
+        assert drops<=192 and (mask or flags)
         for _ in range(drops):
             stack()
-            assert b[pos+4]<=6 and int.from_bytes(b[pos+8:pos+10],"little")<670
+            assert b[pos+4]<=6 and (int.from_bytes(b[pos+8:pos+10],"little")&32767)<670
             pos+=10
         if flags&128:
             waiting=b[pos];pos+=1

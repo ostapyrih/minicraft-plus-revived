@@ -3,9 +3,32 @@
 
 namespace play {
 namespace {
+constexpr Item placed[]={
+    Istonebrick,Iornatestone,Iornatewood,Istonedoor,Istonewall,Istonefence,Iobsidianfence,
+    Icactus,Itnt,Iblackbed,Ibluebed,Ibrownbed,Icyanbed,Igraybed,
+    Igreenbed,Ilightbluebed,Ilightgraybed,Ilimebed,Imagentabed,Iorangebed,Ipinkbed,
+    Ipurplebed,Iredbed,Iyellowbed,Iwhitewool,Iblackwool,Ibluewool,Ibrownwool,
+    Icyanwool,Igraywool,Igreenwool,Ilightbluewool,Ilightgraywool,Ilimewool,Imagentawool,
+    Iorangewool,Ipinkwool,Ipurplewool,Iredwool,Iyellowwool,Iallium,Iblueorchid,
+    Icornflower,Idandelion,Ihydrangea,Iiris,Iorangetulip,Ioxeyedaisy,Ipeony,
+    Iperiwinkle,Ipinklily,Ipinktulip,Ipoppy,Iredtulip,Irose,Isunflower,
+    Iviolet,Iwhitelily,Iwhitetulip
+};
+static_assert(sizeof(placed)/sizeof(Item)==blasttile-stonebricktile);
+}
+Item placedItem(Tile t) {
+    return t>=stonebricktile && t<blasttile ? placed[t-stonebricktile] : ITEM_COUNT;
+}
+Tile itemTile(Item i) {
+    for(unsigned t=stonebricktile;t<blasttile;++t)
+        if(placed[t-stonebricktile]==i) return Tile(t);
+    return TILE_COUNT;
+}
+namespace {
 bool fenceGround(Tile t) {
     return t == dirt || t == floorplank || t == grass || t == sand || t == obsidian || t == ornateobsidian ||
-           t == rawobsidian;
+           t == rawobsidian || t==stonebricktile || t==ornatestonetile || t==whitewooltile ||
+           t==redwooltile || t==bluewooltile || t==greenwooltile || t==yellowwooltile || t==blackwooltile;
 }
 
 // A foreground edit shadows an older edit at the same coordinate (last record wins).
@@ -51,8 +74,28 @@ bool constructionOccupied(Game &g, int x, int y) {
     return false;
 }
 
-bool buildingItem(Item i) { return i == Iplank || i == Iplankwall || i == Iwooddoor || i == Iwoodfence; }
+bool buildingItem(Item i) {
+    Tile t=itemTile(i);
+    return i==Iplank || i==Iplankwall || i==Iwooddoor || i==Iwoodfence ||
+           i==Iobsidianbrick || i==Irawobsidian || i==Iornateobsidian ||
+           i==Iobsidianwall || i==Iobsidiandoor || (t!=TILE_COUNT && !bedTile(t) && t!=tnttile);
+}
 Tile constructionTarget(Item i, Tile t) {
+    Tile placed=itemTile(i);
+    if (flowerTile(placed) && t==grass) return placed;
+    if (woolTile(placed) && (t==hole || t==water)) return placed;
+    if (i==Icactus && t==sand) return cactustile;
+    if (t==hole || t==water || t==cloud || t==lava) {
+        if (i==Iornatewood && t!=lava) return ornatewoodtile;
+        if (i==Iornatestone || i==Istonebrick) return placed;
+        if (i==Irawobsidian) return rawobsidian;
+        if (i==Iornateobsidian) return ornateobsidian;
+        if (i==Iobsidianbrick) return obsidian;
+    }
+    if (t==obsidian && i==Iobsidiandoor) return obsidiandoor;
+    if (t==obsidian && i==Iobsidianwall) return obsidianwall;
+    if (t==stonebricktile && (i==Istonewall || i==Istonedoor)) return placed;
+    if ((i==Istonefence || i==Iobsidianfence) && fenceGround(t)) return placed;
     if (i == Iplank && (t == hole || t == water || t == cloud))
         return floorplank;
     if (i == Iplankwall && t == floorplank)
@@ -72,6 +115,60 @@ WallStrike strikeWoodWall(int data, int hit, bool creative) {
     const bool broken = creative || data + hit >= 100;
     return {broken ? 0 : data + hit, broken, broken ? 1 : 0, broken ? 3 : 0};
 }
+bool dismantle(Game &g,Item tool,int x,int y,Tile t) {
+    auto &s=g.s;
+    if(s.depth==KnightHall || !s.ground.room(2)) return false;
+    Tile base=s.depth==Sky?cloud:hole;
+    Item drop=placedItem(t);
+    auto required=rules::Pickaxe;
+    bool wall=false;
+    int cost=4;
+    switch(t) {
+    case ornatewoodtile: required=rules::Axe; break;
+    case ornatestonetile: case stonebricktile: break;
+    case obsidian: drop=Iobsidianbrick;break;
+    case rawobsidian: drop=Irawobsidian;break;
+    case ornateobsidian: drop=Iornateobsidian;break;
+    case stonewalltile: base=stonebricktile;drop=Istonebrick;wall=true;break;
+    case stonedoortile: case openstonegate: base=stonebricktile;drop=Istonedoor;break;
+    case obsidiandoor: case openobsidiandoor: base=obsidian;drop=Iobsidiandoor;break;
+    case stonefencetile: case obsidianfencetile: {
+        int below=substrate(s,findEdit(s,x,y,s.depth));
+        if(below<0) return false;
+        base=s.edits[below].tile;
+        break;
+    }
+    default:
+        if(woolTile(t)){required=rules::Shears;cost=3;base=hole;}
+        else if(flowerTile(t)){required=rules::Shovel;cost=2;base=grass;}
+        else return false;
+    }
+    Gear a=gear(tool);
+    bool hand=tool==ITEM_COUNT && flowerTile(t);
+    int stamina=s.stamina,left=0;
+    if(!hand) {
+        if(tool>=ITEM_COUNT || !s.items[tool] || a.t!=required) return false;
+        left=rules::maxDur(a.t,a.level)-s.wear[tool];
+        if(!rules::payStamina(stamina,cost-a.level,s.effects.ticks[Effects::Energy]) ||
+           !rules::spend(left,false))return false;
+    }
+    unsigned count=1;
+    if(wall) {
+        int damage=s.hitX==x && s.hitY==y && s.hitD==s.depth?s.damage:0;
+        damage+=rules::damage(a.level,random(s,5));
+        s.hitX=x;s.hitY=y;s.hitD=s.depth;
+        s.damage=damage<100?damage:0;
+        count=s.damage?0:1+random(s,2);
+    }
+    if(count && !set(s,x,y,s.depth,base))return false;
+    while(count--) {
+        if(!spawnDrop(s,{drop,1,0},x,y,s.depth)) s.ground.queue(drop,1,x,y,s.depth);
+    }
+    if(!hand) g.finishWear(tool,left);
+    s.stamina=stamina;
+    g.dirty=true;
+    return true;
+}
 bool useConstruction(Game &g, Item i) {
     auto &s = g.s;
     if (i >= ITEM_COUNT || !s.items[i] || s.depth == KnightHall)
@@ -84,10 +181,18 @@ bool useConstruction(Game &g, Item i) {
         auto to = constructionTarget(i, t);
         if (to == TILE_COUNT)
             return false;
-        if (!(to == floorplank ? set(s, x, y, s.depth, to) : overlay(s, x, y, t, to))) {
+        Plot *sprout=nullptr;
+        if(to==cactustile) {
+            for(auto &p:s.plots) if(!p.anchor) {sprout=&p;break;}
+            if(!sprout) return false;
+        }
+        bool cover=to==wallplank || to==fence || to==door || to==stonedoortile || to==stonewalltile ||
+                   to==stonefencetile || to==obsidianfencetile || to==obsidiandoor || to==obsidianwall;
+        if (!(!cover ? set(s, x, y, s.depth, to) : overlay(s, x, y, t, to))) {
             g.notice = Notice::WorldEditLimit;
             return false;
         }
+        if(sprout) *sprout={uint8_t(findEdit(s,x,y,s.depth)+1),0};
         --s.items[i];
     } else {
         auto a = gear(i);
@@ -110,7 +215,7 @@ bool useConstruction(Game &g, Item i) {
         } else
             return false;
         int left = rules::maxDur(a.t, a.level) - s.wear[i], stamina = s.stamina;
-        if (!rules::payStamina(stamina, 4 - a.level, false) || !rules::spend(left, false))
+        if (!rules::payStamina(stamina, 4 - a.level, s.effects.ticks[Effects::Energy]) || !rules::spend(left, false))
             return false;
         // Preview rolls without spending RNG, wear or stamina on an uncommittable drop/edit.
         const auto rng = s.rng;

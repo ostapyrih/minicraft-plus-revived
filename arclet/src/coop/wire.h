@@ -14,11 +14,11 @@ enum {
     SNAPSHOT = 0xc2,
     CHUNK = 211,
     KEEP_IMAGE = 3584,  // historical fixed disk-slot payload capacity for Keep bodies through 26
-    MAX_IMAGE = 5120,
+    MAX_IMAGE = 7168,
     MAX_FRAME = MAX_IMAGE + 9 + 2 + 4*(5+20*12),
     MAX_PAGE = (MAX_FRAME + CHUNK - 1) / CHUNK
 };
-static_assert(MAX_PAGE < 32, "snapshot page bitmask");
+static_assert(MAX_PAGE < 64, "snapshot page bitmask");
 struct Write {
     uint8_t *p;
     int cap, n = 0;
@@ -83,7 +83,7 @@ struct Subscriber {
     View view{};
     uint16_t earned[4]{};
     uint8_t bytes[MAX_FRAME]{};
-    unsigned mask = 0;
+    uint64_t mask = 0;
     int len = 0;
     uint32_t assembling = 0;
     bool recv(const uint8_t *p, int n, TileWindow *window=nullptr, unsigned seat=0);

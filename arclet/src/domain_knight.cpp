@@ -56,7 +56,7 @@ bool validKnight(const Knight &k) {
 bool knightPassage(Game &g) {
     auto &s = g.s;
     if (s.depth == Dungeon && s.x == gateX(s.seed) && s.y == gateY(s.seed) - 2 && s.dy == -1 &&
-        g.tile(s.x, s.y, Dungeon) == openobsidiandoor && s.wizard.phase == WizardPhase::Beaten) {
+        g.tile(s.x, s.y, Dungeon) == openobsidiandoor && s.wizard.defeated()) {
         s.x = 0;
         s.y = 3;
         s.depth = KnightHall;
@@ -101,7 +101,7 @@ bool summonKnightStatue(Game &g) {
         return false;
     }
     int stamina=s.stamina;
-    if(!rules::payStamina(stamina,2,false)){
+    if(!rules::payStamina(stamina,2,s.effects.ticks[Effects::Energy])){
         g.notice=Notice::RecoveringStamina;
         return false;
     }

@@ -65,7 +65,7 @@ bool Game::move(int dx, int dy) {
 
 bool Game::takeStairs(Tile t, int x, int y) {
     int d = connectedLayer(s.depth, t);
-    if (d == Dungeon && s.wizard.phase != WizardPhase::Beaten) {
+    if (d == Dungeon && !s.wizard.defeated()) {
         notice = Notice::DungeonLocked;
         return false;
     }
@@ -97,12 +97,13 @@ bool Game::action() {
     int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
     if(collectFrom(*this,s.x,s.y)||collectFrom(*this,x,y)){dirty = true;return true;}
     if(s.heldLamp!=Lamp::None || lampAt(s.lamps,x,y,d)>=0) return placeOrTakeLamp(*this,x,y);
-    if((s.bedVotes & (1u<<activeActor)) || tile(x,y,d)==whitebedtile)return useBed(*this);
+    if((s.bedVotes & (1u<<activeActor)) || bedTile(tile(x,y,d)))return useBed(*this);
     if (s.archery.equipped)
         return useBow(*this);
     if(knightPassage(*this))return true;
     if(knightAt(*this,x,y))return useKnight(*this);
     Tile t = tile(x, y, d);
+    if (t==tnttile) return ignite(*this,x,y);
     if (wizardAt(*this, x, y))
         return strikeWizard(*this);
     if(shearInFront(*this))return true;
@@ -113,6 +114,13 @@ bool Game::action() {
     Tile under = tile(s.x, s.y, d);
     if ((under == stairsdown || under == stairsup) && pass(t, false))
         return takeStairs(under, s.x, s.y);
+    if(flowerTile(t)) return dismantle(*this,ITEM_COUNT,x,y,t);
+    if (t==stonedoortile || t==openstonegate) {
+        if (t==openstonegate && constructionOccupied(*this,x,y)) return false;
+        if (!set(s,x,y,d,t==openstonegate?stonedoortile:openstonegate)) return false;
+        dirty=true;
+        return true;
+    }
     if (t == door || t == opendoor || t == obsidiandoor || t == openobsidiandoor) {
         bool wood = t == door || t == opendoor;
         int data = t == opendoor || t == openobsidiandoor;
@@ -129,7 +137,7 @@ bool Game::action() {
     }
     if (t == wallplank || t == fence) {
         auto axe = best(rules::Axe);
-        if (axe != ITEM_COUNT && !s.stamina) {
+        if (axe != ITEM_COUNT && !s.stamina && !s.effects.ticks[Effects::Energy]) {
             notice = Notice::RecoveringStamina;
             dirty = true;
             return false;

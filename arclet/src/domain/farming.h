@@ -28,7 +28,7 @@ constexpr bool isCrop(world::Tile t) { return t == world::wheatcrop || t == worl
 // Raw drops/score event of CropTile.harvest, before collection or game mode modifiers.
 struct CropYield { unsigned seeds, produce, baseScore, soil; };
 CropYield cropYield(bool seeded, unsigned data, bool player, RandomDraw rng);
-constexpr bool hasPlot(world::Tile t) { return t == world::farmland || isCrop(t) || t == world::treesapling; }
+constexpr bool hasPlot(world::Tile t) { return t == world::farmland || isCrop(t) || t == world::treesapling || t==world::cactustile || t==world::tnttile || t==world::blastcentertile; }
 struct SaplingChange { bool handled; world::Tile tile; unsigned age; };
 SaplingChange tickSapling(unsigned age, bool occupied);
 SaplingChange hurtSapling();
@@ -41,5 +41,10 @@ bool harvestCrop(Game &, int x, int y);
 int sampledTile(int playerPixel, unsigned draw);
 void tickPlotAt(Game &,int x,int y,int depth);
 void tickPlots(Game &);
+bool waterGround(Game &,int x,int y);
+bool plantCharge(Game &,int x,int y);
+bool ignite(Game &,int x,int y);
+void tickCharges(Game &,unsigned floors);
+int blastDamage(int dx,int dy);
 const Plot *plotAt(const State &, int x, int y, int depth);
 } // namespace play

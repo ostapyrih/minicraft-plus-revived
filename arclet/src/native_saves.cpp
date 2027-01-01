@@ -251,6 +251,7 @@ bool stream(Maps &m, const State &hot, Writer *out, State *near, Session *room =
             }
             Edit e{int16_t(r.u16()),int16_t(r.u16()),uint8_t(r.u8()),Tile(r.u8())};
             Tile base = Tile(r.u8());
+            if (base==legacyempty) base=TILE_COUNT;
             if (!validLayer(e.depth) || e.tile >= TILE_COUNT || base > TILE_COUNT) return false;
             if (findEdit(hot,e.x,e.y,e.depth) < 0) {
                 if (out && !out->add(block+start,size)) return false;

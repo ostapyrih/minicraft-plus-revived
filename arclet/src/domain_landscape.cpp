@@ -60,7 +60,7 @@ bool useLandscapeItem(Game &g, Item i) {
         if ((t == sand && s.items[Isand] == 65535) || (t == dirt && s.items[Idirt] == 65535))
             return false;
         int stam = s.stamina, dur = rules::maxDur(a.t, a.level) - s.wear[i];
-        if (!rules::payStamina(stam, 4 - a.level, false) || !rules::spend(dur, false))
+        if (!rules::payStamina(stam, 4 - a.level, s.effects.ticks[Effects::Energy]) || !rules::spend(dur, false))
             return false;
         if (!place(t == grass ? dirt : hole))
             return false;

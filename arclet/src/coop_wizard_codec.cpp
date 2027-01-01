@@ -1,7 +1,7 @@
 #include "coop/wizard_codec.h"
 namespace coop {
 void writeWizard(Write &w, const Wizard &b) {
-    w.u8(unsigned(b.phase));
+    w.u8(unsigned(b.phase) | (b.beatenBefore ? 128 : 0));
     if (b.phase != WizardPhase::Active)
         return;
     w.u16(b.x);
@@ -29,7 +29,11 @@ void writeWizard(Write &w, const Wizard &b) {
 }
 bool readWizard(Read &r, Wizard &b) {
     b = {};
-    b.phase = WizardPhase(r.u8());
+    unsigned flags = r.u8();
+    b.phase = WizardPhase(flags & 127);
+    b.beatenBefore = flags & 128;
+    if (b.beatenBefore && b.phase != WizardPhase::Active)
+        return false;
     if (b.phase == WizardPhase::Active) {
         b.x = int16_t(r.u16());
         b.y = int16_t(r.u16());

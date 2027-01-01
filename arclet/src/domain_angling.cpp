@@ -65,6 +65,7 @@ unsigned roll(void *context, unsigned n) {
 }
 } // namespace
 int wearLimit(Item item) {
+    if (item==Iwateringcan) return 1801; // Per-can content, including 1800 when full.
     // After 121+6*tier casts every possible 0..99 breaking roll is above the threshold.
     if (item >= Iwoodfishingrod && item <= Igemfishingrod)
         return 121 + 6 * (int(item) - Iwoodfishingrod);

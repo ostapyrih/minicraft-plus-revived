@@ -2,6 +2,26 @@
 #include "domain/food.h"
 #include "domain/game.h"
 namespace play {
+namespace {
+constexpr Item dyes[]={Iwhitedye,Iblackdye,Ibluedye,Ibrowndye,Icyandye,Igraydye,Igreendye,Ilightbluedye,
+                       Ilightgraydye,Ilimedye,Imagentadye,Iorangedye,Ipinkdye,Ipurpledye,Ireddye,Iyellowdye};
+constexpr Item wool[]={Iwhitewool,Iblackwool,Ibluewool,Ibrownwool,Icyanwool,Igraywool,Igreenwool,Ilightbluewool,
+                       Ilightgraywool,Ilimewool,Imagentawool,Iorangewool,Ipinkwool,Ipurplewool,Iredwool,Iyellowwool};
+}
+Item fleece(const Mob &m) {return wool[m.kindClock&15];}
+bool dyeInFront(Game &g,Item item) {
+    auto &s=g.s;
+    for(unsigned i=0;i<16;++i) if(dyes[i]==item && s.items[item]) {
+        auto m=g.mob(s.x+s.dx,s.y+s.dy);
+        if (!m || (m->kind!=Sheep && m->kind!=ClippedSheep)) return false;
+        m->kindClock=i;
+        --s.items[item];
+        s.pack.sync(s.items,s.wear);
+        g.dirty=true;
+        return true;
+    }
+    return false;
+}
 bool shearWhiteSheep(bool &clipped, bool shears, ShearEffects fx) {
     if (clipped || !shears)
         return false;
@@ -20,7 +40,8 @@ bool shearInFront(Game &g) {
     ShearEffects fx{&g,
                     [](void *ctx) {
                         auto &g = *static_cast<Game *>(ctx);
-                        give(g.s, Iwhitewool, 1 + random(g.s, 3));
+                        auto &s=g.s;
+                        give(s, fleece(*g.mob(s.x+s.dx,s.y+s.dy)), 1 + random(g.s, 3));
                     },
                     [](void *ctx) {
                         auto &g = *static_cast<Game *>(ctx);
@@ -47,7 +68,7 @@ void grazeSheep(Game &g, Mob &m) {
 void collectSheepLoot(State &s, const Mob &m) {
     // Normal difficulty: two independent 1..2 rolls, rather than one replicated bundle.
     if (m.kind == Sheep)
-        give(s, Iwhitewool, 1 + random(s, 2));
+        give(s, fleece(m), 1 + random(s, 2));
     give(s, Irawbeef, 1 + random(s, 2));
 }
 } // namespace play

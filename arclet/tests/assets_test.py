@@ -79,3 +79,19 @@ for i,(name,icon) in enumerate(zip(ITEMS,icons(),strict=True)):
         rgba=icon.getpixel((j%8,j//8))
         assert (p==0 if rgba[3]<128 else 1<=p<=12 and ink[i*12+p-1]==rgb565(rgba)),(name,j)
 print('PASS',len(ITEMS),'item masks and Color icon pixels including transparency')
+
+from item_icons import placed_frames
+from rules import PLACED
+from mono_art import placed_mask
+palette,tiles,patterns=map(emitted,('placedColors','placedPixels','placedMasks'))
+assert len(tiles)==160*len(PLACED)+1 and len(patterns)==8*len(PLACED)
+for i,(name,frame) in enumerate(zip(PLACED,placed_frames(),strict=True)):
+    assert bytes(patterns[8*i:8*i+8])==placed_mask(name)
+    for j in range(256):
+        c=(int.from_bytes(bytes(tiles[160*i:160*i+160]),'little')>>(5*j))&31
+        rgba=frame.getpixel((j%16,j//16))
+        assert not c if rgba[3]<128 else c>0 and palette[32*i+c]==rgb565(rgba),(name,j)
+for suffix in ('potion','clothes','bed','wool','dye'):
+    group=[item_mask(n) for n in ITEMS if n.endswith(suffix)]
+    assert len(group)==len(set(group)),suffix
+print('PASS',len(PLACED),'placed sprites, alpha and Mono patterns')

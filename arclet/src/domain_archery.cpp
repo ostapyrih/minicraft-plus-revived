@@ -57,13 +57,13 @@ bool useBow(Game &g) {
         g.notice = Notice::NoArrows;
         return false;
     }
-    if (s.stamina < 2) {
+    if (s.stamina < 2 && !s.effects.ticks[Effects::Energy]) {
         g.notice = Notice::RecoveringStamina;
         g.dirty = true;
         return false;
     }
     // Source input consumes one stamina; Player.attack checks one still available.
-    --s.stamina;
+    if (!s.effects.ticks[Effects::Energy]) --s.stamina;
     --s.items[Iarrow];
     g.finishWear(item, rules::maxDur(rules::Bow, level) - s.wear[item] - 1);
     a.shot = {s.x * 16 + 8, s.y * 16 + 8, s.dx, s.dy, s.depth, uint8_t(level), ShotLife};

@@ -52,9 +52,32 @@ void Screen::icon(Item id,int x,int y,bool world) {
         }
     }
 }
+void Screen::placedSprite(Tile tile,int x,int y) {
+    static_assert(sizeof(itemart::placedMasks)==8*(blasttile-stonebricktile));
+    unsigned index=tile-stonebricktile;
+    if(index>=blasttile-stonebricktile) return;
+    if(mono) {
+        for(int j=0;j<8;++j) {
+            unsigned mask=itemart::placedMasks[index*8+j];
+            for(int i=0;i<8;++i) arc::pixel(x+i,y+j,(mask&(128>>i))?7:0);
+        }
+        return;
+    }
+    for(unsigned j=0;j<256;++j) {
+        auto p=itemart::placedPixels+160*index+(5*j)/8;
+        unsigned color=((p[0] | p[1]<<8) >> ((5*j)%8)) & 31;
+        if(color) arc::pixel(x+int(j%16),y+int(j/16),groundInk(itemart::placedColors[index*32+color]));
+    }
+}
+void Screen::fabric(Item id,int x,int y,unsigned pattern) {
+    // A stitched band leaves the head and directional animation unobscured.
+    unsigned ink=mono?7:groundInk(itemart::palette[id*12]);
+    int w=cell/2;
+    for(int j=0;j<cell/4;++j) for(int i=0;i<w;++i)
+        arc::pixel(x+cell/4+i,y+cell/2+j,mono && ((pattern>>(i%4))&1)==unsigned(j%2)?0:ink);
+}
 void Screen::groundDraw(int cx,int cy,int ox,int oy) {
     const auto &s=game.s;
-    used=0;
     for (unsigned i=0;i<s.ground.count;i++) {
         auto &d=s.ground.entries[i];
         if (d.depth!=s.depth || (d.age+120u>=d.lifetime() && !(d.age/6%2))) continue;

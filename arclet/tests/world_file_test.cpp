@@ -173,7 +173,7 @@ int main(int argc, char **argv) {
     assert(room.join(0,100) && m.put(room,regions));
     assert(regions[0].cells[regions[0].index(3,4,0)]==floorplank);
     assert(m.select(0,g));
-    for (int i=0;i<1200;++i) {
+    for (int i=0;i<1800;++i) {
         g.s.x=i-600;
         assert(m.prepare(g));
         assert(set(g.s,g.s.x,1,0,i%2?floorplank:wallplank));
@@ -240,7 +240,7 @@ int main(int argc, char **argv) {
     Maps reopened;
     Game fresh;
     assert(reopened.select(0,fresh));
-    for(int i=1199;i>=0;--i) {
+    for(int i=1799;i>=0;--i) {
         fresh.s.x=i-600;
         assert(reopened.prepare(fresh));
         assert(fresh.tile(fresh.s.x,1,0)==(i%2?floorplank:wallplank));
@@ -267,5 +267,5 @@ int main(int argc, char **argv) {
         assert(file && fwrite(original.data(),1,original.size(),file)==original.size());
         fclose(file);
     }
-    printf("PASS %zu-byte world, 1200 edits, 120 chests, 400 plots, failed write and rollback\n",original.size());
+    printf("PASS %zu-byte world, 1800 edits, 180 chests, 600 plots, failed write and rollback\n",original.size());
 }

@@ -53,6 +53,7 @@
 #include "../src/domain_targets.cpp"
 #include "../src/domain_terrain_deltas.cpp"
 #include "../src/domain_tools.cpp"
+#include "../src/domain_utility.cpp"
 #include "../src/domain_village_containers.cpp"
 #include "../src/domain_village_loot.cpp"
 #include "../src/domain_village_world.cpp"

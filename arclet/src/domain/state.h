@@ -47,7 +47,18 @@ struct Chest {
     uint8_t anchor = 0;
     ChestStack slots[CHEST_SLOTS]{};
 };
+struct Effects {
+    enum Kind { Speed, Light, Swim, Energy, Regen, Lava, Haste, Count };
+    uint16_t ticks[Count]{};
+    Item shirt=Iregclothes;
+    uint8_t regenTick=0;
+    bool active() const;
+    bool valid() const;
+    void advance(uint8_t &hp);
+    unsigned remaining(Item) const;
+};
 struct State {
+    Effects effects{};
     uint32_t version, seed, turn, rng;
     uint32_t seedHigh=0;
     uint8_t generator=1; // v1 is permanent for pre-v21 saves. Separate from starter-layout version.

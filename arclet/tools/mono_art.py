@@ -206,6 +206,32 @@ def item_mask(name):
     elif name=='ornatewood':key='plank'
     elif name in 'allium blueorchid cornflower dandelion hydrangea iris orangetulip oxeyedaisy peony periwinkle pinklily pinktulip poppy redtulip rose sunflower violet whitelily whitetulip'.split():key='petals'
     elif name=='scale':key='shard'
+    if key=='potion':
+        # Short silhouettes with a distinct central glyph for each effect.
+        glyph={'speed':(0x24,0x12),'health':(0x18,0x3c),'light':(0x24,0x18),
+               'swim':(0x00,0x2a),'energy':(0x08,0x1c),'regen':(0x18,0x24),
+               'haste':(0x12,0x24),'escape':(0x38,0x08),'lava':(0x14,0x3e),'awkward':(0,0)}
+        a,b=glyph[name[:-6]]
+        return bytes([0x3c,0x18,0x18,0x24,0x42|a,0x42|b,0x42,0x3c])
     data=bytes.fromhex((TERRAIN|OBJECTS|ITEM_MASKS)[key])
+    for suffix in ('wool','bed','dye','clothes'):
+        if name.endswith(suffix):
+            colors='white black blue brown cyan gray green lightblue lightgray lime magenta orange pink purple red yellow reg'.split()
+            index=colors.index(name[:-len(suffix)])
+            data=data[:7]+bytes([index<<2])
+            break
     assert len(data)==8
     return data
+
+
+def placed_mask(name):
+    """Eight-pixel world materials. The stitch on cloth identifies its dye."""
+    masks={'stonebrick':'ff1191ff4444ff11','ornatestone':'ff81a59999a581ff',
+           'ornatewood':'ff089462299408ff','stonedoor':'7e42427e4642427e',
+           'stonewall':'ff8899ff2222ff88','stonefence':'0042ff42ff424200',
+           'obsidianfence':'0066ff24ff666600','cactus':'0018185a5a7e1818',
+           'tnt':'04087e5a667e5a7e'}
+    if name in masks: return bytes.fromhex(masks[name])
+    if name.endswith('wool'):
+        return bytes([0xaa,0x55,0xaa,0, item_mask(name)[7],0,0xaa,0x55])
+    return item_mask(name)

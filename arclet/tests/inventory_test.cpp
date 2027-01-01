@@ -89,5 +89,21 @@ int main() {
     assert(rewardRoom(a,4));
     vat.damageMob(target,100,1,0);
     assert(!target.hp);
+    // Settled drops must neither move nor replay their flight after a cold read.
+    Session resting{};
+    resting.open(256);
+    assert(resting.join(0,123));
+    for(unsigned i=0;i<GroundSlots;++i)
+        assert(spawnDrop(resting.g.s,{Istone,1,0},4,4,Surface));
+    for(int i=0;i<180;i++) tickDrops(resting.g,1);
+    n=encode(resting,bytes,sizeof bytes);
+    assert(n && decode(bytes,n,restored));
+    for(unsigned i=0;i<GroundSlots;++i) {
+        auto &before=resting.g.s.ground.entries[i];
+        auto &after=restored.state.ground.entries[i];
+        auto a=dropPose(before),b=dropPose(after);
+        assert(before.resting && after.resting && after.age==180);
+        assert(a.x==b.x && a.y==b.y && b.z==0);
+    }
     printf("PASS independent wear, stacks, save, overflow, replay, peer pickup and expiry. State %zu Session %zu\n",sizeof(State),sizeof(Session));
 }

@@ -73,8 +73,9 @@ void Screen::menuInput(bool u, bool d, bool l, bool r) {
         return;
     }
     if (mode==Book) {
-        const auto &entry=menuart::books[book+(mono?0:4)];
-        if (b) { page(Help); selection=book; }
+        const auto &entry=menuart::books[book<4 ? book+(mono?0:4) : book+4+(mono?0:2)];
+        if (b && book>=4) page(0);
+        else if (b) { page(Help); selection=book; }
         else if (l && selection) --selection;
         else if (r && unsigned(selection+1)<entry.pages) ++selection;
         return;

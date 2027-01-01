@@ -38,11 +38,12 @@ unsigned i=unsigned(h^shift)&1020;return table[i]*x+table[i+1]*y+table[i+2]*z;}
     return h+'};}\n'
 TILES='grass dirt water rock tree sand stairsdown ironore goldore gemore lava asheddirt lapis lavastone hardrock flower cactus cloud cloudcactus infinitefall obsidian obsidianwall rawobsidian'.split()
 BIOMES='Surface Desert Forest Ocean River RiverBank Rock IronCave GoldCave GemCave LavaStoneCave Sky Dungeon'.split()
+PLACED='stonebrick ornatestone ornatewood stonedoor stonewall stonefence obsidianfence cactus tnt blackbed bluebed brownbed cyanbed graybed greenbed lightbluebed lightgraybed limebed magentabed orangebed pinkbed purplebed redbed yellowbed whitewool blackwool bluewool brownwool cyanwool graywool greenwool lightbluewool lightgraywool limewool magentawool orangewool pinkwool purplewool redwool yellowwool allium blueorchid cornflower dandelion hydrangea iris orangetulip oxeyedaisy peony periwinkle pinklily pinktulip poppy redtulip rose sunflower violet whitelily whitetulip'.split()
 def world_types():
     h='''#pragma once
 #include <stdint.h>
 namespace world{
-enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','potatocrop','woodlamp','ironlamp','goldlamp','treesapling','dyevatstation','TILE_COUNT'])+'};\n'
+enum Tile:uint8_t{'''+','.join(TILES+['stairsup','workbench','floorplank','wallplank','door','fence','torch','opendoor','furnacestation','anvilstation','ovenstation','chesttile','ornateobsidian','obsidiandoor','openobsidiandoor','farmland','wheatcrop','loomstation','enchanterstation','whitebedtile','hole','potatocrop','woodlamp','ironlamp','goldlamp','treesapling','dyevatstation','legacyempty','openstonegate',]+[name+'tile' for name in PLACED]+['blasttile','blastcentertile','TILE_COUNT'])+'};\n'
     h+='enum Biome:uint8_t{'+','.join('B'+b for b in BIOMES)+'};\n'
     return h+'}\n'
 def biomes():

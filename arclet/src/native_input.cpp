@@ -139,12 +139,17 @@ void Screen::input() {
             if (network.playing)
                 network.send(l ? coop::Left : r ? coop::Right : u ? coop::Up : coop::Down, 3);
             else
-                for (int i = 0; i < 3; ++i)
+                for (int i = 0; i < (game.s.effects.ticks[Effects::Speed]?9:3); ++i)
                     game.walk(l ? -1 : r ? 1 : 0, (l || r) ? 0 : u ? -1 : 1);
         }
         if (arc::pressed((preferences&16)?ARC_BTN_B:ARC_BTN_A)) {
             hint = nullptr;
             if (equipped!=ITEM_COUNT && game.s.items[equipped]) {
+                if (equipped==Ibook || equipped==Iantidious) {
+                    book=equipped==Ibook ? 4 : 5;
+                    page(Book);
+                    return;
+                }
                 bool used=network.playing ? network.send(coop::Place,equipped) : game.useItem(equipped);
                 if (!network.playing) game.s.pack.sync(game.s.items,game.s.wear);
                 if (!used) hint="Cannot use here";

@@ -17,6 +17,8 @@ struct Wizard {
     uint8_t delay = 0, burst = 0, tier = 0, hurt = 0;
     int8_t kx = 0, ky = 0;
     Spark sparks[SparkLimit]{};
+    bool beatenBefore = false;
+    bool defeated() const { return beatenBefore || phase == WizardPhase::Beaten; }
 };
 bool validWizard(const Wizard &);
 void enterSky(Game &);

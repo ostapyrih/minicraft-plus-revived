@@ -1,5 +1,6 @@
 """Pack the upstream title, player sheets and paginated Help books for flash."""
 import argparse
+import json
 import textwrap
 from pathlib import Path
 from PIL import Image
@@ -10,7 +11,14 @@ from mono_art import SKINS
 BOOKS = ('instructions','game_guide','about','credits')
 
 def pages(name,width,rows):
-    text=(TEX.parent/'books'/f'{name}.txt').read_text('ascii')
+    if name=='blank':
+        text=json.loads((TEX.parent/'localization/en-us.json').read_text())['minicraft.displays.book.default_book']
+    else:
+        text=(TEX.parent/'books'/f'{name}.txt').read_text('ascii')
+    for section in text.split(r'\0'):
+        yield from wrap(section,width,rows)
+
+def wrap(text,width,rows):
     lines=[]
     for line in text.splitlines():
         lines.extend(textwrap.wrap(line,width,break_on_hyphens=False) or [''])
@@ -37,8 +45,9 @@ def pack():
             indexed(sheet.crop((x,y,x+16,y+16)))
     assert len(data)==1920+4096 and len(colors)<=256-MENU_BASE
     books=[]
-    for width,rows in ((20,5),(25,11)):
-        for name in BOOKS:
+    for group in (BOOKS,('blank','antidous')):
+      for width,rows in ((20,5),(25,11)):
+        for name in group:
             content=list(pages(name,width,rows))
             books.append((len(data),len(content)))
             data.extend(b''.join(content))

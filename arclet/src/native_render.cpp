@@ -1,4 +1,6 @@
 #include "domain/slime.h"
+#include "domain/husbandry.h"
+#include "domain/construction.h"
 #include "domain/initial_surface.h"
 #include "domain/tree_canopy.h"
 #include "adapters/screen.h"
@@ -154,11 +156,11 @@ void Screen::titleDraw() {
 
 void Screen::bookDraw() {
     arc::game_ui::Painter ui(arc::sys());
-    const auto &entry=menuart::books[book+(mono?0:4)];
+    const auto &entry=menuart::books[book<4 ? book+(mono?0:4) : book+4+(mono?0:2)];
     int w=arc::width(),h=arc::height(),rows=mono?5:11;
     char lines[11][26],count[24];
     snprintf(count,sizeof count,"%d/%u",selection+1,entry.pages);
-    ui.label({1,0,w-38,8},label(Help,book));
+    ui.label({1,0,w-38,8},book<4 ? label(Help,book) : (book==4 ? "Book" : "Antidious"));
     ui.label({w-37,0,37,8},count);
     if (readMenu(entry.offset+selection*rows*26,lines,rows*26)) {
         for (int i=0;i<rows;++i) {
@@ -407,7 +409,8 @@ const ArcSprite &Screen::sprite(Tile t) {
         &colorart::fence,     &colorart::torch,        &colorart::floorplank,  &colorart::furnace,
         &colorart::anvil,     &colorart::oven,         &colorart::chest, &colorart::ornateobsidian, &colorart::obsidiandoor, &colorart::openobsidiandoor, &colorart::farmland, &colorart::wheat0, &colorart::loom, &colorart::enchanter,&colorart::white_bed,&colorart::hole,&colorart::potato0,&colorart::lantern,&colorart::iron_lantern,&colorart::gold_lantern,&colorart::sapling, &colorart::dyevat};
     static_assert(sizeof(colors) == sizeof(a));
-    static_assert(sizeof(a) / sizeof(*a) == TILE_COUNT);
+    static_assert(sizeof(a) / sizeof(*a) == legacyempty);
+    if (t>=legacyempty) t=grass;
     return *(mono ? a[unsigned(t)] : colors[unsigned(t)]);
 }
 
@@ -458,13 +461,14 @@ void Screen::draw() {
         arc::sys().gfx->clip(0, 0, W, rows * cell);
         LightWindow light{int(s.x)-cx+left,int(s.y)-cy+top,right-left,bottom-top,{}};
         if(dark){
-            light.add(s.x,s.y,carriedRadius(lampRadius(s.heldLamp)));
+            auto lit=[&](int radius){return s.effects.ticks[Effects::Light]?radius*3/2:radius;};
+            light.add(s.x,s.y,lit(carriedRadius(lampRadius(s.heldLamp))));
             if(network.playing)for(unsigned j=0;j<4;j++){
                 auto ix=network.remoteView().map[j];if(j==network.link.slot||ix>=4)continue;
-                auto &p=network.remoteView().players[ix];if(p.depth==s.depth)light.add(p.x,p.y,carriedRadius(lampRadius(p.heldLamp)));
+                auto &p=network.remoteView().players[ix];if(p.depth==s.depth)light.add(p.x,p.y,lit(carriedRadius(lampRadius(p.heldLamp))));
             }
-            for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lampRadius(a.kind));}
-            for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,5);}
+            for(unsigned i=0;i<s.lamps.count;i++){auto &a=s.lamps.entries[i];if(a.depth==s.depth)light.add(a.x,a.y,lit(lampRadius(a.kind)));}
+            for(unsigned i=0;i<s.count;i++){auto &e=s.edits[i];if(e.depth==s.depth&&e.tile==torch)light.add(e.x,e.y,lit(5));}
         }
         // A one-cell border handles trees just beyond a scrolling viewport.
         // Cache only species across frames. Recheck occupancy after every edit.
@@ -530,6 +534,22 @@ void Screen::draw() {
                         ((t==stairsdown || t==stairsup) && s.depth==Sky))?cloud:dirt;
                     arc::draw(sprite(base),0,col*cell-ox,row*cell-oy);
                 }
+                if (t>=openstonegate) {
+                    const int sx=col*cell-ox,sy=row*cell-oy;
+                    const Tile base=t==cactustile?sand:flowerTile(t)||bedTile(t)||t==tnttile?grass:dirt;
+                    arc::draw(sprite(base),0,sx,sy);
+                    if(t==blasttile || t==blastcentertile) {
+                        arc::line(sx,sy,sx+cell-1,sy+cell-1,7);
+                        arc::line(sx+cell-1,sy,sx,sy+cell-1,7);
+                    } else if (t!=openstonegate) {
+                        placedSprite(t,sx,sy);
+                        if(t==tnttile) {
+                            auto p=plotAt(s,x,y,s.depth);
+                            if(p && p->data && (p->data/6)%2) arc::line(sx,sy,sx+cell-1,sy,7);
+                        }
+                    }
+                    continue;
+                }
                 auto &sp = sprite(t);
                 if(isCrop(t) || t==farmland) {
                     const auto *plot=plotAt(s,x,y,s.depth);
@@ -560,7 +580,7 @@ void Screen::draw() {
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth) {
                 int x = (m.x - s.x + cx) * cell - ox, y = (m.y - s.y + cy) * cell - oy;
-                if (x > -cell && x < W && y > -cell && y < rows * cell)
+                if (x > -cell && x < W && y > -cell && y < rows * cell) {
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
                                       : m.kind == Creeper ? art::creeper : m.kind == 6 ? art::skeleton : m.kind >= 4 ? art::sheep : m.kind == 3 ? art::cow
@@ -570,6 +590,8 @@ void Screen::draw() {
                                       : m.kind == Creeper ? colorart::creeper : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
                               m.kind==Creeper ? (m.kindClock ? (m.kindClock/4)%2 : 0) : m.kind==5 ? 4 : isLeaping(m) ? 1 : 0, x, y);
+                    if (m.kind==4 && m.kindClock) fabric(fleece(m),x,y,m.kindClock);
+                }
             }
         }
         if(s.depth==KnightHall&&s.knight.phase!=KnightPhase::Beaten){
@@ -627,6 +649,7 @@ void Screen::draw() {
         unsigned fr = s.dy > 0 ? 0 : s.dy < 0 ? 1 : 2 + ((s.steps >> 3) & 1);
         unsigned flip = (s.dx < 0 || (!s.dx && ((s.steps >> 3) & 1))) ? ARC_FLIP_X : 0;
         playerSprite(skin,fr,cx*cell,cy*cell,flip);
+        if(s.effects.shirt!=Iregclothes) fabric(s.effects.shirt,cx*cell,cy*cell,unsigned(s.effects.shirt));
         if (s.ground.count) groundDraw(cx,cy,ox,oy);
         if(dark)for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)if(!light.sees(x-left,y-top))
             for(int j=1;j<cell;j+=3)arc::line(x*cell-ox,y*cell+j-oy,(x+1)*cell-1-ox,y*cell+j-oy,0);
@@ -653,7 +676,7 @@ void Screen::draw() {
             for(auto ix:network.remoteView().map)if(ix<4){++total;if(s.bedVotes&(1u<<ix))++ready;}
             auto ix=network.remoteView().map[network.link.slot];bool me=ix<4 && (s.bedVotes&(1u<<ix));
             snprintf(hud,sizeof hud,me?"Bed %u/%u A:cancel":"Bed %u/%u: use bed",ready,total);
-        } else if(game.tile(s.x+s.dx,s.y+s.dy,s.depth)==whitebedtile){
+        } else if(bedTile(game.tile(s.x+s.dx,s.y+s.dy,s.depth))){
             const auto time=dayAt(s.turn);auto allow=bedPermission(false,time.ticks,time.pastFirst);
             if(allow.allowed) snprintf(hud,sizeof hud,"Bed: A to sleep");
             else snprintf(hud,sizeof hud,"Bed: wait %u turns",unsigned((allow.remainingSeconds+2)/3));
@@ -661,6 +684,17 @@ void Screen::draw() {
         equipped=s.pack.hand.qty?s.pack.hand.item:ITEM_COUNT;
         if (equipped!=ITEM_COUNT)
             snprintf(hud,sizeof hud,">%s x%u",names[equipped],unsigned(s.pack.hand.qty));
+        if (equipped==Iwateringcan) snprintf(hud,sizeof hud,"Water %u/1800",unsigned(s.pack.hand.wear));
+        if(equipped==ITEM_COUNT && !s.bedVotes && !s.fishingLine.active) {
+            static const char *const labels[]={"Speed","Light","Swim","Energy","Regen","Lava","Haste"};
+            for(unsigned k=0;k<Effects::Count;++k) {
+                unsigned i=(k+s.turn/90)%Effects::Count;
+                if(s.effects.ticks[i]) {
+                    snprintf(hud,sizeof hud,"HP:%u %s %us",unsigned(s.hp),labels[i],(s.effects.ticks[i]+59u)/60u);
+                    break;
+                }
+            }
+        }
         ui.label({1, H - 7, W - 2, 7}, hud);
     } else {
         itemDraw();

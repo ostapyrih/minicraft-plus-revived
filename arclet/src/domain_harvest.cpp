@@ -25,7 +25,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
         notice = Notice::NeedGemPick;
         return false;
     }
-    if (t == obsidianwall && d == GemCave && s.wizard.phase != WizardPhase::Beaten) {
+    if (t == obsidianwall && d == GemCave && !s.wizard.defeated()) {
         notice = Notice::DungeonLocked;
         return false;
     }
@@ -51,7 +51,7 @@ bool Game::harvest(Tile t, int x, int y, int d) {
                                                       : ore ? 6
                                                             : 5) -
                                                          a.level,
-                               false)) {
+                               s.effects.ticks[Effects::Energy])) {
             notice = Notice::RecoveringStamina;
             dirty = true;
             return false;

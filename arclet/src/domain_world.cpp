@@ -1,6 +1,7 @@
 #include "domain/game.h"
 #include "domain/chests.h"
 #include "domain/initial_region.h"
+#include "domain/construction.h"
 #include "domain/world.h"
 #include "domain/level_features.h"
 #include "generated/biomes.h"
@@ -35,7 +36,8 @@ Tile Game::tile(int x, int y, int d) {
 bool Game::traversable(int x, int y) {
     if(s.depth==KnightHall&&(x < -3||x>3||y < -3||y>3))return false;
     return x >= -32000 && x <= 32000 && y >= -32000 && y <= 32000 &&
-           pass(tile(x, y, s.depth), s.items[Iboat]);
+           (pass(tile(x, y, s.depth), s.items[Iboat] || s.effects.ticks[Effects::Swim]) ||
+            (s.effects.ticks[Effects::Lava] && tile(x,y,s.depth)==lava));
 }
 } // namespace play
 
@@ -88,7 +90,8 @@ Tile natural(uint32_t seed, int x, int y, int depth) {
 }
 
 bool pass(Tile t, bool boat) {
-    return play::hasPlot(t) || t == obsidian || t == rawobsidian || t == ornateobsidian || t == openobsidiandoor || t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
+    return play::flowerTile(t) || play::woolTile(t) || t==stonebricktile || t==ornatewoodtile ||
+           t==ornatestonetile || t==openstonegate || (t!=tnttile && t!=blastcentertile && play::hasPlot(t)) || t == obsidian || t == rawobsidian || t == ornateobsidian || t == openobsidiandoor || t == cloud || t == grass || t == sand || t == dirt || t == flower || t == asheddirt || t == floorplank ||
            t == opendoor || t == torch || ((t == stairsdown || t == stairsup) && stairsPass(false)) ||
            (boat && t == water);
 }

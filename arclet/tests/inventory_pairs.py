@@ -16,7 +16,7 @@ player=(J/'entity/mob/Player.java').read_text()
 cancel=player[player.index('if (isFishing) {',player.index('Item drop = activeItem.copy();')):]
 cancel=cancel[:cancel.index('}')+1]
 java='''import java.util.*;
-import java.util.function.BiPredicate;
+import java.util.function.*;
 enum Fill { Empty,Water }
 class BucketItem extends StackableItem {
     BucketItem(Fill f){super(f.name(),1);}
@@ -37,7 +37,34 @@ class Logging {
 }
 class Game { static boolean isMode(String s){return false;} }
 class Items { static Item get(String s){return new StackableItem(s,1);} }
-class Entity { int x,y; Random random=new Random(); Entity(int a,int b){} }
+interface Action { void act(); }
+class Rectangle {
+    static final int CENTER_DIMS=0;
+    int x,y,w,h;
+    Rectangle(int x,int y,int w,int h,int kind){this.x=x-w/2;this.y=y-h/2;this.w=w;this.h=h;}
+    int getLeft(){return x;} int getTop(){return y;}
+    int getRight(){return x+w;} int getBottom(){return y+h;}
+    INTERSECTS
+}
+class Entity {
+    int x,y,xr,yr;
+    Random random=new Random();
+    Entity(int a,int b){xr=a;yr=b;}
+    void touchedBy(Entity e){}
+    BASE_SOLID
+    BASE_BLOCKS
+    BOUNDS
+}
+class Furniture extends Entity {
+    Furniture(){super(3,2);}
+    FURN_BLOCKS
+}
+class Contacts {
+    Entity obstacle;
+    List<Entity> getEntitiesInRect(Rectangle r) {
+        return obstacle!=null && r.intersects(obstacle.getBounds())?List.of(obstacle):List.of();
+    }
+}
 class Sound { static void play(String s){} }
 class ItemEntity extends Entity {
     double xa,ya,za,xx,yy,zz; int time,lifeTime; Item item;
@@ -50,7 +77,14 @@ class ItemEntity extends Entity {
         return calculateMaxFrontClosestTile(dir,delta,across-2,across+2,at+dir*2,
             (front,side)->front==64 && side==64)-dir*2;
     }
-    void move(int dx,int dy){x=moveAxis(x,y,dx);y=moveAxis(y,x,dy);}
+    Contacts level=new Contacts();
+    ITEM_SOLID
+    HITBOX
+    void move(int dx,int dy){
+        int sx=Integer.signum(dx),sy=Integer.signum(dy);
+        if(dx!=0)moveByEntityHitBoxChecks(sx,x+sx*xr,moveAxis(x,y,dx)+sx*xr,()->x+sx,()->y,()->x+=sx,y-yr,y+yr,(a,b)->{},(a,b)->{});
+        if(dy!=0)moveByEntityHitBoxChecks(sy,y+sy*yr,moveAxis(y,x,dy)+sy*yr,()->x,()->y+sy,()->y+=sy,x-xr,x+xr,(a,b)->{},(a,b)->{});
+    }
     CTOR
     TICK
 }
@@ -121,7 +155,8 @@ class Tree {
     TREE_INTERACT
     TREE_HURT
 }
-class Player {
+class Player extends Entity {
+    Player(){super(4,3);}
     boolean payStamina(int cost){return true;}
     boolean isFishing=true;
     int fishingTicks,maxFishingTicks;
@@ -207,6 +242,8 @@ class Player {
         for(int j=0;j<27;j++)full.add(new Item());
         for(int j=0;j<140;j++)full.tryAddToInvOrDrop(Items.get("wood"));
         System.out.println(full.ground.stream().mapToInt(i->i.count).sum());
+        for(int j=140;j<180;j++)full.tryAddToInvOrDrop(Items.get("wood"));
+        System.out.println(full.ground.size());
         for(boolean equipped:new boolean[]{false,true}){
             Level level=new Level();
             Tree tree=new Tree();tree.random=level.random;
@@ -220,11 +257,16 @@ class Player {
         Rock rock=new Rock();
         for(int hit=0;hit<25;hit++)rock.hurt(quarry,0,2,2);
         System.out.println(quarry.stone+" "+quarry.coal);
-        for(int mode=0;mode<2;mode++)for(int seed:new int[]{0,1,77,337,65519}){
+        for(int mode=0;mode<4;mode++)for(int seed:new int[]{0,1,77,337,65519}){
             ItemEntity.walls=mode==1;
             Entity.random.setSeed(seed);
             ItemEntity e=new ItemEntity(new Item(),1032,1032);
+            if(mode>=2)e.level.obstacle=mode==2?new Entity(4,3):new Furniture();
             for(int t=0;t<e.lifeTime;t++){
+                if(mode>=2){
+                    e.level.obstacle.x=t<7?1064:1048;
+                    e.level.obstacle.y=1032;
+                }
                 if(t>0)e.tick();
                 System.out.println(e.lifeTime+" "+e.x+" "+e.y+" "+(int)e.zz);
             }
@@ -247,6 +289,15 @@ class Player {
     'CTOR',method(entity,'public ItemEntity(Item item, int x, int y)')).replace(
     'TICK',method(entity,'public void tick()')).replace('Random random=', 'static Random random=')
 
+for key,file,sig in [
+    ('INTERSECTS','gfx/Rectangle','public boolean intersects('),
+    ('BASE_SOLID','entity/Entity','public boolean isSolid('),
+    ('BASE_BLOCKS','entity/Entity','public boolean blocks('),
+    ('BOUNDS','entity/Entity','protected Rectangle getBounds('),
+    ('FURN_BLOCKS','entity/furniture/Furniture','public boolean blocks('),
+    ('ITEM_SOLID','entity/ItemEntity','public boolean isSolid('),
+    ('HITBOX','entity/Entity','protected boolean moveByEntityHitBoxChecks(')]:
+    java=java.replace(key,method(file+'.java',sig))
 cpp=r'''#include "coop/wire.h"
 #include <cstdio>
 using namespace play;
@@ -320,6 +371,8 @@ int main(){
     for(int j=0;j<overflow.ground.count;j++)total+=overflow.ground.entries[j].stack.qty;
     for(int j=0;j<overflow.ground.waiting;j++)total+=overflow.ground.pending[j].amount;
     printf("%d\n",total);
+    for(int j=140;j<180;j++)give(overflow,Iwood,1);
+    printf("%u\n",unsigned(overflow.ground.count));
     for(int equipped=0;equipped<2;equipped++){
         Game g{};g.start(256);
         if(!g.move(0,1))return 4;
@@ -349,15 +402,20 @@ int main(){
     }
     printf("%d %d\n",stone,coal);
     int seeds[]={0,1,77,337,65519};
-    for(int mode=0;mode<2;mode++)for(int seed:seeds){
+    for(int mode=0;mode<4;mode++)for(int seed:seeds){
         Game g{};g.start(256);
         g.s.x=10;
         for(int x=-5;x<=5;++x)for(int y=-5;y<=5;++y)
-            if(!set(g.s,x,y,0,mode && (x||y)?rock:grass))return 2;
+            if(!set(g.s,x,y,0,mode==1 && (x||y)?rock:grass))return 2;
         g.s.ground.count=1;
         auto &d=g.s.ground.entries[0];
         d.stack={Iwood,1,0};d.seed=seed;d.offset=136;d.initDuration();
         for(unsigned t=0;t<d.lifetime();t++){
+            if(mode==2)g.s.mobs[0].x=t<7?2:1;
+            if(mode==3 && (t==0 || t==7)){
+                set(g.s,2,0,Surface,t?grass:workbench);
+                if(t)set(g.s,1,0,Surface,workbench);
+            }
             if(t)tickDrops(g,1);
             if(!g.s.ground.count)return 3;
             auto p=dropPose(d);
@@ -378,4 +436,4 @@ with tempfile.TemporaryDirectory() as work:
     assert len(actual)==len(expected),(len(actual),len(expected))
     for i,(a,b) in enumerate(zip(actual,expected)):
         assert a==b,(i,a,b)
-    print('PASS full-bag tool persistence, 9 ordered bag/ground comparisons, 2 pickups, bucket exchanges, rod cancellation, overflow, rock loot, equipped vs stowed axe and',len(actual)-19,'Java open-floor and walled throw frames')
+    print('PASS full-bag tool persistence, 9 ordered bag/ground comparisons, 2 pickups, bucket exchanges, rod cancellation, overflow, rock loot, equipped vs stowed axe and',len(actual)-20,'Java throw frames with open floor, walls, moving mobs and furniture')

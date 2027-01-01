@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as work:
                     if data[pos+5]!=255:
                         cells.add(data[pos+1:pos+6])
                     pos += data[pos]
-                assert pos == len(data)-4 and len(cells) == 1720, (len(cells),len(data))
+                assert pos == len(data)-4 and len(cells) == 2580, (len(cells),len(data))
                 # 84 live frames after selecting the profile, at 20 FPS.
                 assert struct.unpack_from('<I', data, start+10)[0] == 252 * attempt
                 if display == 'mono':

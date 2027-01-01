@@ -92,7 +92,7 @@ int main() {
     }
     for(unsigned i=0;i<recovery::Entries;i++)g.s.graves.stacks[i]={65535,0,uint8_t(i),uint8_t(i%4)};
     int grave=encode(s,bytes,sizeof bytes);
-    assert(grave && decode(bytes,grave,v) && grave+4+73<=MAX_IMAGE && MAX_PAGE<32);
+    assert(grave && decode(bytes,grave,v) && grave+4+73<=MAX_IMAGE && MAX_PAGE<64 && sizeof(Subscriber::mask)*8>=MAX_PAGE);
     printf("PASS full recovery ledger: %d bytes; +4 seed and <=73 village ledger = <=%d/%d.\n",grave,grave+77,MAX_IMAGE);
 
     // Retain every other pool and replace the artificial all-ID totals with
@@ -101,6 +101,7 @@ int main() {
         for (auto &q:p.items) q=0;
         for (auto &q:p.wear) q=0;
         p.pack=Pack{};
+        p.effects.shirt=Iblackclothes; for(auto &t:p.effects.ticks)t=1;
         for (int i=ITEM_COUNT-1;i>=0 && p.pack.count<BagSlots;--i) {
             if (wearLimit(Item(i))<2) continue;
             p.items[i]=p.wear[i]=1;
@@ -113,7 +114,21 @@ int main() {
     for (unsigned i=0;i<PendingSlots;i++) assert(g.s.ground.queue(Iwood,100,i,1,Surface));
     int packed=encode(s,bytes,sizeof bytes);
     assert(packed && packed+77<=MAX_IMAGE && decode(bytes,packed,v));
+    assert(v.players[3].effects.shirt==Iblackclothes && v.players[3].effects.ticks[Effects::Haste]==1);
     assert(v.state.ground.waiting==PendingSlots && v.state.ground.count==GroundSlots && v.players[3].pack.count==BagSlots);
+    Publisher pub{};
+    Subscriber sub{};
+    uint8_t page[230];
+    unsigned sent=0;
+    do {
+        int length=pub.next(s,page);
+        assert(length>0);
+        ++sent;
+        assert(sub.recv(page,length)==(pub.page==0));
+        assert(!sub.recv(page,length));
+    } while(pub.page);
+    assert(sent>32 && sub.view.state.ground.count==GroundSlots);
+    assert(sub.view.players[3].effects.shirt==Iblackclothes);
     printf("PASS full worn inventories, floor and recovery ledger %d/%d bytes.\n",packed,MAX_IMAGE);
     printf("PASS: chest conservation, durability, conflict/replay, bounds, invalid records; maximum snapshot "
            "%d/%d bytes.\n",

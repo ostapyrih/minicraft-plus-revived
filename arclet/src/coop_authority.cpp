@@ -3,6 +3,7 @@
 
 namespace coop {
 void Actor::read(const State &s) {
+    effects=s.effects;
     pack=s.pack;
     pack.sync(s.items,s.wear);
     heldLamp=s.heldLamp;
@@ -28,6 +29,7 @@ void Actor::read(const State &s) {
 }
 
 void Actor::apply(State &s) const {
+    s.effects=effects;
     s.pack=pack;
     s.heldLamp=heldLamp;
     s.home=home;
@@ -134,6 +136,7 @@ void Session::advance(unsigned ticks) {
         g.tick();
         for (auto index : seatMap) if (index < 4 && index != g.activeActor) {
             auto &p = players[index];
+            p.effects.advance(p.hp);
             advanceVitals(g.s.turn, p.stamina, p.hunger, p.hp, p.hearts);
             if (g.s.turn % 4 || (!p.fishingLine.active && !p.archery.shot.life)) continue;
             auto &primary = players[g.activeActor];
@@ -173,7 +176,7 @@ bool Session::cmd(unsigned seat, uint32_t seq, Action key, unsigned arg) {
     case Down: {
         int dx = (key == Right) - (key == Left), dy = (key == Down) - (key == Up);
         if (!arg) g.move(dx, dy); // legacy packets
-        else for (unsigned i = 0; i < arg; ++i) g.walk(dx, dy);
+        else for (unsigned i = 0; i < arg*(g.s.effects.ticks[Effects::Speed]?3u:1u); ++i) g.walk(dx, dy);
         break;
     }
     case Use:

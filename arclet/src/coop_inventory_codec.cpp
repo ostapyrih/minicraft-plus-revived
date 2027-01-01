@@ -28,6 +28,7 @@ unsigned inventoryMask(const Session &s) {
     unsigned mask=0;
     for (unsigned i=0;i<4;i++) {
         const auto &p=s.players[i];
+        if (p.effects.active()) mask|=16;
         if (!p.pack.count && !p.pack.hand.qty) continue;
         Pack actual=p.pack;
         if (!actual.sync(p.items,p.wear)) continue;
@@ -42,6 +43,12 @@ unsigned inventoryMask(const Session &s) {
 
 void writeInventory(Write &w,const Session &s,unsigned mask) {
     w.u8(mask);
+    if (mask&16) for (const auto &actor:s.players) {
+        auto &fx=actor.effects;
+        if (!fx.valid()) { w.ok=false;return; }
+        w.u8(fx.shirt); w.u8(fx.regenTick);
+        for (auto time:fx.ticks) w.u16(time);
+    }
     for (unsigned i=0;i<4;i++) if (mask&(1u<<i)) {
         const auto &p=s.players[i];
         auto pack=p.pack;
@@ -52,13 +59,15 @@ void writeInventory(Write &w,const Session &s,unsigned mask) {
         if (!w.ok || !pack.matches(p.items,p.wear)) { w.ok=false; return; }
     }
     auto &ground=s.g.s.ground;
-    w.u8(ground.count|(ground.waiting?128:0));
+    // 127 was invalid in legacy images. Use it as the extended count marker.
+    w.u8((ground.count<127?ground.count:127)|(ground.waiting?128:0));
+    if (ground.count>=127) w.u8(ground.count);
     if (ground.count>GroundSlots || ground.waiting>PendingSlots) { w.ok=false; return; }
     for (unsigned i=0;i<ground.count;i++) {
         auto &d=ground.entries[i];
         putStack(w,d.stack);
         w.u16(d.x); w.u16(d.y); w.u8(d.depth); w.u8(d.offset);
-        w.u16(d.seed); w.u16(d.age);
+        w.u16(d.seed); w.u16(d.age|(d.resting?0x8000:0));
     }
     if (ground.waiting) {
         w.u8(ground.waiting);
@@ -71,7 +80,16 @@ void writeInventory(Write &w,const Session &s,unsigned mask) {
 
 bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended,unsigned slotsOnly) {
     unsigned mask=extended?r.u8():0;
-    if (mask>15 || (slotsOnly&mask)!=slotsOnly) return false;
+    if (mask>31 || (slotsOnly&mask)!=slotsOnly) return false;
+    for (unsigned i=0;i<4;i++) {
+        auto &p=actors[i];
+        p.effects=Effects{};
+        if (mask&16) {
+            p.effects.shirt=Item(r.u8()); p.effects.regenTick=r.u8();
+            for(auto &time:p.effects.ticks) time=r.u16();
+            if(!p.effects.valid()) return false;
+        }
+    }
     for (unsigned i=0;i<4;i++) {
         auto &p=actors[i];
         auto &pack=p.pack;
@@ -90,6 +108,10 @@ bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended,unsigned sl
     }
     unsigned flags=extended?r.u8():0;
     s.ground.count=flags&127;
+    if (s.ground.count==127) {
+        s.ground.count=r.u8();
+        if (s.ground.count<127) return false;
+    }
     s.ground.waiting=0;
     if (s.ground.count>GroundSlots || (extended && !mask && !flags)) return false;
     for (unsigned i=0;i<s.ground.count;i++) {
@@ -97,6 +119,9 @@ bool readInventory(Read &r,State &s,Actor (&actors)[4],bool extended,unsigned sl
         if (!getStack(r,d.stack)) return false;
         d.x=int16_t(r.u16()); d.y=int16_t(r.u16());
         d.depth=r.u8(); d.offset=r.u8(); d.seed=r.u16(); d.age=r.u16();
+        d.resting=(d.age&0x8000)!=0;
+        d.age&=0x7fff;
+        if(d.resting && d.age<10) return false;
         d.initDuration();
         if (!validLayer(d.depth) || d.age>=d.lifetime() || d.seed>=65520 ||
             d.x < -32000 || d.x>32000 || d.y < -32000 || d.y>32000) return false;

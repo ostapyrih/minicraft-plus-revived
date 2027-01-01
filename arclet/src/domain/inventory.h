@@ -29,12 +29,13 @@ struct GroundItem {
     uint16_t seed=0,age=0;
     uint8_t depth=0,offset=0;
     uint8_t duration=0;
+    bool resting=false; // x/y and offset hold the final pose after the last bounce.
     void initDuration();
     unsigned lifetime() const { return 600+duration; }
 };
 struct DropPose { int x,y,z; };
 DropPose dropPose(const GroundItem &);
-constexpr unsigned GroundSlots=64;
+constexpr unsigned GroundSlots=192;
 // Keep automatic loot at its source until a live entity slot is free.
 // Only fresh (unworn) products enter this queue.
 struct PendingDrop {

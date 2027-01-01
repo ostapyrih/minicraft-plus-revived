@@ -12,6 +12,7 @@ struct Actor {
     uint8_t depth = 0, hp = 10, steps = 0, hunger = 10, stamina = 10;
     uint16_t items[ITEM_COUNT]{}, wear[ITEM_COUNT]{};
     Pack pack{};
+    Effects effects{};
     HomeTile home{};
     Armor armor{};
     Archery archery{};

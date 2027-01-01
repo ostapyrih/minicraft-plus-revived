@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/construction.h"
 #include "domain/level_random.h"
 namespace play {
 namespace {
@@ -35,7 +36,8 @@ void GroundItem::initDuration() {
     duration=rng.bound(70);
 }
 
-static DropPose trajectory(const GroundItem &d, DropPose *previous) {
+static DropPose trajectory(const GroundItem &d, DropPose *previous,bool *settled=nullptr) {
+    if (d.resting) return {d.x*16+(d.offset&15),d.y*16+(d.offset>>4),0};
     LevelRandom rng(d.seed);
     double u,v;
     double scale=polarScale(polarPair(rng,u,v));
@@ -46,7 +48,11 @@ static DropPose trajectory(const GroundItem &d, DropPose *previous) {
         x+=vx; y+=vy; z+=vz;
         if (z<0) {
             z=0; vz*=-0.5; vx*=0.6; vy*=0.6;
-            if (x+vx==x && y+vy==y && vz<0.15) {
+            // After a subpixel bounce every remaining step is damped by 0.6.
+            // Bound the entire geometric tail, with margin for rounding. No
+            // later projected pixel or vertical frame can change once settled.
+            if (vz<0.15 && int(x+vx*2.51)==int(x) && int(y+vy*2.51)==int(y)) {
+                if(settled) *settled=true;
                 if (previous && i+1<d.age) *previous={int(x)-1024,int(y)-1024,0};
                 break;
             }
@@ -121,6 +127,40 @@ bool Ground::queue(Item item,unsigned amount,int x,int y,int depth) {
     return true;
 }
 
+// Java ItemEntity is nonsolid. Furniture overrides Entity.blocks, so only
+// newly entered furniture bounds stop a throw. Mobs never stop an item.
+static bool furniture(Tile t,int &rx,int &ry) {
+    rx=3; ry=2;
+    if (bedTile(t)) return true;
+    switch(t) {
+    case chesttile: ry=3; return true;
+    case loomstation: case enchanterstation: rx=7; return true;
+    case dyevatstation: rx=ry=0; return true;
+    case workbench: case furnacestation: case ovenstation: case anvilstation:
+    case woodlamp: case ironlamp: case goldlamp: case tnttile: return true;
+    default: return false;
+    }
+}
+static bool blocked(Game &g,int depth,int x,int y,int dx,int dy) {
+    int nx=x+dx,ny=y+dy;
+    for(int ty=(ny-2)>>4;ty<=((ny+2)>>4);++ty)
+        for(int tx=(nx-2)>>4;tx<=((nx+2)>>4);++tx) {
+            Tile t=g.tile(tx,ty,depth);
+            int rx,ry;
+            if (!furniture(t,rx,ry)) {
+                if ((tx<((x-2)>>4) || tx>((x+2)>>4) || ty<((y-2)>>4) || ty>((y+2)>>4)) &&
+                    !pass(t,false)) return true;
+                continue;
+            }
+            auto touches=[&](int a,int b) {
+                int px=a-(tx*16+8),py=b-(ty*16+8);
+                return px>=-rx-2 && px<=rx+2 && py>=-ry-2 && py<=ry+2;
+            };
+            if (!touches(x,y) && touches(nx,ny)) return true;
+        }
+    return false;
+}
+
 void tickDrops(Game &g,unsigned floors) {
     auto &ground=g.s.ground;
     unsigned keep=0;
@@ -130,17 +170,18 @@ void tickDrops(Game &g,unsigned floors) {
             if (++d.age>=d.lifetime()) continue;
             // The free trajectory plus an integer translation retains Java's
             // fractional velocity after an axis has been stopped by a tile.
+            if (d.resting) {
+                if(d.stack.qty) ground.entries[keep++]=d;
+                continue;
+            }
             DropPose prev{};
-            auto pos=trajectory(d,&prev);
+            bool settled=false;
+            auto pos=trajectory(d,&prev,&settled);
             auto move=[&](int from,int to,int across,bool horizontal) {
                 int step=to>from?1:-1;
                 while (from!=to) {
-                    int edge=from+step*2;
-                    if ((edge>>4)!=((edge+step)>>4)) {
-                        int t=(edge+step)>>4;
-                        for(int k=(across-2)>>4;k<=((across+2)>>4);k++)
-                            if (!pass(g.tile(horizontal?t:k,horizontal?k:t,d.depth),false)) return from;
-                    }
+                    if (blocked(g,d.depth,horizontal?from:across,horizontal?across:from,
+                                horizontal?step:0,horizontal?0:step)) break;
                     from+=step;
                 }
                 return from;
@@ -152,6 +193,11 @@ void tickDrops(Game &g,unsigned floors) {
                 d.x=x>>4; d.y=y>>4;
                 d.offset=(x&15)|((y&15)<<4);
                 pos.x=nx; pos.y=ny;
+            }
+            if(settled) {
+                d.x=nx>>4; d.y=ny>>4;
+                d.offset=(nx&15)|((ny&15)<<4);
+                d.resting=true;
             }
             if (d.age>30) {
                 for (unsigned j=0;j<4 && d.stack.qty;j++) {

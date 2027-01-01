@@ -65,6 +65,7 @@ void advanceVitals(uint32_t turn, uint8_t &stamina, uint8_t &hunger, uint8_t &hp
 
 void Game::tick() {
     ++s.turn;
+    s.effects.advance(s.hp);
     unsigned floors = 1u << s.depth;
     for (auto &peer : peers) if (peer.depth) floors |= 1u << *peer.depth;
     if (s.ground.count || s.ground.waiting) tickDrops(*this,floors);
@@ -76,6 +77,7 @@ void Game::tick() {
     dirty = true;
     expireRestAtDawn(*this);
     advanceVitals(s.turn, s.stamina, s.hunger, s.hp, s.hearts);
+    tickCharges(*this,floors);
     tickPlots(*this);
     // Existing combat integrators consume four simulation ticks per call.
     if (s.turn % 4) return;

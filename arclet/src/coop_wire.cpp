@@ -532,8 +532,8 @@ bool Subscriber::recv(const uint8_t *p, int n, TileWindow *window, unsigned seat
         return false;
     for (int i = 0; i < sz; i++)
         bytes[off + i] = p[9 + i];
-    mask |= 1u << pg;
-    if (mask != (1u << ((total + CHUNK - 1) / CHUNK)) - 1u)
+    mask |= uint64_t(1) << pg;
+    if (mask != (uint64_t(1) << ((total + CHUNK - 1) / CHUNK)) - 1u)
         return false;
     if (!acceptFrame(bytes,total,rev,view,window,seat,earned)) {
         mask = 0;

@@ -186,11 +186,106 @@ bool Game::make(unsigned i) {
     return true;
 }
 
+namespace {
+constexpr Item potions[]={Ispeedpotion,Ilightpotion,Iswimpotion,Ienergypotion,Iregenpotion,Ilavapotion,Ihastepotion};
+constexpr uint16_t durations[]={4200,6000,4800,8400,1800,7200,4800};
+bool clothing(Item id) {
+    switch(id) {
+    case Iregclothes: case Iredclothes: case Iblueclothes: case Igreenclothes:
+    case Iyellowclothes: case Iblackclothes: case Iorangeclothes: case Ipurpleclothes: case Icyanclothes:
+        return true;
+    default: return false;
+    }
+}
+int timed(Item id) {
+    for(int k=0;k<Effects::Count;++k) if(potions[k]==id) return k;
+    return -1;
+}
+}
+bool Effects::active() const {
+    for(auto time:ticks) if(time) return true;
+    return shirt!=Iregclothes || regenTick;
+}
+bool Effects::valid() const {
+    for(int k=0;k<Count;++k) if(ticks[k]>durations[k]) return false;
+    return clothing(shirt) && regenTick<=60;
+}
+unsigned Effects::remaining(Item item) const {
+    int k=timed(item);
+    return k<0?0:ticks[k];
+}
+void Effects::advance(uint8_t &hp) {
+    for(auto &time:ticks) if(time) --time;
+    if(ticks[Regen] && ++regenTick>60) {
+        regenTick=0;
+        if(hp && hp<10) ++hp;
+    }
+}
+static bool usePersonal(Game &g, Item item) {
+    auto &s=g.s;
+    auto &fx=s.effects;
+    int k=timed(item);
+    bool clothes=clothing(item);
+    if (clothes && item==fx.shirt) return false;
+    if (!rewardRoom(s,1)) return false;
+    if (item==Iescapepotion) {
+        if (s.depth==Surface) return false;
+        int layer=s.depth==Sky?Surface:s.depth>=Dungeon?GemCave:s.depth-1;
+        int x=s.x,y=s.y;
+        if (!pass(g.tile(x,y,layer),s.items[Iboat])) {
+            bool found=false;
+            for(int r=1;r<=16 && !found;++r)
+                for(int j=-r;j<=r && !found;++j) for(int i=-r;i<=r;++i) {
+                    if(i!=r && i!=-r && j!=r && j!=-r) continue;
+                    if(x+i < -32000 || x+i>32000 || y+j < -32000 || y+j>32000) continue;
+                    if(pass(g.tile(x+i,y+j,layer),s.items[Iboat])) {x+=i;y+=j;found=true;break;}
+                }
+            if(!found)return false;
+        }
+        s.depth=layer; s.x=x; s.y=y; s.damage=0;
+        s.fishingLine={}; s.pixelX=s.pixelY=0;
+    } else if (item==Ihealthpotion) {
+        unsigned hp=s.hp+5,limit=healthCeiling(s.hearts);
+        s.hp=hp>limit?limit:hp;
+    } else if (k>=0) fx.ticks[k]=durations[k];
+    else if (!clothes) return false;
+    give(s,clothes?fx.shirt:Iglassbottle,1);
+    if(clothes) fx.shirt=item;
+    --s.items[item];
+    s.pack.sync(s.items,s.wear);
+    g.dirty=true; g.notice=Notice::Used;
+    return true;
+}
+
 bool Game::useItem(Item item) {
     if (itemLamp(item)!=Lamp::None)return equipLamp(*this,itemLamp(item));
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
+    if (item==Iwateringcan) return waterGround(*this,s.x+s.dx,s.y+s.dy);
+    if (item==Itnt) return plantCharge(*this,s.x+s.dx,s.y+s.dy);
+    if (dyeInFront(*this,item)) return true;
+    if (clothing(item) || timed(item)>=0 || item==Ihealthpotion || item==Iescapepotion)
+        return usePersonal(*this,item);
+    if (item==Itotemofair) {
+        if (s.depth!=Sky || s.wizard.phase==WizardPhase::Active) return false;
+        int x=s.x+(s.pixelX>=0), y=s.y+(s.pixelY>=0);
+        if (x>32000 || y>32000) return false;
+        int st=s.stamina;
+        if(!rules::payStamina(st,2,s.effects.ticks[Effects::Energy]))return false;
+        bool defeated=s.wizard.defeated();
+        s.wizard=Wizard{};
+        enterSky(*this);
+        s.wizard.beatenBefore=defeated;
+        s.wizard.x=x;
+        s.wizard.y=y;
+        s.stamina=st; --s.items[item]; dirty=true;
+        return true;
+    }
     auto tool=gear(item).t;
+    if (tool==rules::Shovel || tool==rules::Shears || tool==rules::Axe || tool==rules::Pickaxe) {
+        int x=s.x+s.dx,y=s.y+s.dy;
+        if(!mob(x,y) && dismantle(*this,item,x,y,tile(x,y,s.depth))) return true;
+    }
     if (buildingItem(item)) return useConstruction(*this,item);
     if (tool==rules::Axe) {
         Tile facing=tile(s.x+s.dx,s.y+s.dy,s.depth);
@@ -220,17 +315,17 @@ bool Game::useItem(Item item) {
         dirty = true;
         return true;
     }
-    unsigned rank=item==Ileatherarmor?1:item==Iironarmor?3:item==Igoldarmor?4:item==Igemarmor?5:0;
+    unsigned rank=item==Ileatherarmor?1:item==Isnakearmor?2:item==Iironarmor?3:item==Igoldarmor?4:item==Igemarmor?5:0;
     if(rank){
         int count=s.items[item],st=s.stamina;
-        if(!equipArmor(s.armor,count,st,rank,false,false))return false;
+        if(!equipArmor(s.armor,count,st,rank,false,s.effects.ticks[Effects::Energy]))return false;
         s.items[item]=count;s.stamina=st;notice=Notice::Used;dirty = true;return true;
     }
     if (item == Iacorn) return plantSapling(*this, s.x+s.dx, s.y+s.dy);
     if(tool==rules::Hoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
-        if (!rules::eat(count, h, st, feed, false, false))
+        if (!rules::eat(count, h, st, feed, false, s.effects.ticks[Effects::Energy]))
             return false;
         s.hunger = h;
         s.stamina = st;
@@ -241,6 +336,7 @@ bool Game::useItem(Item item) {
     } else {
         Tile t = item == Ichest       ? chesttile
                  : item == Iworkbench ? workbench
+                 : bedTile(itemTile(item)) ? itemTile(item)
                  : item == Iwhitebed ? whitebedtile
                  : item == Ienchanter ? enchanterstation
                  : item == Idyevat ? dyevatstation
