@@ -62,9 +62,9 @@ def run(root):
     def check(txt):
         m,ps=actors(primary.read_bytes());print(txt,m,[(p[0][0:2],p[0][-1],p[1][0],p[1][9]) for p in ps],flush=True);return m,ps
     assert all(not any(items) for _,items in actors(primary.read_bytes())[1])
-    phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+[(f,'RIGHT') for f in (351,355,359,363,367,371,375,379)]+leave(567)),
-        ('friend','color',guest(35,59)+[(98,'DOWN'),(101,'DOWN'),(104,'DOWN')]+[(t,'A') for t in (117,133,149,165,181,197)]+
-            [(t,'DOWN') for t in (218,223,228,233,238,243,248,253)]+[(300,'B'),(460,'A'),(466,'B')]+leave(525))],604)
+    phase(root,1,[('owner','mono',host(76)+[(235,'RIGHT'),(238,'RIGHT'),(241,'RIGHT'),(244,'RIGHT'),(247,'RIGHT'),(250,'RIGHT')]+[(f,'A') for f in (253,265,277,289,301,313,325)]+[(f,'RIGHT') for f in (363,367,371,375,379,385,390,395,400,405)]+leave(567)),
+        ('friend','color',guest(35,59)+[(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),(107,'DOWN'),(110,'DOWN')]+[(t,'A') for t in (117,133,149,165,181,197)]+
+            [(t,'DOWN') for t in (228,233,238,243,248,253)]+[(300,'B'),(460,'A'),(466,'B')]+leave(525))],604)
     m,earned=check('both left');saved=primary.read_bytes()
     assert earned[0][1][0]>=1 and earned[1][1][9]==2 and earned[0][1][9]==0
     assert not slot(root/'friend').exists()

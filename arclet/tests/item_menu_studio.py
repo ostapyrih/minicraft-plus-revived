@@ -60,6 +60,7 @@ for display in ('mono','color'):
                         '--saves',root/'stack','--out',root/'stack'],check=True,stdout=subprocess.DEVNULL)
         same,older=floor()
         assert launch==same and age<older<=30,(age,older)
-        after,_=run('planted','RIGHT DOWN A A')
+        # Close the last three pixels so the Java 12-pixel ray lands ahead.
+        after,_=run('planted','RIGHT DOWN A DOWN A')
         assert after[3]+1==stock[3] and after[:3]+after[4:]==stock[:3]+stock[4:]
         print(display,'PASS sorted plank recipe, occupied stacks, search, equip, return, plant, drop one/stack/held and cold floor resume')

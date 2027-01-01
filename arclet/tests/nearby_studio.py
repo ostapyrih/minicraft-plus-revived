@@ -82,12 +82,18 @@ def run(root):
                 if not i:subprocess.run([fixture,saves/(b'map_a'.hex()+'.named')],check=True)
                 actions.extend([(110,'A'),(122,'RIGHT' if i else 'LEFT'),(177 if i else 147,'A')])
             elif i==1:
-                actions.extend([(98,'DOWN'),(101,'DOWN'),(104,'DOWN'),*[(t,'A') for t in (117,133,149,165,181,197)],*[(t,'DOWN') for t in (218,223,228,233,238,243)],(280,'B'),(535,'A'),(542,'B')])
+                # Approach within the 12-pixel use ray. Cross the entire pickup
+                # area after the delay, then return to the original sub-tile position.
+                actions.extend((t,'DOWN') for t in (98,101,104,107,110))
+                actions.extend((t,'A') for t in (117,133,149,165,181,197))
+                actions.extend((t,'DOWN') for t in range(225,316,15))
+                actions.extend((t,'UP') for t in (335,355,375))
+                actions.extend([(540,'B'),(735,'A'),(760,'B')])
             elif i>=2:actions.append((108,'RIGHT' if i==2 else 'LEFT'))
             else:actions.append((104,'UP'))
             write_input(d/'pad',actions);output=(d/'sim.log').open('w')
-            procs.append((subprocess.Popen([sim,'--realtime','--frames','265' if any((a.lamp,a.chest,a.terrain,a.slime,a.potato,a.skeleton,a.fishing,a.bow,a.beds,a.paged)) else '630','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
-        for proc,_ in procs:assert proc.wait(40)==0
+            procs.append((subprocess.Popen([sim,'--realtime','--frames','265' if any((a.lamp,a.chest,a.terrain,a.slime,a.potato,a.skeleton,a.fishing,a.bow,a.beds,a.paged)) else '860','--display',('mono','color')[i%2],'--input',d/'pad','--saves',saves,'--snap','68,94,185,248' if a.lamp else '68,94,248,635,730,755','--out',out],stdout=output,stderr=subprocess.STDOUT),output))
+        for proc,_ in procs:assert proc.wait(58)==0
     finally:
         for proc,f in procs:
             if proc.poll() is None:proc.kill();proc.wait()

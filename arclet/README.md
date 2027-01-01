@@ -365,3 +365,9 @@ floor-entity system are not represented by the two sapling decision pairs.
   fresh-world four-player command stream in the official Studio server host
   and compares the entire authority image with native execution.
 * `python arclet/tests/sapling_save_upgrade.py V24_SIM V25_SIM NEW_SIM` cold-opens genuine older saves on both profiles; the next input must match the old simulator byte-for-byte, including village loot.
+
+### Aiming and animal movement
+
+Move close to the target and face it. The tile interaction point is 12 world pixels forward from two pixels above the player centre. Melee uses the Java directional box out to 20 pixels. Tap A once per swing. The inventory and crafting controls are under B with the default binding. Walk through the actual dropped items after the half-second pickup delay.
+
+Pigs, cows and sheep take pixel steps on alternate active ticks. Active positions and stride survive a save or a room update. The high bit of a passive mob clock adds two motion bytes after the slime entries. Use matching builds for multiplayer. Earlier saves without the flag load at tile centres.

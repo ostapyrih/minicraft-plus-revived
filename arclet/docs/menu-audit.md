@@ -57,3 +57,9 @@ SDK 0.2.11 built a 578,044-byte package and a 133,771-byte server module. The fi
 On OS 0.2.30 in ESP32-S3 QEMU, Mono drew the first frame on launch and relaunch, opened a world both times and exited twice with code 0. Peak internal allocation was 9,520 bytes. The two stack readings were 3,828 and 4,180 bytes free. No physical board was used.
 
 Inspected the world with a colored bed, wool, flowers, door, TNT, dyed sheep, clothing and a Speed timer, the inventory and the first two Antidious pages on both Studio profiles. The Mono patterns distinguish all wool, dye, clothing, bed and potion variants. Color uses 34 shared dynamic palette slots and selects the nearest displayed color once those slots fill. Test packed source pixels separately from the on-screen palette. See ACCEPTANCE.md for remaining gaps.
+
+### Camera and game controls on Mono
+
+A scrolling 128x64 viewport spans up to 17x8 cells plus neighbouring tree samples. The previous 16x8 terrain cache evicted visible columns and tree species were cleared at every tile crossing. The 20x10 terrain cache and rolling species window retain overlapping cells. In two instrumented Studio builds of the classic map, 12 cycles of six frames Down and six Up (144 gameplay frames after warm-up) reduced terrain cache misses from 403 to 38 and species evaluations from 72 to 0. These are counts, not timing measurements on physical hardware.
+
+The 585,328-byte SDK 0.2.11 package launched twice in Mono ESP32-S3 QEMU, drew both first frames and exited with code 0. Peak internal allocation was 9,520 bytes and the two free stack readings were 3,668 and 4,212 bytes. Inspected approach, swing and harvested tree on both Studio panels. Measure slow frames during traversal, chunk writes and autosave on a physical Mono before closing the stutter report.
