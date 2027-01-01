@@ -119,7 +119,7 @@ Tile Cache::readWorld(uint64_t seed,unsigned generator,int x,int y,int d) {
         cachedSeed=seed; cachedGenerator=generator;
         hasSeed=true;
     }
-    Cell &c = cells[(uint32_t(x) & 15) + 16 * (uint32_t(y) & 7)];
+    Cell &c = cells[ux%20 + 20*(uy%10)];
     const uint8_t tx=uint8_t(ux>>4),ty=uint8_t(uy>>3);
     if (!cacheable || c.t==TILE_COUNT || c.x!=tx || c.y!=ty) {
         Tile value=TILE_COUNT;

@@ -24,12 +24,13 @@ Tile natural(uint32_t seed, int x, int y, int depth);
 bool pass(Tile t, bool boat);
 struct Cache {
     struct Cell {
-        // The array index already holds the low 4 X and 3 Y bits.
+        // A viewport and its tree-neighbour border fit without aliasing.
+        // Within each 16x8 tag block the modulo index is unique.
         // The remaining high bits and layer are common to one cache page.
         uint8_t x,y;
         Tile t;
     };
-    Cell cells[16 * 8]{};
+    Cell cells[20 * 10]{};
     unsigned page=0;
     uint64_t cachedSeed=0;
     unsigned cachedGenerator=0;
