@@ -58,5 +58,23 @@ int main() {
     for (int i = 0; i < 3; ++i) assert(g.walk(1,0));
     assert(!g.walk(1,0) && g.s.pixelX == 3);
     assert(g.walk(0,1) && g.walk(1,0));
+    auto &animal=room.g.s.mobs[0];
+    animal={-1,2,Surface,Sheep,8};
+    animal.kindClock=9; animal.slimeHeading=0x78; animal.slimeWander=0x58;
+    size=encode(room,bytes,MAX_IMAGE);
+    assert(size>0 && decode(bytes,size,view));
+    const auto &loaded=view.state.mobs[0];
+    assert(loaded.offsetX()==-8 && loaded.offsetY()==7 && loaded.gait()==0x58 && loaded.kindClock==9);
+    assert(!decode(bytes,size-1,view));
+    g.start(256);
+    for(int x=-1;x<=2;++x)assert(set(g.s,x,0,0,grass));
+    auto &cow=g.s.mobs[0];
+    cow={1,0,Surface,Cow,10};
+    cow.slimeHeading=5;
+    for(int i=0;i<12;++i)assert(g.walk(1,0));
+    assert(!g.walk(1,0));
+    assert(g.action() && cow.hp<10 && cow.x==1 && cow.offsetX()==5);
+    for(int i=0;i<6;++i)g.tick();
+    assert(!cow.kx && cow.hurtTime==4 && cow.x==1 && cow.offsetX()==5);
     puts("PASS walk offsets, truncation, revision, seats, negative coordinates and corner collision");
 }

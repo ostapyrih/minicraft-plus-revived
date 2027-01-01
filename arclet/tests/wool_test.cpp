@@ -12,11 +12,15 @@ int main() {
     g.s.mobs[0] = {0, 1, 0, Sheep, 8};
     for (int i = 0; i < 2; i++)
         s.players[i].items[Ishears] = 1;
+    // From tile centre the 12-pixel interaction box ends three pixels short.
     assert(s.cmd(0, 1, Place, Ishears));
-    assert(s.cmd(1, 1, Place, Ishears));
+    assert(g.s.mobs[0].kind==Sheep && !s.players[0].wear[Ishears]);
+    for(int i=0;i<2;++i)assert(s.cmd(i,i?1:2,Down,3));
+    assert(s.cmd(0, 3, Place, Ishears));
+    assert(s.cmd(1, 2, Place, Ishears));
     assert(g.s.mobs[0].kind == ClippedSheep && s.players[0].items[Iwhitewool] >= 1 &&
            !s.players[1].items[Iwhitewool]);
-    assert(s.players[0].wear[Ishears] == 1 && !s.players[1].wear[Ishears] && !s.cmd(0, 1, Place, Ishears));
+    assert(s.players[0].wear[Ishears] == 1 && !s.players[1].wear[Ishears] && !s.cmd(0, 3, Place, Ishears));
     uint8_t b[MAX_IMAGE];
     View v;
     int n = encode(s, b, MAX_IMAGE);

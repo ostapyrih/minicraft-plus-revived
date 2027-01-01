@@ -23,6 +23,7 @@ int Screen::count() const {
 
 void Screen::page(int n) {
     mode = n;
+    swingTicks=0;
     selection = 0;
     if (n==Worlds) { firstShown=-1; refreshWorlds(); }
 }

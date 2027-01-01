@@ -476,17 +476,24 @@ void Screen::draw() {
         static uint64_t previousSeed;
         static int previousX,previousY;
         const auto seed=s.fullSeed();
-        if (previousSeed!=seed || previousX!=s.x || previousY!=s.y) {
+        // A rolling cache keeps overlap when the camera crosses a tile.
+        // Invalidate only the newly exposed rows and columns.
+        const int shiftX=s.x-previousX, shiftY=s.y-previousY;
+        if (previousSeed!=seed || shiftX<=-20 || shiftX>=20 || shiftY<=-12 || shiftY>=12)
             __builtin_memset(species,0,sizeof species);
-            previousSeed=seed; previousX=s.x; previousY=s.y;
+        else if(shiftX || shiftY) {
+            for(int j=0;j<12;++j) for(int i=0;i<20;++i) {
+                if(unsigned(i+shiftX)<20 && unsigned(j+shiftY)<12) continue;
+                species[(s.y+j+32772)%12][(s.x+i+32780)%20]=0;
+            }
         }
-        // The last LevelGen noise reset during Java world creation is Gem.
+        previousSeed=seed; previousX=s.x; previousY=s.y;
         const auto noiseSeed=initial::layerSeed(seed,-3);
         auto kindAt=[&](int col,int row) {
             int x=s.x+col-cx+64,y=s.y+row-cy+64;
             if (unsigned(row+2)>=12 || unsigned(col+2)>=20)
                 return world::treeType(noiseSeed,x,y);
-            auto &cached=species[row+2][col+2];
+            auto &cached=species[(s.y+row+2+32772)%12][(s.x+col+2+32780)%20];
             if (!cached) cached=1+world::treeType(noiseSeed,x,y);
             return unsigned(cached-1);
         };
@@ -579,7 +586,13 @@ void Screen::draw() {
         }
         for (auto &m : s.mobs) {
             if (m.hp && m.depth == s.depth) {
-                int x = (m.x - s.x + cx) * cell - ox, y = (m.y - s.y + cy) * cell - oy;
+                int x = (m.x - s.x + cx) * cell - ox + ((m.offsetX()*cell)>>4);
+                int y = (m.y - s.y + cy) * cell - oy + ((m.offsetY()*cell)>>4);
+                unsigned dir=m.gait()>>4, phase=(m.gait()>>3)&1;
+                // Direction.getDirection gives vertical movement priority on diagonals.
+                bool horizontal=dir==3 || dir==5;
+                unsigned pose=horizontal ? 2+phase : unsigned((dir && dir<3) || dir==4);
+                unsigned mirror=(dir==3 || (!horizontal && phase)) ? ARC_FLIP_X : 0;
                 if (x > -cell && x < W && y > -cell && y < rows * cell) {
                     arc::draw(mono ? (m.kind == 0   ? art::pig
                                       : m.kind == 1 ? art::zombie
@@ -589,7 +602,7 @@ void Screen::draw() {
                                       : m.kind == 1 ? colorart::zombie
                                       : m.kind == Creeper ? colorart::creeper : m.kind == 6 ? colorart::skeleton : m.kind >= 4 ? colorart::sheep : m.kind == 3 ? colorart::cow
                                                     : colorart::slime),
-                              m.kind==Creeper ? (m.kindClock ? (m.kindClock/4)%2 : 0) : m.kind==5 ? 4 : isLeaping(m) ? 1 : 0, x, y);
+                              m.kind==Creeper ? (m.kindClock ? (m.kindClock/4)%2 : 0) : m.passive() ? (m.kind==ClippedSheep ? 4 : 0)+pose : isLeaping(m) ? 1 : 0, x, y, mirror);
                     if (m.kind==4 && m.kindClock) fabric(fleece(m),x,y,m.kindClock);
                 }
             }
@@ -650,6 +663,7 @@ void Screen::draw() {
         unsigned flip = (s.dx < 0 || (!s.dx && ((s.steps >> 3) & 1))) ? ARC_FLIP_X : 0;
         playerSprite(skin,fr,cx*cell,cy*cell,flip);
         if(s.effects.shirt!=Iregclothes) fabric(s.effects.shirt,cx*cell,cy*cell,unsigned(s.effects.shirt));
+        if (swingTicks && s.turn-swingStart<swingTicks) swingDraw(cx*cell,cy*cell);
         if (s.ground.count) groundDraw(cx,cy,ox,oy);
         if(dark)for(int y=top;y<bottom;y++)for(int x=left;x<right;x++)if(!light.sees(x-left,y-top))
             for(int j=1;j<cell;j+=3)arc::line(x*cell-ox,y*cell+j-oy,(x+1)*cell-1-ox,y*cell+j-oy,0);
@@ -676,7 +690,7 @@ void Screen::draw() {
             for(auto ix:network.remoteView().map)if(ix<4){++total;if(s.bedVotes&(1u<<ix))++ready;}
             auto ix=network.remoteView().map[network.link.slot];bool me=ix<4 && (s.bedVotes&(1u<<ix));
             snprintf(hud,sizeof hud,me?"Bed %u/%u A:cancel":"Bed %u/%u: use bed",ready,total);
-        } else if(bedTile(game.tile(s.x+s.dx,s.y+s.dy,s.depth))){
+        } else if(bedTile(game.tile(s.targetX(),s.targetY(),s.depth))){
             const auto time=dayAt(s.turn);auto allow=bedPermission(false,time.ticks,time.pastFirst);
             if(allow.allowed) snprintf(hud,sizeof hud,"Bed: A to sleep");
             else snprintf(hud,sizeof hud,"Bed: wait %u turns",unsigned((allow.remainingSeconds+2)/3));

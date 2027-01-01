@@ -32,9 +32,11 @@ void cmd(unsigned seat, Action op, int arg = 0) {
     printf("%u %u %u %d\n", seat, seq, op, arg);
 }
 void step(int d) {
-    if (g.mob(g.s.x + dx[d], g.s.y + dy[d]) && g.s.dx == dx[d] && g.s.dy == dy[d])
+    if (g.mob(g.s.x + dx[d], g.s.y + dy[d]) && g.s.dx == dx[d] && g.s.dy == dy[d]) {
         cmd(0, Use);
-    else
+        // Pixel movement and hurt immunity both need real server ticks.
+        advance(2);
+    } else
         cmd(0, Action(Left + d));
 }
 // Search only reachable ground through the normal map API. No item, RNG, or position injection.

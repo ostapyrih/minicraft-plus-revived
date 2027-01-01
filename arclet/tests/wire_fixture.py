@@ -2,9 +2,14 @@
 def check_plain_tail(b,pos,slimes,slots=None):
     assert b[pos:pos+6]==bytes(6) # no wizard, farm or knight in this route
     pos+=6
-    assert max(b[pos:pos+16])<=83;pos+=16
+    clocks=b[pos:pos+16];pos+=16
+    assert all(c<=83 or 128<=c<=143 for c in clocks)
     for _ in range(slimes):
         heading,wander=b[pos:pos+2];assert heading<=8 and wander<=60;pos+=2
+    for c in clocks:
+        if c&128:
+            offsets,gait=b[pos:pos+2];pos+=2
+            assert (offsets or gait) and gait>>4<=8
     for i in range(6): # two world-owned hostile shots, then four player kits
         equipped,life=b[pos:pos+2];pos+=2
         assert equipped<=(0 if i<2 else 5) and life<=24

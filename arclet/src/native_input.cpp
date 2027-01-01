@@ -144,7 +144,14 @@ void Screen::input() {
         }
         if (arc::pressed((preferences&16)?ARC_BTN_B:ARC_BTN_A)) {
             hint = nullptr;
+            swingStart=game.s.turn;
+            swingX=game.s.dx; swingY=game.s.dy;
+            swingTicks=5;
+            swingItem=equipped;
             if (equipped!=ITEM_COUNT && game.s.items[equipped]) {
+                auto tool=gear(equipped).t;
+                if(tool!=rules::Sword && tool!=rules::Claymore && tool!=rules::Axe && tool!=rules::Pickaxe)
+                    swingTicks=10;
                 if (equipped==Ibook || equipped==Iantidious) {
                     book=equipped==Ibook ? 4 : 5;
                     page(Book);

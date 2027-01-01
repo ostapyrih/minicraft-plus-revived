@@ -173,7 +173,7 @@ bool useConstruction(Game &g, Item i) {
     auto &s = g.s;
     if (i >= ITEM_COUNT || !s.items[i] || s.depth == KnightHall)
         return false;
-    int x = s.x + s.dx, y = s.y + s.dy;
+    int x = s.targetX(), y = s.targetY();
     if (x < -32000 || x > 32000 || y < -32000 || y > 32000 || constructionOccupied(g, x, y))
         return false;
     Tile t = g.tile(x, y, s.depth);

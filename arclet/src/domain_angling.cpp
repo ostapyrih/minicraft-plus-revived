@@ -78,7 +78,7 @@ bool useFishingRod(Game &g, Item item) {
     if (level > 3 || !s.items[item] || s.fishingLine.active)
         return false;
     unsigned casts = s.wear[item];
-    if (!fishing::cast(s.fishingLine, casts, level, g.tile(s.x + s.dx, s.y + s.dy, s.depth) == water,
+    if (!fishing::cast(s.fishingLine, casts, level, g.tile(s.targetX(), s.targetY(), s.depth) == water,
                        g.tile(s.x, s.y, s.depth) == water)) {
         g.notice = Notice::NeedShore;
         return false;
@@ -101,7 +101,7 @@ void tickFishing(Game &g) {
     auto &line = s.fishingLine;
     if (!line.active)
         return;
-    if (g.tile(s.x + s.dx, s.y + s.dy, s.depth) != water || g.tile(s.x, s.y, s.depth) == water) {
+    if (g.tile(s.targetX(), s.targetY(), s.depth) != water || g.tile(s.x, s.y, s.depth) == water) {
         line = {};
         return; // A moved shore or teleport cannot award a catch on dry ground.
     }

@@ -21,7 +21,10 @@ int main(int argc,char **argv) {
         assert(v.pack.sync(v.items,v.wear));
     };
     v.mobs[0]={0,1,0,Sheep,8};
+    assert(g.walk(0,1) && g.walk(0,1) && g.walk(0,1));
     use(Ireddye);
+    assert(g.walk(0,-1) && g.walk(0,-1) && g.walk(0,-1));
+    v.dy=1;
     assert(fleece(v.mobs[0])==Iredwool);
     v.mobs[0].x=-3;
     use(Ipurpleclothes);

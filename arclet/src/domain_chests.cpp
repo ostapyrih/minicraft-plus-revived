@@ -26,7 +26,7 @@ bool validChests(const State &s) {
     return true;
 }
 Chest *facingChest(State &s) {
-    int edit = findEdit(s, s.x + s.dx, s.y + s.dy, s.depth);
+    int edit = findEdit(s, s.targetX(), s.targetY(), s.depth);
     if (edit < 0 || s.edits[edit].tile != chesttile)
         return nullptr;
     for (auto &c : s.chests)

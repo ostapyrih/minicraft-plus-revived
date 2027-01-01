@@ -133,8 +133,15 @@ int encode(const Session &t, uint8_t *out, int limit) {
     writeWizard(w, s.wizard);
     writePlots(w,s);
     writeKnight(w,s.knight);
-    for(const auto&m:s.mobs) w.u8(m.kindClock);
+    // Passive clocks use at most four bits for wool dye. The high bit
+    // announces a motion pair without extending unrelated inventory records.
+    for(const auto &m:s.mobs)
+        w.u8(m.kindClock | (m.passive() && (m.slimeHeading || m.slimeWander) ? 128 : 0));
     for(const auto&m:s.mobs) if(m.kind==Slime){w.u8(m.slimeHeading);w.u8(m.slimeWander);}
+    for(const auto &m:s.mobs) if(m.passive() && (m.slimeHeading || m.slimeWander)) {
+        w.u8(m.slimeHeading);
+        w.u8(m.slimeWander);
+    }
     for(const auto&p:s.enemyShots) writeArchery(w,{0,p});
     for (const auto &a : t.players)
         writeArchery(w, a.archery);
@@ -296,6 +303,13 @@ static bool readBody(const uint8_t *p, int size, DecodeTarget v) {
     if (schema >= 16) {
         for(auto&m:s.mobs){m.kindClock=r.u8();if(schema<22 && m.kind!=Skeleton && m.kindClock)return false;}
         if(schema>=22)for(auto&m:s.mobs)if(m.kind==Slime){m.slimeHeading=r.u8();m.slimeWander=r.u8();}
+        for(auto &m:s.mobs) if(m.kindClock&128) {
+            if(schema<29 || !m.passive()) return false;
+            m.kindClock &= 127;
+            m.slimeHeading=r.u8();
+            m.slimeWander=r.u8();
+            if(!m.slimeHeading && !m.slimeWander)return false;
+        }
         for(auto&p:s.enemyShots){Archery a{};if(!readArchery(r,a)||a.equipped)return false;p=a.shot;}
     } else for(const auto&m:s.mobs)if(m.kind>5)return false;
     if (schema >= 15)

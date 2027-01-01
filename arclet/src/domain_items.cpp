@@ -261,8 +261,8 @@ bool Game::useItem(Item item) {
     if (itemLamp(item)!=Lamp::None)return equipLamp(*this,itemLamp(item));
     if (unsigned(item) >= ITEM_COUNT || !s.items[item])
         return false;
-    if (item==Iwateringcan) return waterGround(*this,s.x+s.dx,s.y+s.dy);
-    if (item==Itnt) return plantCharge(*this,s.x+s.dx,s.y+s.dy);
+    if (item==Iwateringcan) return waterGround(*this,s.targetX(),s.targetY());
+    if (item==Itnt) return plantCharge(*this,s.targetX(),s.targetY());
     if (dyeInFront(*this,item)) return true;
     if (clothing(item) || timed(item)>=0 || item==Ihealthpotion || item==Iescapepotion)
         return usePersonal(*this,item);
@@ -283,12 +283,12 @@ bool Game::useItem(Item item) {
     }
     auto tool=gear(item).t;
     if (tool==rules::Shovel || tool==rules::Shears || tool==rules::Axe || tool==rules::Pickaxe) {
-        int x=s.x+s.dx,y=s.y+s.dy;
+        int x=s.targetX(),y=s.targetY();
         if(!mob(x,y) && dismantle(*this,item,x,y,tile(x,y,s.depth))) return true;
     }
     if (buildingItem(item)) return useConstruction(*this,item);
     if (tool==rules::Axe) {
-        Tile facing=tile(s.x+s.dx,s.y+s.dy,s.depth);
+        Tile facing=tile(s.targetX(),s.targetY(),s.depth);
         if (facing==floorplank || facing==wallplank || facing==fence || facing==door || facing==opendoor)
             return useConstruction(*this,item);
     }
@@ -321,8 +321,8 @@ bool Game::useItem(Item item) {
         if(!equipArmor(s.armor,count,st,rank,false,s.effects.ticks[Effects::Energy]))return false;
         s.items[item]=count;s.stamina=st;notice=Notice::Used;dirty = true;return true;
     }
-    if (item == Iacorn) return plantSapling(*this, s.x+s.dx, s.y+s.dy);
-    if(tool==rules::Hoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.x+s.dx,s.y+s.dy);
+    if (item == Iacorn) return plantSapling(*this, s.targetX(), s.targetY());
+    if(tool==rules::Hoe || item==Iwheatseeds || item==Ipotato)return useFarmItem(*this,item,s.targetX(),s.targetY());
     if (int feed = nutrition(item)) {
         int count = s.items[item], h = s.hunger, st = s.stamina;
         if (!rules::eat(count, h, st, feed, false, s.effects.ticks[Effects::Energy]))
@@ -348,7 +348,7 @@ bool Game::useItem(Item item) {
                                       : TILE_COUNT;
         if (t == TILE_COUNT)
             return false;
-        int x = s.x + s.dx, y = s.y + s.dy;
+        int x = s.targetX(), y = s.targetY();
         Tile old = tile(x, y, s.depth);
         if (mob(x, y) || (old != grass && old != dirt && old != sand && old != asheddirt))
             return false;

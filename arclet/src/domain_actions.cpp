@@ -17,7 +17,8 @@ bool Game::walk(int dx, int dy) {
         if (x == s.x && y == s.y) return true;
         if (x < -32000 || x > 32000 || y < -32000 || y > 32000) return false;
         if (!traversable(x,y) && (s.depth == KnightHall || tile(x,y,s.depth) != hole)) return false;
-        return !mob(x,y) && !wizardAt(*this,x,y) && !knightAt(*this,x,y);
+        auto occupant=mob(x,y);
+        return (!occupant || occupant->passive()) && !wizardAt(*this,x,y) && !knightAt(*this,x,y);
     };
     bool moved = true;
     const int front = dx ? tileDelta(px + dx * 4) : tileDelta(py + dy * 3);
@@ -26,6 +27,10 @@ bool Game::walk(int dx, int dy) {
         for (int i = tileDelta(side - radius); i <= tileDelta(side + radius); ++i)
             if (!open(s.x + (dx ? front : i), s.y + (dx ? i : front))) moved = false;
     }
+    // Entity.moveByEntityHitBoxChecks only blocks newly entered bounds.
+    int nextX=s.x*16+8+px,nextY=s.y*16+8+py;
+    for(const auto &m:s.mobs) if(m.hp && m.depth==s.depth && m.passive() &&
+        m.touchesPlayer(nextX,nextY) && !m.touchesPlayer(nextX-dx,nextY-dy)) return false;
     if (moved) {
         int tx = tileDelta(px), ty = tileDelta(py);
         s.pixelX = int8_t(px - tx * 16);
@@ -94,7 +99,7 @@ bool Game::takeStairs(Tile t, int x, int y) {
 
 bool Game::action() {
     if(s.fishingLine.active){notice=Notice::LineOut;dirty = true;return true;}
-    int x = s.x + s.dx, y = s.y + s.dy, d = s.depth;
+    int x = s.targetX(), y = s.targetY(), d = s.depth;
     if(collectFrom(*this,s.x,s.y)||collectFrom(*this,x,y)){dirty = true;return true;}
     if(s.heldLamp!=Lamp::None || lampAt(s.lamps,x,y,d)>=0) return placeOrTakeLamp(*this,x,y);
     if((s.bedVotes & (1u<<activeActor)) || bedTile(tile(x,y,d)))return useBed(*this);
@@ -107,8 +112,14 @@ bool Game::action() {
     if (wizardAt(*this, x, y))
         return strikeWizard(*this);
     if(shearInFront(*this))return true;
-    if (auto *m = mob(x, y))
-        return strike(*m);
+    bool hit=false;
+    for (auto &m:s.mobs)
+        if(m.hp && m.depth==d && s.inReach(m.x*16+8+m.offsetX(),m.y*16+8+m.offsetY()))
+            hit=strike(m)||hit;
+    if(hit) {
+        if(t==tree || t==rock || t==hardrock) harvest(t,x,y,d);
+        return true;
+    }
     if (t == stairsdown || t == stairsup)
         return takeStairs(t, x, y);
     Tile under = tile(s.x, s.y, d);

@@ -28,6 +28,23 @@ unsigned groundInk(uint16_t pixel) {
 }
 }
 
+// Player.render uses two mirrored halves from hud.png, columns 3 and 4.
+void Screen::swingDraw(int x,int y) {
+    constexpr uint8_t masks[2][8]={{0,3,15,31,56,64,0,0},{0,32,16,24,28,12,14,14}};
+    const int scale=mono?2:1;
+    const int left=x+(swingX ? (swingX<0 ? -4 : 12) : 0)/scale;
+    const int top=y+(swingY ? (swingY<0 ? -4 : 12) : 0)/scale;
+    for(int row=0;row<8;++row) for(int col=0;col<8;++col) {
+        if(!(masks[swingX!=0][row]&(128>>col)))continue;
+        int i=swingX<0 ? 7-col : col;
+        int j=swingY>0 ? 7-row : row;
+        arc::pixel(left+i/scale,top+j/scale,7);
+        arc::pixel(left+(swingX ? i : 15-i)/scale,top+(swingX ? 15-j : j)/scale,7);
+    }
+    if(swingItem!=ITEM_COUNT)
+        icon(swingItem,x+cell/2-4+swingX*cell/2,y+cell/2-4+swingY*cell/2,true);
+}
+
 void Screen::iconColors(bool inventory) {
     used=0;
     if (mono || inventory==iconPalette) return;

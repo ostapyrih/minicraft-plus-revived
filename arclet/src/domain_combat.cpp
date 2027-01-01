@@ -1,4 +1,5 @@
 #include "domain/game.h"
+#include "domain/level_random.h"
 #include "domain/landscape.h"
 #include "domain/husbandry.h"
 #include "domain/food.h"
@@ -63,6 +64,56 @@ void advanceVitals(uint32_t turn, uint8_t &stamina, uint8_t &hunger, uint8_t &hp
     }
 }
 
+// Mob.move resolves the two axes separately, at one world pixel per odd tick.
+static bool animalStep(Game &g,Mob &m,int dx,int dy) {
+    int x=m.x*16+8+m.offsetX()+dx, y=m.y*16+8+m.offsetY()+dy;
+    if ((dx && ((x+dx*4)>>4)!=((x+dx*3)>>4)) ||
+        (dy && ((y+dy*3)>>4)!=((y+dy*2)>>4))) {
+        for(int j=(y-3)>>4;j<=((y+3)>>4);++j)
+            for(int i=(x-4)>>4;i<=((x+4)>>4);++i)
+                if(!pass(g.tile(i,j,m.depth),false))return false;
+    }
+    auto touches=[&](int px,int py) {
+        return unsigned(x-px+8)<=16 && unsigned(y-py+6)<=12 &&
+            (unsigned(x-dx-px+8)>16 || unsigned(y-dy-py+6)>12);
+    };
+    auto &s=g.s;
+    if(touches(s.x*16+8+s.pixelX,s.y*16+8+s.pixelY))return false;
+    for(auto &p:g.peers) if(p.depth && *p.depth==m.depth &&
+        touches(*p.x*16+8+(p.pixelX?*p.pixelX:0),*p.y*16+8+(p.pixelY?*p.pixelY:0)))return false;
+    for(auto &other:s.mobs) if(&other!=&m && other.hp && other.depth==m.depth &&
+        touches(other.x*16+8+other.offsetX(),other.y*16+8+other.offsetY()))return false;
+    m.x=x>>4; m.y=y>>4;
+    m.slimeHeading=uint8_t(((x-8)&15)|(((y-8)&15)<<4));
+    return true;
+}
+static void animalTick(Game &g,Mob &m,unsigned index) {
+    auto &s=g.s;
+    // Mob.tick consumes knockback before Mob.move tests hurtTime. For a
+    // normal six-count hit the ten-tick immunity blocks all six attempts.
+    m.kx-=(m.kx>0)-(m.kx<0);
+    m.ky-=(m.ky>0)-(m.ky<0);
+    unsigned dir=m.gait()>>4, phase=m.gait()&15;
+    if((s.turn&1) && dir && !m.hurtTime) {
+        int dx=int(dir%3)-1,dy=int(dir/3)-1;
+        if(dir==4)dx=dy=-1; // code zero is idle, four replaces (-1,-1)
+        bool moved=dx && animalStep(g,m,dx,0);
+        if(dy)moved=animalStep(g,m,0,dy)||moved;
+        if(!moved)dir=0;
+        phase=(phase+1)&15;
+    }
+    // A repeatable independent tape keeps animal decisions out of the loot RNG.
+    LevelRandom rng((uint64_t(s.seed)<<32) ^ (uint64_t(s.turn)*2654435761ULL) ^ (index*65537u));
+    if(rng.bound(40)==0) {
+        if(!dir)rng.bound(5); // PassiveMob.randomizeWalkDir(true) evaluates the idle roll first.
+        int dx=rng.bound(3)-1; dx*=rng.bound(2);
+        int dy=rng.bound(3)-1; dy*=rng.bound(2);
+        dir=unsigned((dy+1)*3+dx+1);
+        if(dir==4)dir=0;
+        else if(!dir)dir=4;
+    }
+    m.slimeWander=uint8_t((dir<<4)|phase);
+}
 void Game::tick() {
     ++s.turn;
     s.effects.advance(s.hp);
@@ -74,6 +125,8 @@ void Game::tick() {
             if (floors & (1u<<d)) ++liveTicks[d];
     for (auto &m : s.mobs)
         if (m.hurtTime && (floors & (1u<<m.depth))) --m.hurtTime;
+    for(auto &m:s.mobs) if(m.hp && m.passive() && m.depth==s.depth)
+        animalTick(*this,m,unsigned(&m-s.mobs));
     dirty = true;
     expireRestAtDawn(*this);
     advanceVitals(s.turn, s.stamina, s.hunger, s.hp, s.hearts);
@@ -131,9 +184,7 @@ void Game::tick() {
         int dx = 0, dy = 0;
         if (m.kind == Pig || m.kind == Cow || m.kind==Sheep || m.kind==ClippedSheep) {
             grazeSheep(*this,m);
-            const int r = random(s, 5);
-            dx = (r == 1) - (r == 2);
-            dy = (r == 3) - (r == 4);
+            continue;
         } else {
             int ax = s.x - m.x, ay = s.y - m.y;
             if ((ax < 0 ? -ax : ax) + (ay < 0 ? -ay : ay) == 1) {
@@ -185,7 +236,7 @@ void Game::damageMob(Mob &target, int hit, int dx, int dy) {
     m->hurtTime = v.hurtTime;
     m->kx = v.kx;
     m->ky = v.ky;
-    if (v.hurtTime == 10 && v.kx + v.ky) {
+    if (!m->passive() && v.hurtTime == 10 && v.kx + v.ky) {
         int mx = m->x + (v.kx > 0) - (v.kx < 0), my = m->y + (v.ky > 0) - (v.ky < 0);
         if (traversable(mx, my) && !mob(mx, my)) {
             m->x = mx;

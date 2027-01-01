@@ -12,6 +12,11 @@ struct Screen {
     void palette(const ArcSys *sys);
 
     int mode = 5, selection = 0;
+    uint32_t swingStart=0;
+    int8_t swingX=0,swingY=0;
+    uint8_t swingTicks=0;
+    Item swingItem=ITEM_COUNT;
+    void swingDraw(int x,int y);
     static constexpr int ChestPage = 3;
     bool takeFromChest = false, villageMenu = false;
     Item shownVillageItem=ITEM_COUNT;

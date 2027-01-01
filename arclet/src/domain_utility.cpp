@@ -79,7 +79,7 @@ static void detonate(Game &g,Edit &at) {
         if(n) contactDamage(g,i,n);
     }
     for(auto &m:s.mobs) if(m.hp && m.depth==at.depth && !m.hurtTime) {
-        int n=blastDamage((m.x-at.x)*16,(m.y-at.y)*16);
+        int n=blastDamage((m.x-at.x)*16+m.offsetX(),(m.y-at.y)*16+m.offsetY());
         if(n) {m.hp=m.hp>n?m.hp-n:0;m.hurtTime=10;}
     }
     for(int y=at.y-1;y<=at.y+1;++y) for(int x=at.x-1;x<=at.x+1;++x) {

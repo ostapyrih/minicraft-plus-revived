@@ -11,6 +11,7 @@ int main(){
      constexpr Item colors[]={Iwhitedye,Iblackdye,Ibluedye,Ibrowndye,Icyandye,Igraydye,Igreendye,Ilightbluedye,
          Ilightgraydye,Ilimedye,Imagentadye,Iorangedye,Ipinkdye,Ipurpledye,Ireddye,Iyellowdye};
      Game g{};g.start(256);
+     g.s.pixelY=3; // Sheep.interact is dispatched only after the 12-pixel reach check.
      auto &m=g.s.mobs[0];
      m={0,1,0,uint8_t(cut?ClippedSheep:Sheep),8};
      auto id=colors[kind-3];give(g.s,id,2);equipSlot(g.s,0);

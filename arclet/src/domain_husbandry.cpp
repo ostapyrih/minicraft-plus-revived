@@ -8,11 +8,17 @@ constexpr Item dyes[]={Iwhitedye,Iblackdye,Ibluedye,Ibrowndye,Icyandye,Igraydye,
 constexpr Item wool[]={Iwhitewool,Iblackwool,Ibluewool,Ibrownwool,Icyanwool,Igraywool,Igreenwool,Ilightbluewool,
                        Ilightgraywool,Ilimewool,Imagentawool,Iorangewool,Ipinkwool,Ipurplewool,Iredwool,Iyellowwool};
 }
+static Mob *reachableSheep(Game &g) {
+    auto &s=g.s;
+    for(auto &m:s.mobs) if(m.hp && m.depth==s.depth && (m.kind==Sheep || m.kind==ClippedSheep) &&
+        s.inReach(m.x*16+8+m.offsetX(),m.y*16+8+m.offsetY(),12))return &m;
+    return nullptr;
+}
 Item fleece(const Mob &m) {return wool[m.kindClock&15];}
 bool dyeInFront(Game &g,Item item) {
     auto &s=g.s;
     for(unsigned i=0;i<16;++i) if(dyes[i]==item && s.items[item]) {
-        auto m=g.mob(s.x+s.dx,s.y+s.dy);
+        auto m=reachableSheep(g);
         if (!m || (m->kind!=Sheep && m->kind!=ClippedSheep)) return false;
         m->kindClock=i;
         --s.items[item];
@@ -32,7 +38,7 @@ bool shearWhiteSheep(bool &clipped, bool shears, ShearEffects fx) {
 }
 bool shearInFront(Game &g) {
     auto &s = g.s;
-    auto *m = g.mob(s.x + s.dx, s.y + s.dy);
+    auto *m = reachableSheep(g);
     if (!m || (m->kind != Sheep && m->kind != ClippedSheep) || !s.items[Ishears])
         return false;
     if (!rewardRoom(s,1)) return false;
@@ -41,7 +47,7 @@ bool shearInFront(Game &g) {
                     [](void *ctx) {
                         auto &g = *static_cast<Game *>(ctx);
                         auto &s=g.s;
-                        give(s, fleece(*g.mob(s.x+s.dx,s.y+s.dy)), 1 + random(g.s, 3));
+                        give(s, fleece(*reachableSheep(g)), 1 + random(g.s, 3));
                     },
                     [](void *ctx) {
                         auto &g = *static_cast<Game *>(ctx);

@@ -23,8 +23,8 @@ unsigned slimeDrops(Difficulty difficulty, bool score, RandomDraw r) {
     return 1 + r.next(r.ctx, score ? 2 : 4 - unsigned(difficulty));
 }
 bool validMobClock(const Mob &m) {
-    if(m.kind==Sheep || m.kind==ClippedSheep)
-        return m.kindClock<16 && !m.slimeHeading && !m.slimeWander;
+    if(m.passive())
+        return (m.slimeWander>>4)<=8 && (m.kind==Sheep || m.kind==ClippedSheep ? m.kindClock<16 : !m.kindClock);
     if (m.kind == Slime)
         return m.kindClock <= 19 && m.slimeHeading <= 8 && m.slimeWander <= 60;
     return !m.slimeHeading && !m.slimeWander && (m.kind == Skeleton ? m.kindClock <= 83 : m.kind==Creeper ? m.kindClock<=61 : !m.kindClock);

@@ -23,7 +23,7 @@ int villageChestAt(const State &s,int x,int y,int d) {
 int facingVillage(Game &g) {
     const auto &s=g.s;
     if(!withVillages(s.generator) || s.depth!=Surface)return -1;
-    const int x=s.x+s.dx,y=s.y+s.dy;
+    const int x=s.targetX(),y=s.targetY();
     // Explicit edits (including handmade chests), starter landmarks and stairs outrank this overlay.
     if(findEdit(s,x,y,s.depth)>=0 || g.tile(x,y,s.depth)!=chesttile)return -1;
     return villageChestAt(s,x,y,s.depth);

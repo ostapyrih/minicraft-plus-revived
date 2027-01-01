@@ -39,7 +39,7 @@ bool useLandscapeItem(Game &g, Item i) {
     auto &s = g.s;
     if (!s.items[i])
         return false;
-    int x = s.x + s.dx, y = s.y + s.dy;
+    int x = s.targetX(), y = s.targetY();
     auto t = g.tile(x, y, s.depth);
     if (g.mob(x, y) || wizardAt(g, x, y) || knightAt(g, x, y))
         return false;
