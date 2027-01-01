@@ -25,7 +25,7 @@ awards=(0,)*4
 def raw_snapshot(walking=False):
     global awards,regions
     raw={}; total=rev=0
-    for _ in range(32):
+    for _ in range(2*((7168+9+4*245+210)//211)):
         n,p=call('arc_event',3,0,0); assert n==len(p) and n<=230
         typ,ver,v,t,i=struct.unpack_from('<BBIHB',p)
         assert typ==0xc2 and ver==29
@@ -150,6 +150,20 @@ try:
             exe=Path(work)/'oracle';expected=Path(work)/'expected'
             subprocess.run(['c++','-std=c++17','-O2',*source_args(),Path(__file__).with_name('creeper_natural.cpp' if check_creeper else 'slime_natural.cpp' if check_slime else 'potato_natural.cpp' if check_potato else 'sleep_natural.cpp' if check_beds else 'skeleton_natural.cpp'),'-o',exe],check=True)
             rows=[tuple(map(int,l.split())) for l in subprocess.check_output([exe,expected],text=True).splitlines()]
+            if check_beds:
+                ticks=0
+                with expected.open('rb') as packets:
+                    for seat,seq,op,arg in rows:
+                        if op:
+                            command(seat,seq,op,arg)
+                            continue
+                        for _ in range(arg):
+                            n,packet=call('arc_event',3,0,0)
+                            ticks+=1
+                            assert n>0 and packets.read(1)==bytes([n]) and packets.read(n)==packet,ticks
+                    assert not packets.read(1)
+                print(f'PASS official WASM: gather wool, craft, place bed, unanimous sleep and duplicate vote. All {ticks} packets match native.')
+                sys.exit(0)
             for row in rows:command(*row)
             assert raw_snapshot()==expected.read_bytes()
             command(*rows[-1]);assert raw_snapshot()==expected.read_bytes(), 'replayed hit twice'

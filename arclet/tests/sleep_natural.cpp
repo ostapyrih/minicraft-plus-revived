@@ -11,6 +11,20 @@ Session s;
 Game &g = s.g;
 unsigned calls = 0;
 constexpr int dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1};
+// Match ARC_TICK including region snapshots, even while the previous frame is in flight.
+Publisher publisher;
+TileWindow regions[4];
+FILE *expected;
+void advance(int n=1) {
+    for(int i=0;i<n;++i) {
+        s.advance(6);
+        uint8_t bytes[230];
+        int size=publisher.nextWorld(s,regions,bytes);
+        assert(size>0 && fputc(size,expected)==size);
+        assert(fwrite(bytes,1,size,expected)==unsigned(size));
+    }
+    printf("0 0 0 %d\n",n);
+}
 void cmd(unsigned seat, Action op, int arg = 0) {
     auto &a = s.players[seat];
     auto seq = a.ack + 1;
@@ -26,7 +40,7 @@ void step(int d) {
 // Search only reachable ground through the normal map API. No item, RNG, or position injection.
 enum Goal { At, Tree, SheepMob, AnyMob };
 int route(Goal goal, int tx = 0, int ty = 0) {
-    constexpr int R = 21, W = 2 * R + 1;
+    constexpr int R = 80, W = 2 * R + 1;
     struct N {
         int x, y, d;
     };
@@ -63,8 +77,11 @@ void harvest(int d) {
         return;
     }
     d -= 4;
-    if (g.s.dx == dx[d] && g.s.dy == dy[d])
+    if (g.s.dx == dx[d] && g.s.dy == dy[d]) {
+        unsigned n=g.s.ground.count;
         cmd(0, Use);
+        if(g.s.ground.count>n) {advance(6);cmd(0,Action(Left+d));}
+    }
     else
         cmd(0, Action(Left + d));
 }
@@ -97,6 +114,8 @@ bool placeable(int x, int y) {
 } // namespace
 int main(int argc, char **argv) {
     assert(argc == 2);
+    expected=fopen(argv[1],"wb");
+    assert(expected);
     s.open(256);
     for (int i = 0; i < 4; i++)
         assert(s.join(i, 100 + i));
@@ -106,6 +125,7 @@ int main(int argc, char **argv) {
         harvest(d);
     }
     while (g.s.items[Iwhitewool] < 8) {
+        advance();
         int d = route(SheepMob);
         if (d < 0)
             d = route(AnyMob);
@@ -113,7 +133,7 @@ int main(int argc, char **argv) {
             harvest(d);
         else {
             int dir = g.s.x > 8 ? 0 : g.s.x < -8 ? 1 : g.s.y > 8 ? 2 : g.s.y < -8 ? 3 : int(g.s.turn / 4 % 4);
-            step(dir);
+            step(dir); advance(5);
         }
     }
     // Place stations away from the party's original adjacent bed tile.
@@ -146,7 +166,7 @@ int main(int argc, char **argv) {
     cmd(0, Place, Iwhitebed);
     assert(g.tile(0, 1, Surface) == whitebedtile);
     while (!bedPermission(false, dayAt(g.s.turn).ticks, dayAt(g.s.turn).pastFirst).allowed)
-        cmd(0, Down);
+        advance();
     unsigned start = g.s.turn;
     for (unsigned i = 0; i < 4; i++) {
         cmd(i, Use);
@@ -155,13 +175,15 @@ int main(int argc, char **argv) {
     for (auto &a : s.players)
         assert(a.home.set && !a.home.x && !a.home.y);
     assert(g.s.turn % TurnsPerDay == TurnsPerDay / 8 && !g.s.bedVotes);
-    uint8_t bytes[MAX_IMAGE];
-    int n = encode(s, bytes, sizeof(bytes));
-    auto *f = fopen(argv[1], "wb");
-    assert(n && f && fwrite(bytes, n, 1, f));
-    fclose(f);
+    unsigned wake=g.s.turn;
+    while(publisher.page) advance();
+    do advance(); while(publisher.page);
+    // Replay the final vote. A second full snapshot must match a host without a retry.
+    printf("3 %u %u 0\n",s.players[3].ack,unsigned(Use));
+    do advance(); while(publisher.page);
+    assert(!fclose(expected));
     fprintf(stderr,
             "%u legal inputs, spawn, gather wood and 8 wild wool, craft/place loom and white bed, unanimous "
             "rest at turn %u -> %u.\n",
-            calls, start, g.s.turn);
+            calls, start, wake);
 }
