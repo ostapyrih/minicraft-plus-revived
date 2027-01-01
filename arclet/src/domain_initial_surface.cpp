@@ -47,7 +47,24 @@ uint64_t layerSeed(uint64_t seed,int level) {
     for(int i=1;i>=level;--i) s=rng.nextLong();
     return s;
 }
-void surface(SurfaceChunk &out,uint64_t seed,int cx,int cy,Type type,Theme theme,PriorChunks prior) {
+uint8_t TileChunk::code(int i) const {
+    unsigned code=0;
+    for(unsigned b=0;b<3;++b) code|=((bits[b][i>>3]>>(i&7))&1u)<<b;
+    if (code==Water && hell) return Lava;
+    return code==7 ? unsigned(Flower) : code;
+}
+void TileChunk::put(int i,uint8_t v) {
+    if (v==Lava) v=Water;
+    else if (v>=Flower) v=7;
+    for(unsigned b=0;b<3;++b) {
+        auto &byte=bits[b][i>>3];
+        byte=(byte&~(1u<<(i&7)))|(((v>>b)&1u)<<(i&7));
+    }
+}
+Cell TileChunk::at(int x,int y) const {return {materials[code(x+y*S)],0};}
+
+template<class Chunk>
+static void generateSurface(Chunk &out,uint64_t seed,int cx,int cy,Type type,Theme theme,PriorChunks prior) {
     LevelRandom rng(seed);
     Noise noise{seed};
     CandidateRocks rocks;
@@ -120,13 +137,16 @@ void surface(SurfaceChunk &out,uint64_t seed,int cx,int cy,Type type,Theme theme
         if(ok) {out.put(i,Stairs);++count;}
     }
 }
-Tile SurfaceRegion::prior(void *p,int x,int y) {
-    auto &r=*static_cast<SurfaceRegion*>(p);x-=int(r.key_.originChunkX)*S;y-=int(r.key_.originChunkY)*S;
+void surface(SurfaceChunk &out,uint64_t seed,int cx,int cy,Type type,Theme theme,PriorChunks prior) {
+    generateSurface(out,seed,cx,cy,type,theme,prior);
+}
+template<class Chunk> Tile Region<Chunk>::prior(void *p,int x,int y) {
+    auto &r=*static_cast<Region*>(p);x-=int(r.key_.originChunkX)*S;y-=int(r.key_.originChunkY)*S;
     if(unsigned(x)>=2*S||unsigned(y)>=2*S)return grass;
     const unsigned i=unsigned((x/S)*2+y/S);
     return i<r.made_?r.chunks_[i].at(x%S,y%S).tile:grass;
 }
-bool SurfaceRegion::read(const SurfaceSpec &spec,int x,int y,Cell &out) {
+template<class Chunk> bool Region<Chunk>::read(const SurfaceSpec &spec,int x,int y,Cell &out) {
     if(spec.generator!=2)return false;
     x-=int(spec.originChunkX)*S;y-=int(spec.originChunkY)*S;
     if(unsigned(x)>=2*S||unsigned(y)>=2*S)return false;
@@ -136,9 +156,13 @@ bool SurfaceRegion::read(const SurfaceSpec &spec,int x,int y,Cell &out) {
         key_=spec;levelSeed_=layerSeed(spec.worldSeed,0);made_=0;valid_=true;
     }
     const int i=(x/S)*2+y/S;
-    for(;made_<=i;++made_)
-        surface(chunks_[made_],levelSeed_,spec.originChunkX+made_/2,spec.originChunkY+made_%2,spec.type,spec.theme,{this,prior});
+    for(;made_<=i;++made_) {
+        chunks_[made_].setTheme(spec.theme);
+        generateSurface(chunks_[made_],levelSeed_,spec.originChunkX+made_/2,spec.originChunkY+made_%2,spec.type,spec.theme,{this,prior});
+    }
     out=chunks_[i].at(x%S,y%S);
     return true;
 }
+template class Region<SurfaceChunk>;
+template class Region<TileChunk>;
 } // namespace world::initial

@@ -10,6 +10,7 @@ struct Cell { Tile tile; uint8_t data; };
 struct SurfaceChunk {
     // Lossless five-bit internal palette: 8 non-flowers and 12 flower variants.
     // Not serialized; preserve tile and metadata without a Java noise array / cell objects.
+    void setTheme(Theme) {}
     uint8_t low[ChunkSide*ChunkSide/2]{},high[ChunkSide*ChunkSide/8]{};
     uint8_t code(int index) const;
     void put(int index,uint8_t code);
@@ -36,8 +37,18 @@ struct SurfaceSpec {
     Type type=Type::Island; Theme theme=Theme::Normal;
     int16_t originChunkX=0,originChunkY=0;
 };
-class SurfaceRegion {
-    SurfaceChunk chunks_[4];
+// The handheld query returns only Tile. Each world contains one liquid,
+// so all eight possible tile kinds fit into three bit planes.
+struct TileChunk {
+    uint8_t bits[3][ChunkSide*ChunkSide/8]{};
+    bool hell=false;
+    void setTheme(Theme t) { hell=t==Theme::Hell; }
+    uint8_t code(int index) const;
+    void put(int index,uint8_t code);
+    Cell at(int x,int y) const;
+};
+template<class Chunk> class Region {
+    Chunk chunks_[4];
     SurfaceSpec key_{};
     uint64_t levelSeed_=0;
     uint8_t made_=0;
@@ -46,6 +57,9 @@ class SurfaceRegion {
 public:
     bool read(const SurfaceSpec &,int x,int y,Cell &out);
 };
+using SurfaceRegion=Region<SurfaceChunk>;
+using TileRegion=Region<TileChunk>;
+static_assert(sizeof(TileRegion)<=6200);
 static_assert(sizeof(SurfaceChunk)==2560);
 static_assert(sizeof(SurfaceRegion)<=10280);
 } // namespace world::initial

@@ -5,7 +5,7 @@
 using namespace world;
 using namespace world::initial;
 int main() {
-    int64_t seed;int ox,oy,ty,th; SurfaceRegion r;
+    int64_t seed;int ox,oy,ty,th; SurfaceRegion r; TileRegion compact;
     while(std::scanf("%" SCNd64 "%d%d%d%d",&seed,&ox,&oy,&ty,&th)==5) {
         SurfaceSpec spec{uint64_t(seed),2,Type(ty),Theme(th),int16_t(ox),int16_t(oy)};
         for(int i=1;i>=-4;--i) {
@@ -20,6 +20,7 @@ int main() {
         if(!r.read(spec,ox*64+127,oy*64+127,c))return 3;
         for(int y=0;y<128;++y)for(int x=0;x<128;++x) {
             if(!r.read(spec,ox*64+x,oy*64+y,c))return 4;
+            Cell actual{}; if(!compact.read(spec,ox*64+x,oy*64+y,actual)||actual.tile!=c.tile)return 6;
             std::putchar(c.tile);std::putchar(c.data);
         }
     }
